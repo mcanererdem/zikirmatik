@@ -10,6 +10,7 @@ import 'dart:convert';
 import '../models/theme_model.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
+import '../utils/daily_count_keys.dart';
 
 class StatisticsScreenNew extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -110,8 +111,8 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
       final hourlyDistribution = _generateHourlyDistribution(prefs);
       
       // En verimli gün ve saat
-      final mostProductiveDay = _findMostProductiveDay();
-      final mostProductiveHour = _findMostProductiveHour();
+      final mostProductiveDay = _findMostProductiveDay(weeklyData);
+      final mostProductiveHour = _findMostProductiveHour(hourlyDistribution);
       final activeDaysCount = _calculateActiveDaysCount(prefs);
       
       setState(() {
@@ -143,36 +144,40 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
   }
 
   // Yeni yardımcı metodlar
-  int _calculateYearlyZikrs(SharedPreferences prefs) {
-    int yearly = 0;
-    final now = DateTime.now();
+  Map<DateTime, int> _dailyCountsByDate(SharedPreferences prefs) {
+    final canonical = <DateTime, int>{};
+    final legacy = <DateTime, int>{};
     for (final key in prefs.getKeys()) {
-      if (!key.startsWith('daily_count_')) continue;
-      final parts = key.split('_');
-      if (parts.length < 6) continue;
-      final year = int.tryParse(parts[2]);
-      if (year == now.year) {
-        yearly += prefs.getInt(key) ?? 0;
+      final date = DailyCountKeys.parseDate(key, userId: widget.currentUserId);
+      if (date == null) continue;
+      final value = prefs.getInt(key) ?? 0;
+      if (DailyCountKeys.isCanonical(key)) {
+        canonical[date] = value;
+      } else {
+        legacy[date] = value;
       }
+    }
+    for (final entry in legacy.entries) {
+      canonical.putIfAbsent(entry.key, () => entry.value);
+    }
+    return canonical;
+  }
+
+  int _calculateYearlyZikrs(SharedPreferences prefs) {
+    final year = DateTime.now().year;
+    var yearly = 0;
+    for (final entry in _dailyCountsByDate(prefs).entries) {
+      if (entry.key.year == year) yearly += entry.value;
     }
     return yearly;
   }
 
   double _calculateDailyAverage(int totalZikrs, SharedPreferences prefs) {
     DateTime? firstDate;
-    for (final key in prefs.getKeys()) {
-      if (!key.startsWith('daily_count_')) continue;
-      final parts = key.split('_');
-      if (parts.length < 6) continue;
-      final y = int.tryParse(parts[2]);
-      final m = int.tryParse(parts[3]);
-      final d = int.tryParse(parts[4]);
-      if (y == null || m == null || d == null) continue;
-      final value = prefs.getInt(key) ?? 0;
-      if (value <= 0) continue;
-      final date = DateTime(y, m, d);
-      if (firstDate == null || date.isBefore(firstDate)) {
-        firstDate = date;
+    for (final entry in _dailyCountsByDate(prefs).entries) {
+      if (entry.value <= 0) continue;
+      if (firstDate == null || entry.key.isBefore(firstDate)) {
+        firstDate = entry.key;
       }
     }
     if (firstDate == null) return totalZikrs.toDouble();
@@ -218,21 +223,22 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
 
   Map<String, int> _generateHourlyDistribution(SharedPreferences prefs) {
     final distribution = <String, int>{};
-    
+
     for (int hour = 0; hour < 24; hour++) {
-      final key = 'hourly_count_${widget.currentUserId}_$hour';
-      distribution['$hour:00'] = prefs.getInt(key) ?? 0;
+      final canonical = prefs.getInt('hourly_count_$hour') ?? 0;
+      final legacy = prefs.getInt('hourly_count_${widget.currentUserId}_$hour') ?? 0;
+      distribution['$hour:00'] = canonical > 0 ? canonical : legacy;
     }
-    
+
     return distribution;
   }
 
-  String _findMostProductiveDay() {
-    if (_weeklyData.isEmpty) {
+  String _findMostProductiveDay(List<Map<String, dynamic>> weeklyData) {
+    if (weeklyData.isEmpty) {
       return _notAvailableText;
     }
-    
-    final maxEntry = _weeklyData.reduce((a, b) => 
+
+    final maxEntry = weeklyData.reduce((a, b) =>
         (a['zikrs'] as int) > (b['zikrs'] as int) ? a : b);
     if ((maxEntry['zikrs'] as int? ?? 0) <= 0) {
       return _notAvailableText;
@@ -240,20 +246,18 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
     return maxEntry['day'] as String;
   }
 
-  String _findMostProductiveHour() {
-    if (_hourlyDistribution.isEmpty) return _notAvailableText;
-    
-    final maxEntry = _hourlyDistribution.entries.reduce((a, b) => 
+  String _findMostProductiveHour(Map<String, int> hourlyDistribution) {
+    if (hourlyDistribution.isEmpty) return _notAvailableText;
+
+    final maxEntry = hourlyDistribution.entries.reduce((a, b) =>
         a.value > b.value ? a : b);
     if (maxEntry.value <= 0) return _notAvailableText;
     return maxEntry.key;
   }
 
   int _calculateActiveDaysCount(SharedPreferences prefs) {
-    int activeDays = 0;
-    for (final key in prefs.getKeys()) {
-      if (!key.startsWith('daily_count_')) continue;
-      final value = prefs.getInt(key) ?? 0;
+    var activeDays = 0;
+    for (final value in _dailyCountsByDate(prefs).values) {
       if (value > 0) activeDays++;
     }
     return activeDays;

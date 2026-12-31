@@ -137,6 +137,14 @@ class SettingsService {
     await prefs.setInt(key, count);
   }
 
+  Future<void> incrementHourlyCount(DateTime date, [int amount = 1]) async {
+    if (amount == 0) return;
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'hourly_count_${date.hour}';
+    final current = prefs.getInt(key) ?? 0;
+    await prefs.setInt(key, current + amount);
+  }
+
   Future<int> getDailyCount(DateTime date) async {
     final prefs = await SharedPreferences.getInstance();
     final key = '$_dailyCountKey${date.year}_${date.month}_${date.day}';
