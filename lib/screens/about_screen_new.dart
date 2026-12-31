@@ -25,9 +25,9 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: widget.themeConfig.primaryColor,
+      backgroundColor: widget.themeConfig.backgroundColor,
       appBar: AppBar(
-        backgroundColor: widget.themeConfig.primaryColor,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
           DynamicLocalizationHelper.getText({
@@ -48,19 +48,23 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
             'ha': 'Game da app',
           }),
           style: GoogleFonts.notoSans(
-            color: Colors.white,
+            color: widget.themeConfig.textColor,
             fontWeight: FontWeight.bold,
           ),
         ),
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(
-            Icons.arrow_back,
-            color: Colors.white,
+          icon: Icon(
+            Icons.arrow_back_rounded,
+            color: widget.themeConfig.textColor,
           ),
         ),
       ),
-      body: SingleChildScrollView(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: widget.themeConfig.backgroundGradient,
+        ),
+        child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,6 +94,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
             // Lisans ve Politikalar
             _buildLegal(),
           ],
+        ),
         ),
       ),
     );
@@ -176,7 +181,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
           Text(
             'Zikirmatik',
             style: GoogleFonts.notoSans(
-              color: Colors.white,
+              color: widget.themeConfig.textColor,
               fontSize: 24,
               fontWeight: FontWeight.bold,
             ),
@@ -203,7 +208,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
               'ha': 'Sigar',
             })} ${widget.appVersion}',
             style: GoogleFonts.notoSans(
-              color: Colors.white70,
+              color: widget.themeConfig.textColor.withValues(alpha: 0.7),
               fontSize: 16,
             ),
           ),
@@ -213,7 +218,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
           Text(
             widget.localizations.translate('about_intro'),
             style: GoogleFonts.notoSans(
-              color: Colors.white70,
+              color: widget.themeConfig.textColor.withValues(alpha: 0.7),
               fontSize: 14,
               height: 1.4,
             ),
@@ -228,10 +233,10 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
+        color: widget.themeConfig.textColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.2),
+          color: widget.themeConfig.textColor.withValues(alpha: 0.2),
         ),
       ),
       child: Column(
@@ -240,7 +245,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
           Text(
             widget.localizations.translate('about_developer_title'),
             style: GoogleFonts.notoSans(
-              color: Colors.white,
+              color: widget.themeConfig.textColor,
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
@@ -308,7 +313,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.05),
+          color: widget.themeConfig.textColor.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
@@ -326,14 +331,14 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
                   Text(
                     label,
                     style: GoogleFonts.notoSans(
-                      color: Colors.white70,
+                      color: widget.themeConfig.textColor.withValues(alpha: 0.7),
                       fontSize: 12,
                     ),
                   ),
                   Text(
                     value,
                     style: GoogleFonts.notoSans(
-                      color: Colors.white,
+                      color: widget.themeConfig.textColor,
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),
@@ -342,9 +347,9 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
               ),
             ),
             if (onTap != null)
-              const Icon(
+              Icon(
                 Icons.arrow_forward_ios,
-                color: Colors.white54,
+                color: widget.themeConfig.textColor.withValues(alpha: 0.54),
                 size: 16,
               ),
           ],
@@ -357,10 +362,10 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
+        color: widget.themeConfig.textColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.2),
+          color: widget.themeConfig.textColor.withValues(alpha: 0.2),
         ),
       ),
       child: Column(
@@ -385,7 +390,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
               'ha': 'Siffofi',
             }),
             style: GoogleFonts.notoSans(
-              color: Colors.white,
+              color: widget.themeConfig.textColor,
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
@@ -620,10 +625,10 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
+        color: widget.themeConfig.textColor.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.1),
+          color: widget.themeConfig.textColor.withValues(alpha: 0.1),
         ),
       ),
       child: Column(
@@ -632,7 +637,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
           Text(
             title,
             style: GoogleFonts.notoSans(
-              color: Colors.white,
+              color: widget.themeConfig.textColor,
               fontSize: 14,
               fontWeight: FontWeight.w600,
             ),
@@ -641,7 +646,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
           Text(
             description,
             style: GoogleFonts.notoSans(
-              color: Colors.white70,
+              color: widget.themeConfig.textColor.withValues(alpha: 0.7),
               fontSize: 12,
               height: 1.35,
             ),
@@ -679,7 +684,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
           Text(
             widget.localizations.translate('about_thanks_title'),
             style: GoogleFonts.notoSans(
-              color: Colors.white,
+              color: widget.themeConfig.textColor,
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
@@ -690,7 +695,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
           Text(
             widget.localizations.translate('about_thanks_desc'),
             style: GoogleFonts.notoSans(
-              color: Colors.white70,
+              color: widget.themeConfig.textColor.withValues(alpha: 0.7),
               fontSize: 14,
               height: 1.4,
             ),
@@ -705,10 +710,10 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
+        color: widget.themeConfig.textColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.2),
+          color: widget.themeConfig.textColor.withValues(alpha: 0.2),
         ),
       ),
       child: Column(
@@ -717,7 +722,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
           Text(
             widget.localizations.translate('about_legal_title'),
             style: GoogleFonts.notoSans(
-              color: Colors.white,
+              color: widget.themeConfig.textColor,
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
@@ -758,7 +763,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.05),
+          color: widget.themeConfig.textColor.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
@@ -776,7 +781,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
                   Text(
                     title,
                     style: GoogleFonts.notoSans(
-                      color: Colors.white,
+                      color: widget.themeConfig.textColor,
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),
@@ -784,16 +789,16 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
                   Text(
                     description,
                     style: GoogleFonts.notoSans(
-                      color: Colors.white70,
+                      color: widget.themeConfig.textColor.withValues(alpha: 0.7),
                       fontSize: 12,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.arrow_forward_ios,
-              color: Colors.white54,
+              color: widget.themeConfig.textColor.withValues(alpha: 0.54),
               size: 16,
             ),
           ],

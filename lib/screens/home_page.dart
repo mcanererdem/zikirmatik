@@ -12,6 +12,7 @@ import '../utils/dynamic_localization_helper.dart';
 import '../utils/language_utils.dart';
 import '../utils/trophy_assets.dart';
 import '../widgets/progress_ring.dart';
+import '../ui/app_icons.dart';
 import '../services/settings_service.dart';
 import '../services/audio_manager.dart';
 import '../services/counter_logic.dart';
@@ -1055,14 +1056,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: _currentTheme.primaryColor,
+        backgroundColor: _currentTheme.backgroundColor,
         title: Text(
           _localizations.delete,
-          style: const TextStyle(color: Colors.white),
+          style: TextStyle(color: _currentTheme.textColor),
         ),
         content: Text(
           _localizations.translate('delete_zikr_confirm').replaceAll('{name}', _getZikrName(zikr)),
-          style: const TextStyle(color: Colors.white70),
+          style: TextStyle(color: _currentTheme.textColor.withValues(alpha: 0.7)),
           textDirection: textDirectionForLanguage(_currentLanguage),
         ),
         actions: [
@@ -1070,7 +1071,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             onPressed: () => Navigator.pop(context),
             child: Text(
               _localizations.cancel,
-              style: const TextStyle(color: Colors.white70),
+              style: TextStyle(color: _currentTheme.textColor.withValues(alpha: 0.7)),
             ),
           ),
           TextButton(
@@ -1311,7 +1312,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Icons.person_outline_rounded,
+                      AppIcons.profile,
                       color: _currentTheme.textColor.withValues(alpha: 0.85),
                       size: 18,
                     ),
@@ -1423,7 +1424,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    Icons.settings_outlined,
+                    AppIcons.settings,
                     color: _currentTheme.textColor.withValues(alpha: 0.9),
                     size: 18,
                   ),
@@ -1593,7 +1594,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                       color: _currentTheme.textColor.withValues(alpha: 0.10),
                     ),
                     child: Icon(
-                      Icons.refresh_rounded,
+                      AppIcons.refresh,
                       color: _currentTheme.textColor.withValues(alpha: 0.7),
                       size: 18,
                     ),
@@ -1614,7 +1615,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           _buildControlButton(
-            icon: Icons.insert_chart_rounded,
+            icon: AppIcons.statistics,
             isActive: true,
             onTap: () {
               _pushWithNeonPause(
@@ -1632,7 +1633,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
           ),
           const SizedBox(width: 28),
           _buildControlButton(
-            icon: Icons.leaderboard_rounded,
+            icon: AppIcons.leaderboard,
             isActive: true,
             onTap: () {
               _pushWithNeonPause(
@@ -1650,7 +1651,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
           ),
           const SizedBox(width: 28),
           _buildControlButton(
-            icon: Icons.emoji_events_outlined,
+            icon: AppIcons.trophies,
             isActive: true,
             onTap: () {
               _pushWithNeonPause(

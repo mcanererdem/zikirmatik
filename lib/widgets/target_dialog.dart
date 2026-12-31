@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/theme_model.dart';
 import '../utils/localizations.dart';
+import '../ui/calm_style.dart';
 
 class TargetDialog extends StatefulWidget {
   final int currentTarget;
@@ -67,8 +68,8 @@ class _TargetDialogState extends State<TargetDialog> {
         borderRadius: BorderRadius.circular(24),
         child: Container(
           padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: widget.themeConfig.textColor.withValues(alpha: 0.08),
+          decoration: CalmStyle.dialog(widget.themeConfig).copyWith(
+            color: widget.themeConfig.backgroundColor,
             image: (() {
               final asset = isLightTheme
                   ? widget.themeConfig.lightBackgroundAsset

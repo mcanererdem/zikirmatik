@@ -17,6 +17,8 @@ import '../screens/about_screen_new.dart';
 import '../screens/support_screen_new.dart';
 import '../screens/import_export_screen.dart';
 import '../widgets/notification_settings_dialog.dart';
+import '../ui/app_icons.dart';
+import '../ui/calm_style.dart';
 
 class SettingsScreen extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -103,7 +105,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       backgroundColor: Colors.transparent,
       body: Container(
         decoration: BoxDecoration(
-          gradient: widget.themeConfig.backgroundGradient,
+          gradient: _currentTheme.backgroundGradient,
         ),
         child: SafeArea(
           child: Column(
@@ -139,15 +141,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           IconButton(
             onPressed: () => Navigator.pop(context),
             icon: Icon(
-              Icons.arrow_back,
-              color: widget.themeConfig.textColor,
+              AppIcons.back,
+              color: _currentTheme.textColor,
             ),
           ),
           const SizedBox(width: 10),
           Text(
             DynamicLocalizationHelper.settings,
             style: GoogleFonts.notoSans(
-              color: widget.themeConfig.textColor,
+              color: _currentTheme.textColor,
               fontSize: 24,
               fontWeight: FontWeight.bold,
             ),
@@ -173,14 +175,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _showThemePickerSheet() async {
-    final textColor = widget.themeConfig.textColor;
+    final textColor = _currentTheme.textColor;
     final selectedId = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: BoxDecoration(
-          color: widget.themeConfig.backgroundColor,
+          color: _currentTheme.backgroundColor,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 12, offset: const Offset(0, -4))],
         ),
@@ -324,8 +326,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: widget.themeConfig.textColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
+        color: CalmStyle.surface(_currentTheme),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: CalmStyle.border(_currentTheme)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -333,7 +336,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Text(
             widget.localizations.theme,
             style: GoogleFonts.notoSans(
-              color: widget.themeConfig.textColor,
+              color: _currentTheme.textColor,
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
@@ -362,7 +365,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     child: _currentTheme.id == 'pure_dark'
                         ? null
-                        : Icon(Icons.palette_outlined, color: Colors.white.withValues(alpha: 0.9), size: 26),
+                        : Icon(AppIcons.theme, color: Colors.white.withValues(alpha: 0.9), size: 26),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -372,7 +375,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Text(
                           _getThemeDisplayName(_currentTheme.id),
                           style: GoogleFonts.notoSans(
-                            color: widget.themeConfig.textColor,
+                            color: _currentTheme.textColor,
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
@@ -387,12 +390,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'sw': 'Gusa ili kuchagua mandhari',
               'ha': 'Taɓa don zaɓar jigo',
 }),
-                          style: GoogleFonts.notoSans(color: widget.themeConfig.textColor.withValues(alpha: 0.65), fontSize: 12),
+                          style: GoogleFonts.notoSans(color: _currentTheme.textColor.withValues(alpha: 0.65), fontSize: 12),
                         ),
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: widget.themeConfig.textColor.withValues(alpha: 0.6), size: 28),
+                  Icon(AppIcons.chevron, color: _currentTheme.textColor.withValues(alpha: 0.6), size: 28),
                 ],
               ),
             ),
@@ -417,7 +420,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'ha': 'Kamanni',
 }),
             style: GoogleFonts.notoSans(
-              color: widget.themeConfig.textColor.withValues(alpha: 0.85),
+              color: _currentTheme.textColor.withValues(alpha: 0.85),
               fontSize: 14,
               fontWeight: FontWeight.w600,
             ),
@@ -514,14 +517,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   };
 
   Future<void> _showLanguagePickerSheet() async {
-    final textColor = widget.themeConfig.textColor;
+    final textColor = _currentTheme.textColor;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: BoxDecoration(
-          color: widget.themeConfig.backgroundColor,
+          color: _currentTheme.backgroundColor,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 12, offset: const Offset(0, -4))],
         ),
@@ -545,25 +548,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 16),
             Flexible(
               child: SingleChildScrollView(
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                child: Column(
                   children: [
-                    _buildLanguageOption('tr', '🇹🇷 Türkçe', onTap: () { Navigator.pop(ctx); _changeLanguage('tr'); }),
-                    _buildLanguageOption('en', '🇬🇧 English', onTap: () { Navigator.pop(ctx); _changeLanguage('en'); }),
-                    _buildLanguageOption('ar', '🇸🇦 العربية', onTap: () { Navigator.pop(ctx); _changeLanguage('ar'); }),
-                    _buildLanguageOption('id', '🇮🇩 Bahasa Indonesia', onTap: () { Navigator.pop(ctx); _changeLanguage('id'); }),
-                    _buildLanguageOption('ur', '🇵🇰 اردو', onTap: () { Navigator.pop(ctx); _changeLanguage('ur'); }),
-                    _buildLanguageOption('bn', '🇧🇩 বাংলা', onTap: () { Navigator.pop(ctx); _changeLanguage('bn'); }),
-                    _buildLanguageOption('ms', '🇲🇾 Bahasa Melayu', onTap: () { Navigator.pop(ctx); _changeLanguage('ms'); }),
-                    _buildLanguageOption('fa', '🇮🇷 فارسی', onTap: () { Navigator.pop(ctx); _changeLanguage('fa'); }),
-                    _buildLanguageOption('fr', '🇫🇷 Français', onTap: () { Navigator.pop(ctx); _changeLanguage('fr'); }),
-                    _buildLanguageOption('zh', '🇨🇳 中文', onTap: () { Navigator.pop(ctx); _changeLanguage('zh'); }),
-                    _buildLanguageOption('ja', '🇯🇵 日本語', onTap: () { Navigator.pop(ctx); _changeLanguage('ja'); }),
-                    _buildLanguageOption('ru', '🇷🇺 Русский', onTap: () { Navigator.pop(ctx); _changeLanguage('ru'); }),
-                    _buildLanguageOption('de', '🇩🇪 Deutsch', onTap: () { Navigator.pop(ctx); _changeLanguage('de'); }),
-                    _buildLanguageOption('sw', '🇰🇪 Swahili', onTap: () { Navigator.pop(ctx); _changeLanguage('sw'); }),
-                    _buildLanguageOption('ha', '🇳🇬 Hausa', onTap: () { Navigator.pop(ctx); _changeLanguage('ha'); }),
+                    _buildLanguageOption('tr', 'Türkçe', onTap: () { Navigator.pop(ctx); _changeLanguage('tr'); }),
+                    _buildLanguageOption('en', 'English', onTap: () { Navigator.pop(ctx); _changeLanguage('en'); }),
+                    _buildLanguageOption('ar', 'العربية', onTap: () { Navigator.pop(ctx); _changeLanguage('ar'); }),
+                    _buildLanguageOption('id', 'Bahasa Indonesia', onTap: () { Navigator.pop(ctx); _changeLanguage('id'); }),
+                    _buildLanguageOption('ur', 'اردو', onTap: () { Navigator.pop(ctx); _changeLanguage('ur'); }),
+                    _buildLanguageOption('bn', 'বাংলা', onTap: () { Navigator.pop(ctx); _changeLanguage('bn'); }),
+                    _buildLanguageOption('ms', 'Bahasa Melayu', onTap: () { Navigator.pop(ctx); _changeLanguage('ms'); }),
+                    _buildLanguageOption('fa', 'فارسی', onTap: () { Navigator.pop(ctx); _changeLanguage('fa'); }),
+                    _buildLanguageOption('fr', 'Français', onTap: () { Navigator.pop(ctx); _changeLanguage('fr'); }),
+                    _buildLanguageOption('zh', '中文', onTap: () { Navigator.pop(ctx); _changeLanguage('zh'); }),
+                    _buildLanguageOption('ja', '日本語', onTap: () { Navigator.pop(ctx); _changeLanguage('ja'); }),
+                    _buildLanguageOption('ru', 'Русский', onTap: () { Navigator.pop(ctx); _changeLanguage('ru'); }),
+                    _buildLanguageOption('de', 'Deutsch', onTap: () { Navigator.pop(ctx); _changeLanguage('de'); }),
+                    _buildLanguageOption('sw', 'Swahili', onTap: () { Navigator.pop(ctx); _changeLanguage('sw'); }),
+                    _buildLanguageOption('ha', 'Hausa', onTap: () { Navigator.pop(ctx); _changeLanguage('ha'); }),
                   ],
                 ),
               ),
@@ -580,8 +581,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: widget.themeConfig.textColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
+        color: CalmStyle.surface(_currentTheme),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: CalmStyle.border(_currentTheme)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -589,7 +591,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Text(
             widget.localizations.language,
             style: GoogleFonts.notoSans(
-              color: widget.themeConfig.textColor,
+              color: _currentTheme.textColor,
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
@@ -606,14 +608,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     width: 52,
                     height: 52,
                     decoration: BoxDecoration(
-                      color: widget.themeConfig.textColor.withValues(alpha: 0.15),
+                      color: _currentTheme.textColor.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Center(
                       child: Text(
                         _currentLanguage.toUpperCase(),
                         style: GoogleFonts.notoSans(
-                          color: widget.themeConfig.textColor.withValues(alpha: 0.9),
+                          color: _currentTheme.textColor.withValues(alpha: 0.9),
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
@@ -628,7 +630,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Text(
                           currentName,
                           style: GoogleFonts.notoSans(
-                            color: widget.themeConfig.textColor,
+                            color: _currentTheme.textColor,
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
@@ -652,12 +654,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             'sw': 'Gusa ili kuchagua lugha',
                             'ha': 'Taɓa don zaɓar harshe',
 }),
-                          style: GoogleFonts.notoSans(color: widget.themeConfig.textColor.withValues(alpha: 0.65), fontSize: 12),
+                          style: GoogleFonts.notoSans(color: _currentTheme.textColor.withValues(alpha: 0.65), fontSize: 12),
                         ),
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: widget.themeConfig.textColor.withValues(alpha: 0.6), size: 28),
+                  Icon(AppIcons.chevron, color: _currentTheme.textColor.withValues(alpha: 0.6), size: 28),
                 ],
               ),
             ),
@@ -669,7 +671,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildThemeModeChip(String mode, String label) {
     final isSelected = _themeModeSelection == mode;
-    final textColor = widget.themeConfig.textColor;
+    final textColor = _currentTheme.textColor;
     final borderColor = textColor.withValues(alpha: isSelected ? 0.9 : 0.4);
     return GestureDetector(
       onTap: () => _changeThemeMode(mode),
@@ -701,18 +703,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return GestureDetector(
       onTap: onTap ?? () => _changeLanguage(code),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? widget.themeConfig.accentColor : widget.themeConfig.textColor.withValues(alpha: 0.2),
-          borderRadius: BorderRadius.circular(20),
+          color: isSelected
+              ? _currentTheme.accentColor.withValues(alpha: 0.14)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
         ),
-        child: Text(
-          name,
-          style: GoogleFonts.notoSans(
-            color: isSelected ? Colors.white : widget.themeConfig.textColor,
-            fontSize: 14,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-          ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                name,
+                style: GoogleFonts.notoSans(
+                  color: _currentTheme.textColor,
+                  fontSize: 15,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+            if (isSelected)
+              Icon(AppIcons.check, color: _currentTheme.accentColor, size: 18),
+          ],
         ),
       ),
     );
@@ -723,8 +737,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: widget.themeConfig.textColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
+        color: CalmStyle.surface(_currentTheme),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: CalmStyle.border(_currentTheme)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -748,7 +763,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'ha': 'Sanarwa',
 }),
             style: GoogleFonts.notoSans(
-              color: widget.themeConfig.textColor,
+              color: _currentTheme.textColor,
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
@@ -774,7 +789,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'ha': 'Tunatarwa',
 }),
               style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor,
+                color: _currentTheme.textColor,
               ),
             ),
             subtitle: Text(
@@ -796,7 +811,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'ha': 'Tunatarwar zikiri',
 }),
               style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor.withValues(alpha: 0.7),
+                color: _currentTheme.textColor.withValues(alpha: 0.7),
                 fontSize: 12,
               ),
             ),
@@ -831,11 +846,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 }
               }
             },
-            activeThumbColor: widget.themeConfig.accentColor,
+            activeThumbColor: _currentTheme.accentColor,
           ),
           const SizedBox(height: 8),
           ListTile(
-            leading: Icon(Icons.schedule, color: widget.themeConfig.accentColor, size: 22),
+            leading: Icon(AppIcons.schedule, color: _currentTheme.accentColor, size: 22),
             title: Text(
               DynamicLocalizationHelper.getText({
                 'tr': 'Hatırlatıcı Ayarla',
@@ -855,7 +870,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'ha': 'Saita tunatarwa',
 }),
               style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor,
+                color: _currentTheme.textColor,
                 fontSize: 15,
               ),
             ),
@@ -878,18 +893,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'ha': 'Ƙara tunatarwa ta zaɓar lokaci da kwanaki',
               }),
               style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor.withValues(alpha: 0.7),
+                color: _currentTheme.textColor.withValues(alpha: 0.7),
                 fontSize: 12,
               ),
             ),
-            trailing: Icon(Icons.chevron_right, color: widget.themeConfig.textColor.withValues(alpha: 0.6)),
+            trailing: Icon(AppIcons.chevron, color: _currentTheme.textColor.withValues(alpha: 0.6)),
             onTap: () async {
               await _loadSettings();
               if (!mounted) return;
               showDialog(
                 context: context,
                 builder: (context) => NotificationSettingsDialog(
-                  themeConfig: widget.themeConfig,
+                  themeConfig: _currentTheme,
                   localizations: widget.localizations,
                 ),
               ).then((_) => _loadSettings());
@@ -905,8 +920,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: widget.themeConfig.textColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
+        color: CalmStyle.surface(_currentTheme),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: CalmStyle.border(_currentTheme)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -914,7 +930,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Text(
             widget.localizations.soundVibration,
             style: GoogleFonts.notoSans(
-              color: widget.themeConfig.textColor,
+              color: _currentTheme.textColor,
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
@@ -924,13 +940,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: Text(
               widget.localizations.vibration,
               style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor,
+                color: _currentTheme.textColor,
               ),
             ),
             subtitle: Text(
               widget.localizations.vibrateWhileCounting,
               style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor.withValues(alpha: 0.7),
+                color: _currentTheme.textColor.withValues(alpha: 0.7),
                 fontSize: 12,
               ),
             ),
@@ -941,19 +957,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               });
               _settingsService.saveVibration(value);
             },
-            activeThumbColor: widget.themeConfig.accentColor,
+            activeThumbColor: _currentTheme.accentColor,
           ),
           SwitchListTile(
             title: Text(
               widget.localizations.sound,
               style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor,
+                color: _currentTheme.textColor,
               ),
             ),
             subtitle: Text(
               widget.localizations.soundWhileCounting,
               style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor.withValues(alpha: 0.7),
+                color: _currentTheme.textColor.withValues(alpha: 0.7),
                 fontSize: 12,
               ),
             ),
@@ -964,19 +980,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               });
               _settingsService.saveSound(value);
             },
-            activeThumbColor: widget.themeConfig.accentColor,
+            activeThumbColor: _currentTheme.accentColor,
           ),
           SwitchListTile(
             title: Text(
               widget.localizations.confettiEffect,
               style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor,
+                color: _currentTheme.textColor,
               ),
             ),
             subtitle: Text(
               widget.localizations.confettiEffectDescription,
               style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor.withValues(alpha: 0.7),
+                color: _currentTheme.textColor.withValues(alpha: 0.7),
                 fontSize: 12,
               ),
             ),
@@ -987,7 +1003,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               });
               _settingsService.saveConfetti(value);
             },
-            activeThumbColor: widget.themeConfig.accentColor,
+            activeThumbColor: _currentTheme.accentColor,
           ),
         ],
       ),
@@ -999,8 +1015,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: widget.themeConfig.textColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
+        color: CalmStyle.surface(_currentTheme),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: CalmStyle.border(_currentTheme)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1008,7 +1025,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Text(
             widget.localizations.advanced,
             style: GoogleFonts.notoSans(
-              color: widget.themeConfig.textColor,
+              color: _currentTheme.textColor,
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
@@ -1018,13 +1035,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: Text(
               widget.localizations.textToSpeech,
               style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor,
+                color: _currentTheme.textColor,
               ),
             ),
             subtitle: Text(
               widget.localizations.readDhikrTextsAloud,
               style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor.withValues(alpha: 0.7),
+                color: _currentTheme.textColor.withValues(alpha: 0.7),
                 fontSize: 12,
               ),
             ),
@@ -1035,19 +1052,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               });
               _ttsService.setEnabled(value);
             },
-            activeThumbColor: widget.themeConfig.accentColor,
+            activeThumbColor: _currentTheme.accentColor,
           ),
           SwitchListTile(
             title: Text(
               widget.localizations.leaderboard,
               style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor,
+                color: _currentTheme.textColor,
               ),
             ),
             subtitle: Text(
               widget.localizations.showLeaderboard,
               style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor.withValues(alpha: 0.7),
+                color: _currentTheme.textColor.withValues(alpha: 0.7),
                 fontSize: 12,
               ),
             ),
@@ -1064,10 +1081,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     .catchError((_) {});
               }
             },
-            activeThumbColor: widget.themeConfig.accentColor,
+            activeThumbColor: _currentTheme.accentColor,
           ),
           ListTile(
-            leading: Icon(Icons.share, color: widget.themeConfig.accentColor),
+            leading: Icon(AppIcons.share, color: _currentTheme.accentColor),
             title: Text(
               DynamicLocalizationHelper.getText({
                 'tr': 'Kazanımları paylaş',
@@ -1086,7 +1103,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'sw': 'Shiriki maendeleo yako',
                 'ha': 'Raba ci gabanka',
 }),
-              style: GoogleFonts.notoSans(color: widget.themeConfig.textColor),
+              style: GoogleFonts.notoSans(color: _currentTheme.textColor),
             ),
             subtitle: Text(
               DynamicLocalizationHelper.getText({
@@ -1107,7 +1124,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'ha': 'Raba kofuna da adadin zikirinka ta WhatsApp, kafofin sada zumunta, da sauransu.',
 }),
               style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor.withValues(alpha: 0.7),
+                color: _currentTheme.textColor.withValues(alpha: 0.7),
                 fontSize: 12,
               ),
             ),
@@ -1236,11 +1253,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           context: context,
           barrierDismissible: false,
           builder: (context) => AlertDialog(
-            backgroundColor: widget.themeConfig.primaryColor,
+            backgroundColor: _currentTheme.primaryColor,
             content: Row(
               children: [
                 CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(widget.themeConfig.accentColor),
+                  valueColor: AlwaysStoppedAnimation<Color>(_currentTheme.accentColor),
                 ),
                 const SizedBox(width: 16),
                 Text(
@@ -1261,7 +1278,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     'sw': 'Inapakia...',
                     'ha': 'Ana lodawa...',
                   }),
-                  style: TextStyle(color: widget.themeConfig.textColor),
+                  style: TextStyle(color: _currentTheme.textColor),
                 ),
               ],
             ),
@@ -1330,7 +1347,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: widget.themeConfig.primaryColor,
+        backgroundColor: _currentTheme.primaryColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           DynamicLocalizationHelper.getText({
@@ -1350,7 +1367,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'sw': 'Shiriki kwenye orodha ya wanaoongoza',
             'ha': 'Raba a jerin jagorori',
 }),
-          style: GoogleFonts.notoSans(color: widget.themeConfig.textColor, fontWeight: FontWeight.bold),
+          style: GoogleFonts.notoSans(color: _currentTheme.textColor, fontWeight: FontWeight.bold),
         ),
         content: Text(
           DynamicLocalizationHelper.getText({
@@ -1370,7 +1387,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'sw': 'Ikiwashwa, idadi yako ya dhikr itaonekana kwenye orodha ya umma kwa jina la utani zuri lililotengenezwa. Jina halisi haliulizwi. Unaweza kuizima wakati wowote kwenye mipangilio.',
             'ha': 'Idan aka kunna, adadin zikirinka zai bayyana a jerin jagorori na jama\'a da laqabi mai dadi da aka kirkira. Ba a neman ainihin suna. Za ka iya kashe shi a kowane lokaci a saituna.',
 }),
-          style: GoogleFonts.notoSans(color: widget.themeConfig.textColor.withValues(alpha: 0.9), fontSize: 14),
+          style: GoogleFonts.notoSans(color: _currentTheme.textColor.withValues(alpha: 0.9), fontSize: 14),
         ),
         actions: [
           TextButton(
@@ -1393,7 +1410,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'sw': 'Ghairi',
                 'ha': 'Soke',
 }),
-              style: TextStyle(color: widget.themeConfig.textColor.withValues(alpha: 0.8)),
+              style: TextStyle(color: _currentTheme.textColor.withValues(alpha: 0.8)),
             ),
           ),
           TextButton(
@@ -1431,7 +1448,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'sw': 'Shiriki',
                 'ha': 'Raba',
 }),
-              style: TextStyle(color: widget.themeConfig.accentColor, fontWeight: FontWeight.w600),
+              style: TextStyle(color: _currentTheme.accentColor, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -1490,8 +1507,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: widget.themeConfig.textColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
+        color: CalmStyle.surface(_currentTheme),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: CalmStyle.border(_currentTheme)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1515,7 +1533,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'ha': 'Sabo',
             }),
             style: GoogleFonts.notoSans(
-              color: widget.themeConfig.textColor,
+              color: _currentTheme.textColor,
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
@@ -1539,14 +1557,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'sw': 'Kuhusu',
               'ha': 'Game da',
             }),
-            Icons.info_outline,
+            AppIcons.about,
             () => Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (context) => AboutScreenNew(
                   themeConfig: _currentTheme,
                   localizations: widget.localizations,
-                  appVersion: '1.0.0',
+                  appVersion: '1.4.10',
                 ),
               ),
             ),
@@ -1569,12 +1587,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'sw': 'Wasiliana Nasi',
               'ha': 'Tuntube Mu',
             }),
-            Icons.contact_support,
+            AppIcons.support,
             () => Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (context) => SupportScreenNew(
-                  themeConfig: widget.themeConfig,
+                  themeConfig: _currentTheme,
                   localizations: widget.localizations,
                 ),
               ),
@@ -1598,12 +1616,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'sw': 'Uagizaji/Utoaji',
               'ha': 'Fito/Fito',
             }),
-            Icons.import_export,
+            AppIcons.importExport,
             () => Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (context) => ImportExportScreen(
-                  themeConfig: widget.themeConfig,
+                  themeConfig: _currentTheme,
                   localizations: widget.localizations,
                   currentUserId: widget.currentUserId,
                 ),
@@ -1625,7 +1643,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             Icon(
               icon,
-              color: widget.themeConfig.accentColor,
+              color: _currentTheme.accentColor,
               size: 24,
             ),
             const SizedBox(width: 12),
@@ -1633,14 +1651,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Text(
                 title,
                 style: GoogleFonts.notoSans(
-                  color: widget.themeConfig.textColor,
+                  color: _currentTheme.textColor,
                   fontSize: 16,
                 ),
               ),
             ),
             Icon(
-              Icons.arrow_forward_ios,
-              color: widget.themeConfig.textColor.withValues(alpha: 0.6),
+              AppIcons.chevron,
+              color: _currentTheme.textColor.withValues(alpha: 0.6),
               size: 16,
             ),
           ],

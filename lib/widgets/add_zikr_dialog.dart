@@ -256,9 +256,9 @@ class _AddZikrDialogState extends State<AddZikrDialog> {
                       gradient: widget.themeConfig.goldGradient,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.add_circle_outline_rounded,
-                      color: Colors.white,
+                      color: widget.themeConfig.textColor,
                       size: 24,
                     ),
                   ),
@@ -266,10 +266,10 @@ class _AddZikrDialogState extends State<AddZikrDialog> {
                   Flexible(
                     child: Text(
                       widget.localizations.addZikr,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: widget.themeConfig.textColor,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -363,7 +363,7 @@ class _AddZikrDialogState extends State<AddZikrDialog> {
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.1),
+            color: widget.themeConfig.textColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: widget.themeConfig.accentColor.withValues(alpha: 0.5),
@@ -372,8 +372,8 @@ class _AddZikrDialogState extends State<AddZikrDialog> {
           ),
           child: TextField(
             controller: controller,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: widget.themeConfig.textColor,
               fontSize: 16,
             ),
             textDirection: textDirection,
@@ -384,7 +384,7 @@ class _AddZikrDialogState extends State<AddZikrDialog> {
               contentPadding: const EdgeInsets.all(16),
               hintText: hint,
               hintStyle: TextStyle(
-                color: Colors.white.withValues(alpha: 0.5),
+                color: widget.themeConfig.textColor.withValues(alpha: 0.5),
                 fontSize: 16,
               ),
               hintTextDirection: textDirection,
@@ -403,7 +403,7 @@ class _AddZikrDialogState extends State<AddZikrDialog> {
     return Container(
       decoration: BoxDecoration(
         gradient: isPrimary ? widget.themeConfig.goldGradient : null,
-        color: isPrimary ? null : Colors.white.withValues(alpha: 0.1),
+        color: isPrimary ? null : widget.themeConfig.textColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
         boxShadow: isPrimary
             ? [
@@ -427,7 +427,7 @@ class _AddZikrDialogState extends State<AddZikrDialog> {
               label,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Colors.white,
+                color: widget.themeConfig.textColor,
                 fontSize: 16,
                 fontWeight: isPrimary ? FontWeight.bold : FontWeight.w600,
               ),

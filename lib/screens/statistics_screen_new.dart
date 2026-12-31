@@ -11,6 +11,8 @@ import '../models/theme_model.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 import '../utils/daily_count_keys.dart';
+import '../ui/app_icons.dart';
+import '../ui/calm_style.dart';
 
 class StatisticsScreenNew extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -530,7 +532,8 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
                   ),
                 ),
               )
-            : SingleChildScrollView(
+            : SafeArea(
+                child: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -544,7 +547,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
                             Navigator.pop(context);
                           },
                           icon: Icon(
-                            Icons.arrow_back,
+                            AppIcons.back,
                             color: widget.themeConfig.textColor,
                           ),
                         ),
@@ -561,7 +564,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
                         IconButton(
                           onPressed: _exportStatistics,
                           icon: Icon(
-                            Icons.download,
+                            AppIcons.download,
                             color: widget.themeConfig.textColor,
                           ),
                         ),
@@ -585,6 +588,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
                   ],
                 ),
               ),
+              ),
       ),
     );
   }
@@ -592,25 +596,14 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
   Widget _buildMainStats() {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            widget.themeConfig.accentColor.withValues(alpha: 0.2),
-            widget.themeConfig.accentColor.withValues(alpha: 0.1),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: widget.themeConfig.accentColor.withValues(alpha: 0.3),
-        ),
-      ),
+      decoration: CalmStyle.card(widget.themeConfig),
       child: Column(
         children: [
           Row(
             children: [
               Expanded(
                 child: _buildCoreStatCard(
-                  icon: Icons.auto_awesome,
+                  icon: AppIcons.total,
                   value: '$_totalZikrs',
                   title: DynamicLocalizationHelper.getText({
                     'tr': 'Toplam',
@@ -651,7 +644,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
               const SizedBox(width: 10),
               Expanded(
                 child: _buildCoreStatCard(
-                  icon: Icons.date_range,
+                  icon: AppIcons.weekly,
                   value: '$_weeklyZikrs',
                   title: DynamicLocalizationHelper.getText({
                     'tr': 'Haftalık',
@@ -696,7 +689,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
             children: [
               Expanded(
                 child: _buildCoreStatCard(
-                  icon: Icons.calendar_month,
+                  icon: AppIcons.monthly,
                   value: '$_monthlyZikrs',
                   title: DynamicLocalizationHelper.getText({
                     'tr': 'Aylık',
@@ -737,7 +730,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
               const SizedBox(width: 10),
               Expanded(
                 child: _buildCoreStatCard(
-                  icon: Icons.trending_up,
+                  icon: AppIcons.average,
                   value: _dailyAverage <= 0 ? '0.0' : _dailyAverage.toStringAsFixed(1),
                   title: DynamicLocalizationHelper.getText({
                     'tr': 'Günlük Ort.',
@@ -791,9 +784,9 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: widget.themeConfig.textColor.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        border: Border.all(color: widget.themeConfig.textColor.withValues(alpha: 0.14)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -839,13 +832,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
     });
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.2),
-        ),
-      ),
+      decoration: CalmStyle.card(widget.themeConfig),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -944,13 +931,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
   Widget _buildDetailedStats() {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.2),
-        ),
-      ),
+      decoration: CalmStyle.card(widget.themeConfig),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
