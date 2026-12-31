@@ -31,7 +31,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
   String _nextCupName = '';
   int _nextCupRequirement = 0;
   bool _hasShownNotification = false;
-  String _currentLanguage = 'tr'; // Dil değişkeni eklendi
+  String _currentLanguage = 'en'; // Dil değişkeni eklendi
   final int _userLevel = 0;
   double _progressToNextCup = 0.0;
   DateTime? _lastCupUnlocked;
@@ -72,7 +72,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
         'platinum_kupa': prefs.getBool('platinum_kupa_unlocked_${widget.currentUserId}') ?? false,
       };
 
-      final currentLanguage = prefs.getString('language_code') ?? prefs.getString('language') ?? 'tr';
+      final currentLanguage = prefs.getString('language_code') ?? prefs.getString('language') ?? 'en';
 
       setState(() {
         _totalZikrs = totalZikrs;
@@ -375,12 +375,8 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
   void _showCupUnlockedNotification(Map<String, dynamic> cup) {
     if (!mounted) return;
     
-    String message = DynamicLocalizationHelper.getText({
-      'tr': '🎉 Tebrikler! ${cup['name']} kazandınız!',
-      'en': '🎉 Congratulations! You won ${cup['name']}!',
-      'ar': '🎉 مبروك! لقد فزت بـ ${cup['name']}!',
-      'id': '🎉 Selamat! Anda memenangkan ${cup['name']}!',
-    });
+    final message =
+        widget.localizations.getCupUnlockedMessage('${cup['name']}');
     
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

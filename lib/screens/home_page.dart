@@ -26,6 +26,7 @@ import '../widgets/success_dialog.dart';
 import '../widgets/target_dialog.dart';
 import '../widgets/confetti_animation.dart';
 import '../utils/dialog_manager.dart';
+import '../utils/daily_count_keys.dart';
 import '../screens/statistics_screen_new.dart';
 import '../screens/kupa_screen_new.dart';
 import '../screens/leaderboard_screen.dart';
@@ -139,9 +140,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     // _localizations'ı başlangıçta başlat
     _localizations = AppLocalizations('en');
     
-    // Rastgele kullanıcı ismi oluştur
-    _generateUserId();
-    
     // Supabase'i başlat (dart-define yoksa uygulama çökmemeli).
     unawaited(
       _supabaseService.initialize().catchError((e) {
@@ -215,6 +213,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
   Future<void> _loadSettings() async {
     debugPrint('🔄 Loading settings...');
+    await _generateUserId();
     await WidgetService.syncWidgetCounter();
 
     // Goals sırayla okunmalı (cleanExpiredGoals'tan önce), ama diğer
@@ -398,20 +397,24 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) async {
     if (state == AppLifecycleState.resumed) {
+      // Apply widget taps before painting so the home counter matches storage.
+      await WidgetService.syncWidgetCounter();
       final savedCount = await _settingsService.getCurrentCount();
-      if (savedCount != _counter) {
-        setState(() {
-          _counter = savedCount;
-        });
-      }
-      
+      final goals = await _settingsService.getGoals();
+      if (!mounted) return;
+      setState(() {
+        _counter = savedCount;
+        _goals = goals;
+      });
+      await _checkAndUnlockAchievements();
+
       // Animasyon hızını güncelle (ayarlardan değiştirilmiş olabilir)
       final prefs = await SharedPreferences.getInstance();
       final animationSpeed = prefs.getInt('animation_speed') ?? 2;
       _updateAnimationSpeed(animationSpeed);
     } else if (state == AppLifecycleState.paused) {
-      // Force widget update immediately when user backgrounds the app
-      await WidgetService.updateWidgetImmediate();
+      // Apply widget taps first so a later widget refresh cannot overwrite them.
+      await WidgetService.syncWidgetCounter();
     }
   }
 
@@ -456,18 +459,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     if (_isSoundOn) _audioManager.playClick();
     if (_isVibrationOn) _feedbackManager.vibrateLight();
 
-    await _counterLogic.incrementCounter(_counter, _selectedZikr?.id);
+    await _counterLogic.incrementCounter(
+      _counter,
+      _selectedZikr?.id,
+      userId: _currentUserId,
+    );
 
-    // Same write queue as incrementCounter so overlapping taps cannot drop totals.
-    final totalZikrs = await CounterLogic.enqueueWrite(() async {
-      final prefs = await SharedPreferences.getInstance();
-      final currentTotal = prefs.getInt('total_zikrs_$_currentUserId') ?? 0;
-      final nextTotal = currentTotal + 1;
-      await prefs.setInt('total_zikrs_$_currentUserId', nextTotal);
-      await prefs.setString('last_zikr_date_$_currentUserId', DateTime.now().toIso8601String());
-      return nextTotal;
-    });
-
+    final prefsAfterTap = await SharedPreferences.getInstance();
+    final totalZikrs = prefsAfterTap.getInt('total_zikrs_$_currentUserId') ?? 0;
     debugPrint('Zikir count saved locally: $totalZikrs');
 
     // Not: Her tıklamada cloud upload yapılmaz.
@@ -740,7 +739,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         final bronzeUnlocked = prefs.getBool('bronze_kupa_unlocked_$_currentUserId') ?? false;
         if (!bronzeUnlocked) {
           debugPrint('🥉 Bronze Kupa unlocked!');
-          _showAchievementNotification('🥉 Bronz Kupa Kazandınız!', '100 zikir hedefine ulaştınız!');
+          _showAchievementNotification(
+            '🥉 ${_localizations.bronzeCup}',
+            _localizations.getCupUnlockedMessage(_localizations.bronzeCup),
+          );
           await prefs.setBool('bronze_kupa_unlocked_$_currentUserId', true);
           // Supabase'e kaydet
           try {
@@ -756,7 +758,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         final silverUnlocked = prefs.getBool('silver_kupa_unlocked_$_currentUserId') ?? false;
         if (!silverUnlocked) {
           debugPrint('🥈 Silver Kupa unlocked!');
-          _showAchievementNotification('🥈 Gümüş Kupa Kazandınız!', '500 zikir hedefine ulaştınız!');
+          _showAchievementNotification(
+            '🥈 ${_localizations.silverCup}',
+            _localizations.getCupUnlockedMessage(_localizations.silverCup),
+          );
           await prefs.setBool('silver_kupa_unlocked_$_currentUserId', true);
           // Supabase'e kaydet
           try {
@@ -772,7 +777,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         final goldUnlocked = prefs.getBool('gold_kupa_unlocked_$_currentUserId') ?? false;
         if (!goldUnlocked) {
           debugPrint('🥇 Gold Kupa unlocked!');
-          _showAchievementNotification('🥇 Altın Kupa Kazandınız!', '1000 zikir hedefine ulaştınız!');
+          _showAchievementNotification(
+            '🥇 ${_localizations.goldCup}',
+            _localizations.getCupUnlockedMessage(_localizations.goldCup),
+          );
           await prefs.setBool('gold_kupa_unlocked_$_currentUserId', true);
           // Supabase'e kaydet
           try {
@@ -788,7 +796,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         final diamondUnlocked = prefs.getBool('diamond_kupa_unlocked_$_currentUserId') ?? false;
         if (!diamondUnlocked) {
           debugPrint('💎 Diamond Kupa unlocked!');
-          _showAchievementNotification('💎 Elmas Kupa Kazandınız!', '5000 zikir hedefine ulaştınız!');
+          _showAchievementNotification(
+            '💎 ${_localizations.diamondCup}',
+            _localizations.getCupUnlockedMessage(_localizations.diamondCup),
+          );
           await prefs.setBool('diamond_kupa_unlocked_$_currentUserId', true);
           // Supabase'e kaydet
           try {
@@ -804,7 +815,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         final platinumUnlocked = prefs.getBool('platinum_kupa_unlocked_$_currentUserId') ?? false;
         if (!platinumUnlocked) {
           debugPrint('🏆 Platinum Kupa unlocked!');
-          _showAchievementNotification('🏆 Platin Kupa Kazandınız!', '10000 zikir hedefine ulaştınız!');
+          _showAchievementNotification(
+            '🏆 ${_localizations.platinumCup}',
+            _localizations.getCupUnlockedMessage(_localizations.platinumCup),
+          );
           await prefs.setBool('platinum_kupa_unlocked_$_currentUserId', true);
           // Supabase'e kaydet
           try {
@@ -816,12 +830,18 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       }
       
       // Günlük Savaşçı - 1000 zikir/gün (günlük)
-      final todayZikrs = prefs.getInt('daily_count_${today.year}_${today.month}_${today.day}_$_currentUserId') ?? 0;
+      final todayZikrs = DailyCountKeys.readCount(
+        canonicalCount: prefs.getInt(DailyCountKeys.canonicalKey(today)),
+        legacyCount: prefs.getInt(DailyCountKeys.legacyKey(today, _currentUserId)),
+      );
       if (todayZikrs >= 1000) {
         final dailyWarriorUnlocked = prefs.getBool('daily_warrior_unlocked_$_currentUserId') ?? false;
         if (!dailyWarriorUnlocked) {
           debugPrint('⚔️ Daily Warrior unlocked!');
-          _showAchievementNotification('⚔️ Günlük Savaşçı!', 'Bugün 1000 zikir yaptınız!');
+          _showAchievementNotification(
+            '⚔️ ${_localizations.dailyWarrior}',
+            _localizations.dailyWarriorDescription,
+          );
           await prefs.setBool('daily_warrior_unlocked_$_currentUserId', true);
           // Supabase'e kaydet
           try {

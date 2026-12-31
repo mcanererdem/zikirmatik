@@ -1,6 +1,8 @@
 import 'package:home_widget/home_widget.dart';
 import 'package:flutter/services.dart';
 import 'settings_service.dart';
+import 'counter_logic.dart';
+import 'secure_storage_service.dart';
 import '../utils/localizations.dart';
 import 'dart:async';
 
@@ -63,26 +65,25 @@ class WidgetService {
     await updateWidgetImmediate();
   }
 
+  static Future<String?> resolveUserId() async {
+    return SecureStorageService.instance.readWithMigration(
+      secureKey: 'user_id_secure',
+      legacyPrefsKey: 'user_id',
+    );
+  }
+
   // Sync app counter with widget counter on app start to reflect widget interactions
-  static Future<void> syncWidgetCounter() async {
+  static Future<int> syncWidgetCounter() async {
     try {
       final settingsService = SettingsService();
-      final appCount = await settingsService.getCurrentCount();
-      final widgetCountRaw = await HomeWidget.getWidgetData<int>('counter', defaultValue: appCount);
-      final int widgetCount = widgetCountRaw ?? appCount;
-      if (widgetCount != appCount) {
-        // If widget increased the counter, adjust daily/total deltas
-        if (widgetCount > appCount) {
-          final int delta = widgetCount - appCount;
-          final now = DateTime.now();
-          final currentDaily = await settingsService.getDailyCount(now);
-          await settingsService.saveDailyCount(now, currentDaily + delta);
-          await settingsService.incrementHourlyCount(now, delta);
-          await settingsService.incrementTotalCount(delta);
-        }
-        await settingsService.saveCurrentCount(widgetCount);
-        await updateWidgetImmediate();
-      }
-    } catch (_) {}
+      final userId = await resolveUserId();
+      final selectedZikrId = await settingsService.getSelectedZikr();
+      return CounterLogic().applyPendingWidgetEvents(
+        userId: userId,
+        selectedZikrId: selectedZikrId,
+      );
+    } catch (_) {
+      return SettingsService().getCurrentCount();
+    }
   }
 }

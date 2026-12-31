@@ -29,10 +29,12 @@ class ZikrWidgetProvider : AppWidgetProvider() {
                 val cur = data.getInt("counter", 0)
                 val today = data.getInt("today_count", 0)
                 val total = data.getInt("total_count", 0)
+                val pending = data.getInt("widget_pending_delta", 0)
                 data.edit()
                     .putInt("counter", cur + 1)
                     .putInt("today_count", today + 1)
                     .putInt("total_count", total + 1)
+                    .putInt("widget_pending_delta", pending + 1)
                     .apply()
                 val appWidgetManager = AppWidgetManager.getInstance(context)
                 val ids = appWidgetManager.getAppWidgetIds(
@@ -44,7 +46,7 @@ class ZikrWidgetProvider : AppWidgetProvider() {
                 val data = HomeWidgetPlugin.getData(context)
                 data.edit()
                     .putInt("counter", 0)
-                    .putInt("today_count", 0)
+                    .putBoolean("widget_pending_reset", true)
                     .apply()
                 val appWidgetManager = AppWidgetManager.getInstance(context)
                 val ids = appWidgetManager.getAppWidgetIds(

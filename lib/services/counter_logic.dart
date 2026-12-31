@@ -1,8 +1,12 @@
 import 'dart:async';
 
+import 'package:home_widget/home_widget.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/goal_model.dart';
 import '../services/settings_service.dart';
 import '../services/widget_service.dart';
+import '../utils/widget_count_sync.dart';
 
 class CounterLogic {
   final SettingsService _settingsService = SettingsService();
@@ -21,79 +25,217 @@ class CounterLogic {
     });
     return completer.future;
   }
-  
-  Future<void> incrementCounter(int currentCount, String? selectedZikrId) {
+
+  Future<void> incrementCounter(
+    int currentCount,
+    String? selectedZikrId, {
+    String? userId,
+  }) {
     return enqueueWrite(() async {
-      final List<Future<dynamic>> futures = [
-        _settingsService.saveCurrentCount(currentCount),
-        _settingsService.updateStreak(),
-        WidgetService.updateWidget(currentCount),
-      ];
-
-      final today = DateTime.now();
-      final todayCount = await _settingsService.getDailyCount(today);
-
-      futures.add(_settingsService.saveDailyCount(today, todayCount + 1));
-      futures.add(_settingsService.incrementHourlyCount(today));
-      futures.add(_settingsService.incrementWeeklyCount());
-      futures.add(_settingsService.incrementMonthlyCount());
-      futures.add(_settingsService.incrementTotalCount(1));
-
-      if (selectedZikrId != null) {
-        for (var type in ['daily', 'weekly', 'monthly']) {
-          final period = _settingsService.getPeriodKey(type);
-          futures.add(_settingsService.incrementZikrCount(selectedZikrId, period));
-        }
-      }
-
-      await Future.wait(futures);
+      await _persistIncrement(
+        currentCount: currentCount,
+        selectedZikrId: selectedZikrId,
+        userId: userId,
+        amount: 1,
+        refreshWidget: true,
+      );
     });
   }
 
-  Future<Map<String, dynamic>> updateGoalProgress(List<Goal> goals, String? selectedZikrId) {
+  /// Applies pending home-widget taps to the same totals as in-app taps.
+  ///
+  /// Reads and clears widget events on the write queue so a second sync cannot
+  /// apply the same taps. A loop picks up taps that land while a sync is writing.
+  Future<int> applyPendingWidgetEvents({
+    String? userId,
+    String? selectedZikrId,
+  }) {
     return enqueueWrite(() async {
-      // Disk is authoritative: overlapping taps can pass a stale in-memory list.
-      final storedGoals = await _settingsService.getGoals();
-      final latestGoals = storedGoals.isNotEmpty ? storedGoals : goals;
-      final applicableGoals = latestGoals
-          .where((g) => !g.isCompleted && !g.isExpired() && g.zikrId == selectedZikrId)
-          .toList();
-      final newProgressById = <String, int>{};
-      final completedGoals = <Goal>[];
+      for (var i = 0; i < 8; i++) {
+        final appCount = await _settingsService.getCurrentCount();
+        final pendingDelta = await HomeWidget.getWidgetData<int>(
+              'widget_pending_delta',
+              defaultValue: 0,
+            ) ??
+            0;
+        final pendingReset = await HomeWidget.getWidgetData<bool>(
+              'widget_pending_reset',
+              defaultValue: false,
+            ) ??
+            false;
+        final widgetCount = await HomeWidget.getWidgetData<int>(
+              'counter',
+              defaultValue: appCount,
+            ) ??
+            appCount;
 
-      for (var goal in applicableGoals) {
-        final newProgress = goal.currentProgress + 1;
-        newProgressById[goal.id] = newProgress;
-        if (newProgress >= goal.targetCount) {
-          completedGoals.add(goal);
+        final delta = WidgetCountSync.fallbackDelta(
+          appCount: appCount,
+          widgetCount: widgetCount,
+          pendingDelta: pendingDelta,
+          pendingReset: pendingReset,
+        );
+
+        if (delta <= 0 && !pendingReset) break;
+
+        if (delta > 0) {
+          await _persistIncrement(
+            currentCount: appCount + delta,
+            selectedZikrId: selectedZikrId,
+            userId: userId,
+            amount: delta,
+            refreshWidget: false,
+          );
+          await _updateGoalProgressUnlocked(
+            await _settingsService.getGoals(),
+            selectedZikrId,
+            amount: delta,
+          );
         }
+        if (pendingReset) {
+          await _settingsService.saveCurrentCount(0);
+        }
+
+        final latestPending = await HomeWidget.getWidgetData<int>(
+              'widget_pending_delta',
+              defaultValue: 0,
+            ) ??
+            0;
+        final consumed = WidgetCountSync.pendingIncrements(pendingDelta);
+        final remaining = latestPending - consumed;
+        await HomeWidget.saveWidgetData<int>(
+          'widget_pending_delta',
+          remaining < 0 ? 0 : remaining,
+        );
+        if (pendingReset) {
+          final stillReset = await HomeWidget.getWidgetData<bool>(
+                'widget_pending_reset',
+                defaultValue: false,
+              ) ??
+              false;
+          // Clear only the reset we just applied. A later widget reset stays pending.
+          if (stillReset) {
+            await HomeWidget.saveWidgetData<bool>('widget_pending_reset', false);
+          }
+        }
+
+        await HomeWidget.saveWidgetData<int>(
+          'counter',
+          await _settingsService.getCurrentCount(),
+        );
       }
 
-      await Future.wait(applicableGoals.map(
-        (goal) => _settingsService.updateGoalProgress(goal.id, newProgressById[goal.id]!),
-      ));
-
-      // Sadece ilk tamamlanan goal için bildirim göster
-      if (completedGoals.isNotEmpty) {
-        final firstCompleted = completedGoals.first;
-        final streakInfo = await _settingsService.completeGoal(firstCompleted.id);
-
-        // Diğer tamamlanan goal'ları sessizce tamamla
-        if (completedGoals.length > 1) {
-          await Future.wait(completedGoals
-              .skip(1)
-              .map((goal) => _settingsService.completeGoal(goal.id)));
-        }
-
-        return {
-          'goals': await _settingsService.getGoals(),
-          'streakInfo': streakInfo,
-          'goalType': firstCompleted.type,
-        };
-      }
-
-      return {'goals': await _settingsService.getGoals()};
+      await WidgetService.updateWidgetImmediate();
+      return _settingsService.getCurrentCount();
     });
+  }
+
+  Future<void> _persistIncrement({
+    required int currentCount,
+    required String? selectedZikrId,
+    required String? userId,
+    required int amount,
+    required bool refreshWidget,
+  }) async {
+    if (amount <= 0) return;
+
+    final today = DateTime.now();
+    final todayCount = await _settingsService.getDailyCount(today);
+
+    final futures = <Future<dynamic>>[
+      _settingsService.saveCurrentCount(currentCount),
+      _settingsService.updateStreak(),
+      _settingsService.saveDailyCount(today, todayCount + amount),
+      _settingsService.incrementHourlyCount(today, amount),
+      _settingsService.incrementWeeklyCount(amount),
+      _settingsService.incrementMonthlyCount(amount),
+      _settingsService.incrementTotalCount(amount),
+    ];
+
+    if (selectedZikrId != null) {
+      for (var type in ['daily', 'weekly', 'monthly']) {
+        final period = _settingsService.getPeriodKey(type);
+        futures.add(
+          _settingsService.incrementZikrCount(selectedZikrId, period, amount),
+        );
+      }
+    }
+
+    if (userId != null && userId.isNotEmpty) {
+      futures.add(_incrementTotalZikrs(userId, amount));
+    }
+
+    await Future.wait(futures);
+    if (refreshWidget) {
+      await WidgetService.updateWidget(currentCount);
+    }
+  }
+
+  Future<void> _incrementTotalZikrs(String userId, int amount) async {
+    final prefs = await SharedPreferences.getInstance();
+    final currentTotal = prefs.getInt('total_zikrs_$userId') ?? 0;
+    await prefs.setInt('total_zikrs_$userId', currentTotal + amount);
+    await prefs.setString(
+      'last_zikr_date_$userId',
+      DateTime.now().toIso8601String(),
+    );
+  }
+
+  Future<Map<String, dynamic>> updateGoalProgress(
+    List<Goal> goals,
+    String? selectedZikrId,
+  ) {
+    return enqueueWrite(
+      () => _updateGoalProgressUnlocked(goals, selectedZikrId, amount: 1),
+    );
+  }
+
+  Future<Map<String, dynamic>> _updateGoalProgressUnlocked(
+    List<Goal> goals,
+    String? selectedZikrId, {
+    required int amount,
+  }) async {
+    // Disk is authoritative: overlapping taps can pass a stale in-memory list.
+    final storedGoals = await _settingsService.getGoals();
+    final latestGoals = storedGoals.isNotEmpty ? storedGoals : goals;
+    final applicableGoals = latestGoals
+        .where((g) => !g.isCompleted && !g.isExpired() && g.zikrId == selectedZikrId)
+        .toList();
+    final newProgressById = <String, int>{};
+    final completedGoals = <Goal>[];
+
+    for (var goal in applicableGoals) {
+      final newProgress = goal.currentProgress + amount;
+      newProgressById[goal.id] = newProgress;
+      if (newProgress >= goal.targetCount) {
+        completedGoals.add(goal);
+      }
+    }
+
+    await Future.wait(applicableGoals.map(
+      (goal) => _settingsService.updateGoalProgress(goal.id, newProgressById[goal.id]!),
+    ));
+
+    // Sadece ilk tamamlanan goal için bildirim göster
+    if (completedGoals.isNotEmpty) {
+      final firstCompleted = completedGoals.first;
+      final streakInfo = await _settingsService.completeGoal(firstCompleted.id);
+
+      // Diğer tamamlanan goal'ları sessizce tamamla
+      if (completedGoals.length > 1) {
+        await Future.wait(completedGoals
+            .skip(1)
+            .map((goal) => _settingsService.completeGoal(goal.id)));
+      }
+
+      return {
+        'goals': await _settingsService.getGoals(),
+        'streakInfo': streakInfo,
+        'goalType': firstCompleted.type,
+      };
+    }
+
+    return {'goals': await _settingsService.getGoals()};
   }
 
   Future<void> resetCounter() {

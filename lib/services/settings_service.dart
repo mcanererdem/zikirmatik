@@ -178,16 +178,18 @@ class SettingsService {
     await prefs.setInt(_monthKey(date), count);
   }
 
-  Future<void> incrementWeeklyCount() async {
+  Future<void> incrementWeeklyCount([int amount = 1]) async {
+    if (amount == 0) return;
     final now = DateTime.now();
     final n = await getWeeklyCount();
-    await saveWeeklyCount(now, n + 1);
+    await saveWeeklyCount(now, n + amount);
   }
 
-  Future<void> incrementMonthlyCount() async {
+  Future<void> incrementMonthlyCount([int amount = 1]) async {
+    if (amount == 0) return;
     final now = DateTime.now();
     final n = await getMonthlyCount();
-    await saveMonthlyCount(now, n + 1);
+    await saveMonthlyCount(now, n + amount);
   }
 
   Future<void> incrementTotalCount(int amount) async {
@@ -608,11 +610,12 @@ class SettingsService {
   }
 
   // Zikr-specific counts
-  Future<void> incrementZikrCount(String zikrId, String period) async {
+  Future<void> incrementZikrCount(String zikrId, String period, [int amount = 1]) async {
+    if (amount == 0) return;
     final prefs = await SharedPreferences.getInstance();
     final key = '$_zikrCountPrefix${zikrId}_$period';
     final current = prefs.getInt(key) ?? 0;
-    await prefs.setInt(key, current + 1);
+    await prefs.setInt(key, current + amount);
   }
 
   Future<int> getZikrCount(String zikrId, String period) async {

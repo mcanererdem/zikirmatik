@@ -7,6 +7,7 @@ import '../utils/dynamic_localization_helper.dart';
 import '../utils/trophy_assets.dart';
 import '../services/settings_service.dart';
 import '../services/supabase_service.dart';
+import '../utils/leaderboard_local.dart';
 
 /// RPC/JSON alanları bazen `int`, bazen `num` veya string gelebilir; `as int` hataya düşmesin.
 int _leaderboardInt(dynamic v) {
@@ -672,84 +673,26 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
 
       debugPrint('Current user local zikrs: $currentUserZikrs');
 
-      final sampleData = [
-        {
-          'user_id': 'sample1',
-          'username': 'Ahmet',
-          'display_name': 'Ahmet Yılmaz',
-          'total_zikrs': 1500,
-          'rank': 1
-        },
-        {
-          'user_id': 'sample2',
-          'username': 'Mehmet',
-          'display_name': 'Mehmet Kaya',
-          'total_zikrs': 1200,
-          'rank': 2
-        },
-        {
-          'user_id': 'sample3',
-          'username': 'Ayşe',
-          'display_name': 'Ayşe Demir',
-          'total_zikrs': 800,
-          'rank': 3
-        },
-        {
-          'user_id': 'sample4',
-          'username': 'Fatma',
-          'display_name': 'Fatma Öz',
-          'total_zikrs': 600,
-          'rank': 4
-        },
-        {
-          'user_id': 'sample5',
-          'username': 'Mustafa',
-          'display_name': 'Mustafa Çelik',
-          'total_zikrs': 400,
-          'rank': 5
-        },
-      ];
-
-      final currentUserProfile = <String, dynamic>{
-        'user_id': widget.currentUserId,
-        'username': 'User_${widget.currentUserId.substring(0, 8)}',
-        'display_name': _getZikrDefaultDisplayName(),
-        'total_zikrs': currentUserZikrs,
-        'rank': 999,
-      };
-
-      final allUsers = List<Map<String, dynamic>>.from(sampleData);
-      if (showInLeaderboard) {
-        allUsers.add(currentUserProfile);
-      }
-      allUsers.sort((a, b) =>
-          (b['total_zikrs'] as int).compareTo(a['total_zikrs'] as int));
-
-      final userRank = allUsers
-              .indexWhere((user) => user['user_id'] == widget.currentUserId) +
-          1;
-      currentUserProfile['rank'] = userRank;
+      final currentUserProfile = LeaderboardLocalFallback.currentUserRow(
+        userId: widget.currentUserId,
+        displayName: _getZikrDefaultDisplayName(),
+        totalZikrs: currentUserZikrs,
+      );
 
       setState(() {
         _includeInLeaderboard = showInLeaderboard;
         _cupCategoryEmpty = false;
-        _leaderboardData = allUsers;
-        _leaderboard = allUsers;
-        _currentUserProfile =
-            showInLeaderboard ? currentUserProfile : <String, dynamic>{};
-        _currentUserRank = userRank;
-        _isCurrentUserVisible = showInLeaderboard &&
-            userRank > 0 &&
-            allUsers.any((u) => u['user_id'] == widget.currentUserId);
+        _leaderboardData = [];
+        _leaderboard = [];
+        _currentUserProfile = currentUserProfile;
+        _currentUserRank = 0;
+        _isCurrentUserVisible = true;
         _isLoading = false;
-        // _showOfflineBanner zaten catch'te set edildi
+        _showOfflineBanner = true;
       });
 
       debugPrint('=== LOCAL LEADERBOARD RESULTS ===');
-      debugPrint('Sample users: ${sampleData.length}');
-      debugPrint('Total users (with current): ${allUsers.length}');
       debugPrint('Current user zikrs: $currentUserZikrs');
-      debugPrint('Current user rank: $userRank');
       debugPrint('==============================');
     } catch (e) {
       debugPrint('=== LOCAL LEADERBOARD ERROR ===');
@@ -1369,7 +1312,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
 
   Widget _buildCurrentUserCard() {
     if (!_isCurrentUserVisible ||
-        _currentUserRank <= 0 ||
         _currentUserProfile == null ||
         _currentUserProfile!.isEmpty) {
       return const SizedBox.shrink();
@@ -1988,6 +1930,20 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
 
   Widget _buildRankBadge(int rank) {
     final tc = widget.themeConfig.textColor;
+    if (rank <= 0) {
+      return SizedBox(
+        width: 26,
+        child: Text(
+          '—',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.notoSans(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: tc.withValues(alpha: 0.7),
+          ),
+        ),
+      );
+    }
     if (rank <= 3) {
       final bg = rank == 1
           ? const Color(0xFFFFF4C2)
