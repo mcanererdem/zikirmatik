@@ -2,7 +2,7 @@ name: zikirmatik_app
 description: A modern and user-friendly zikirmatik application.
 author: Caner Erdem
 publish_to: 'none'
-version: 1.4.4+28
+version: 1.4.5+29
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -28,6 +28,8 @@ dependencies:
   google_fonts: ^6.2.0
   supabase_flutter: ^2.3.4
   image_picker: ^1.0.4
+  image_picker_android: ^0.8.12+23
+  image_picker_platform_interface: ^2.10.0
   image: ^4.7.2
   permission_handler: ^11.3.1
   app_settings: ^5.1.1
