@@ -16,6 +16,7 @@ import '../services/settings_service.dart';
 import '../services/supabase_service.dart';
 import '../services/notification_service.dart';
 import '../services/secure_storage_service.dart';
+import '../utils/leaderboard_identity.dart';
 
 class ProfileScreen extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -87,37 +88,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _loadUserProfile() async {
     try {
-      var userProfile = await _supabaseService.getUserProfile(widget.currentUserId);
+      final sharingEnabled = await _settingsService.getShowInLeaderboard();
+      var userProfile = sharingEnabled
+          ? await _supabaseService.getUserProfile(widget.currentUserId)
+          : null;
       final prefs = await SharedPreferences.getInstance();
       final weeklyZikrs = prefs.getInt('weekly_zikrs_${widget.currentUserId}') ?? 0;
       final currentStreak = prefs.getInt('current_streak_${widget.currentUserId}') ?? 0;
 
       // Kupalar: yerel toplam zikir + Supabase achievement birleşik kaynak (bilgi uyumlu olsun)
       final localTotalZikrs = prefs.getInt('total_zikrs_${widget.currentUserId}') ?? 0;
-      try {
-        await _supabaseService.syncAchievementsFromTotal(widget.currentUserId, localTotalZikrs);
-      } catch (_) {}
-      bool bronzeUnlocked = localTotalZikrs >= 100;
-      bool silverUnlocked = localTotalZikrs >= 500;
-      bool goldUnlocked = localTotalZikrs >= 1000;
-      bool diamondUnlocked = localTotalZikrs >= 5000;
-      bool platinumUnlocked = localTotalZikrs >= 10000;
-      try {
-        final achievements = await _supabaseService.getUserAchievements(widget.currentUserId);
-        for (final a in achievements) {
-          final id = a['achievement_id'] as String?;
-          if (id == 'bronze_kupa') bronzeUnlocked = true;
-          if (id == 'silver_kupa') silverUnlocked = true;
-          if (id == 'gold_kupa') goldUnlocked = true;
-          if (id == 'diamond_kupa') diamondUnlocked = true;
-          if (id == 'platinum_kupa') platinumUnlocked = true;
-        }
-        await prefs.setBool('bronze_kupa_unlocked_${widget.currentUserId}', bronzeUnlocked);
-        await prefs.setBool('silver_kupa_unlocked_${widget.currentUserId}', silverUnlocked);
-        await prefs.setBool('gold_kupa_unlocked_${widget.currentUserId}', goldUnlocked);
-        await prefs.setBool('diamond_kupa_unlocked_${widget.currentUserId}', diamondUnlocked);
-        await prefs.setBool('platinum_kupa_unlocked_${widget.currentUserId}', platinumUnlocked);
-      } catch (_) {}
+      if (sharingEnabled) {
+        try {
+          await _supabaseService.syncAchievementsFromTotal(widget.currentUserId, localTotalZikrs);
+        } catch (_) {}
+      }
+      bool bronzeUnlocked = localTotalZikrs >= 100 ||
+          (prefs.getBool('bronze_kupa_unlocked_${widget.currentUserId}') ?? false);
+      bool silverUnlocked = localTotalZikrs >= 500 ||
+          (prefs.getBool('silver_kupa_unlocked_${widget.currentUserId}') ?? false);
+      bool goldUnlocked = localTotalZikrs >= 1000 ||
+          (prefs.getBool('gold_kupa_unlocked_${widget.currentUserId}') ?? false);
+      bool diamondUnlocked = localTotalZikrs >= 5000 ||
+          (prefs.getBool('diamond_kupa_unlocked_${widget.currentUserId}') ?? false);
+      bool platinumUnlocked = localTotalZikrs >= 10000 ||
+          (prefs.getBool('platinum_kupa_unlocked_${widget.currentUserId}') ?? false);
+      if (sharingEnabled) {
+        try {
+          final achievements = await _supabaseService.getUserAchievements(widget.currentUserId);
+          for (final a in achievements) {
+            final id = a['achievement_id'] as String?;
+            if (id == 'bronze_kupa') bronzeUnlocked = true;
+            if (id == 'silver_kupa') silverUnlocked = true;
+            if (id == 'gold_kupa') goldUnlocked = true;
+            if (id == 'diamond_kupa') diamondUnlocked = true;
+            if (id == 'platinum_kupa') platinumUnlocked = true;
+          }
+        } catch (_) {}
+      }
+      await prefs.setBool('bronze_kupa_unlocked_${widget.currentUserId}', bronzeUnlocked);
+      await prefs.setBool('silver_kupa_unlocked_${widget.currentUserId}', silverUnlocked);
+      await prefs.setBool('gold_kupa_unlocked_${widget.currentUserId}', goldUnlocked);
+      await prefs.setBool('diamond_kupa_unlocked_${widget.currentUserId}', diamondUnlocked);
+      await prefs.setBool('platinum_kupa_unlocked_${widget.currentUserId}', platinumUnlocked);
 
       String? avatarUrl = userProfile?.avatarUrl ??
           await _secureStorageService.readWithMigration(
@@ -956,48 +969,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 8),
         _buildActionTile(
           DynamicLocalizationHelper.getText({
-            'tr': 'Kullanıcı Adını Düzenle',
-            'en': 'Edit Username',
-            'ar': 'تعديل اسم المستخدم',
-            'id': 'Edit Nama Pengguna',
-            'ur': 'صارف نام میں ترمیم کریں',
-            'bn': 'ব্যবহারকারী নাম সম্পাদনা করুন',
-            'ms': 'Edit Nama Pengguna',
-            'fa': 'ویرایش نام کاربری',
-            'fr': 'Modifier le Nom d\'Utilisateur',
-            'zh': '编辑用户名',
-            'ja': 'ユーザー名を編集',
-            'ru': 'Редактировать Имя Пользователя',
-            'de': 'Benutzernamen bearbeiten',
-            'sw': 'Hariri Jina la Mtumiaji',
-            'ha': 'Suna Mai Amfani',
+            'tr': 'Yeni takma ad üret',
+            'en': 'Generate a new nickname',
+            'ar': 'إنشاء لقب جديد',
+            'id': 'Buat nama panggilan baru',
+            'ur': 'نیا عرفی نام بنائیں',
+            'bn': 'নতুন ডাকনাম তৈরি করুন',
+            'ms': 'Jana nama samaran baharu',
+            'fa': 'ساخت نام مستعار جدید',
+            'fr': 'Générer un nouveau surnom',
+            'zh': '生成新昵称',
+            'ja': '新しいニックネームを作る',
+            'ru': 'Создать новый ник',
+            'de': 'Neuen Spitznamen erzeugen',
+            'sw': 'Tengeneza jina jipya la utani',
+            'ha': 'Ƙirƙiri sabon laqabi',
           }),
-          Icons.edit,
-          Colors.blue,
-          () => _showEditUsernameDialog(),
-        ),
-        const SizedBox(height: 8),
-        _buildActionTile(
-          DynamicLocalizationHelper.getText({
-            'tr': 'Görünen Adı Düzenle',
-            'en': 'Edit Display Name',
-            'ar': 'تعديل الاسم المعروض',
-            'id': 'Edit Nama Tampilan',
-            'ur': 'ڈسپلے نام میں ترمیم کریں',
-            'bn': 'প্রদর্শন নাম সম্পাদনা করুন',
-            'ms': 'Edit Nama Paparan',
-            'fa': 'ویرایش نام نمایشی',
-            'fr': 'Modifier le Nom d\'Affichage',
-            'zh': '编辑显示名称',
-            'ja': '表示名を編集',
-            'ru': 'Редактировать Отображаемое Имя',
-            'de': 'Anzeigenamen bearbeiten',
-            'sw': 'Hariri Jina la Onyesha',
-            'ha': 'Suna Bayyana',
-          }),
-          Icons.person,
+          Icons.casino_outlined,
           Colors.green,
-          () => _showEditDisplayNameDialog(),
+          () => _regenerateNickname(),
         ),
         const SizedBox(height: 8),
         _buildActionTile(
@@ -1389,6 +1379,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
       return true;
     }
+  }
+
+  Future<void> _regenerateNickname() async {
+    final nickname = await LeaderboardIdentity.regenerate(
+      userId: widget.currentUserId,
+      storage: _secureStorageService,
+    );
+    if (_userProfile != null) {
+      final updated = _userProfile!.copyWith(displayName: nickname);
+      setState(() => _userProfile = updated);
+      await _saveProfileToLocal(updated);
+      final sharing = await _settingsService.getShowInLeaderboard();
+      if (sharing) {
+        try {
+          await _supabaseService.updateUserProfile(updated);
+        } catch (e) {
+          debugPrint('Nickname cloud update skipped: $e');
+        }
+      }
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          DynamicLocalizationHelper.getText({
+            'tr': 'Yeni takma ad: $nickname',
+            'en': 'New nickname: $nickname',
+            'ar': 'اللقب الجديد: $nickname',
+            'id': 'Nama panggilan baru: $nickname',
+            'ur': 'نیا عرفی نام: $nickname',
+            'bn': 'নতুন ডাকনাম: $nickname',
+            'ms': 'Nama samaran baharu: $nickname',
+            'fa': 'نام مستعار جدید: $nickname',
+            'fr': 'Nouveau surnom : $nickname',
+            'zh': '新昵称：$nickname',
+            'ja': '新しいニックネーム: $nickname',
+            'ru': 'Новый ник: $nickname',
+            'de': 'Neuer Spitzname: $nickname',
+            'sw': 'Jina jipya la utani: $nickname',
+            'ha': 'Sabon laqabi: $nickname',
+          }),
+        ),
+      ),
+    );
   }
 
   Future<bool> _updateDisplayName(String displayName) async {

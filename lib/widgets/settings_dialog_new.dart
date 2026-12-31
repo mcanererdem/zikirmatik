@@ -28,7 +28,7 @@ class SettingsDialogNew extends StatefulWidget {
 
 class _SettingsDialogNewState extends State<SettingsDialogNew> {
   final SettingsService _settingsService = SettingsService();
-  ThemeConfig _currentTheme = AppThemes.getTheme('dark_blue');
+  ThemeConfig _currentTheme = AppThemes.getTheme('calm');
   String _currentLanguage = 'tr';
   bool _isVibrationOn = true;
   bool _isSoundOn = true;

@@ -9,6 +9,9 @@ import '../services/settings_service.dart';
 import '../services/notification_service.dart';
 import '../services/supabase_service.dart';
 import '../services/tts_service.dart';
+import '../services/secure_storage_service.dart';
+import '../utils/leaderboard_identity.dart';
+import '../models/user_profile_model.dart';
 import '../screens/home_page.dart' as home;
 import '../screens/about_screen_new.dart';
 import '../screens/support_screen_new.dart';
@@ -155,6 +158,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   static const Map<String, Map<String, String>> _themeNames = {
+    'calm': {'tr': 'Sakin', 'en': 'Calm', 'ar': 'هادئ', 'id': 'Tenang', 'ur': 'پرسکون', 'bn': 'শান্ত', 'ms': 'Tenang', 'fa': 'آرام', 'fr': 'Calme', 'zh': '静谧', 'ja': '穏やか', 'ru': 'Спокойствие', 'de': 'Ruhig', 'sw': 'Tulivu', 'ha': 'Natsuwa'},
+    'cat': {'tr': 'Kedi', 'en': 'Cat', 'ar': 'قطة', 'id': 'Kucing', 'ur': 'بلی', 'bn': 'বিড়াল', 'ms': 'Kucing', 'fa': 'گربه', 'fr': 'Chat', 'zh': '猫咪', 'ja': 'ねこ', 'ru': 'Кошка', 'de': 'Katze', 'sw': 'Paka', 'ha': 'Kyanwa'},
     'ocean_blue': {'tr': 'Azur Gece', 'en': 'Azure Night', 'ar': 'ليلة لازوردية', 'id': 'Malam Azure', 'ur': 'ازور رات', 'bn': 'অ্যাজুর রাত', 'ms': 'Malam Azure', 'fa': 'شب لاجوردی', 'fr': 'Nuit Azur', 'zh': '蔚蓝之夜', 'ja': 'アズールナイト', 'ru': 'Лазурная Ночь', 'de': 'Azur Nacht', 'sw': 'Usiku wa Samawati', 'ha': 'Daren Azure'},
     'emerald_green': {'tr': 'Yeşil Vadi', 'en': 'Verdant', 'ar': 'أخضر يانع', 'id': 'Hijau Segar', 'ur': 'سرسبز', 'bn': 'সজীব সবুজ', 'ms': 'Hijau Segar', 'fa': 'سبزِ شاداب', 'fr': 'Verdoyant', 'zh': '青翠', 'ja': 'ヴァーダント', 'ru': 'Сочная Зелень', 'de': 'Sattes Grün', 'sw': 'Kijani Kibichi', 'ha': 'Kore Mai Yawa'},
     'rose_pink': {'tr': 'Gün Batımı Gülü', 'en': 'Sunset Rose', 'ar': 'وردة الغروب', 'id': 'Mawar Senja', 'ur': 'غروب گلاب', 'bn': 'সানসেট রোজ', 'ms': 'Mawar Senja', 'fa': 'رزِ غروب', 'fr': 'Rose du Crépuscule', 'zh': '晚霞玫瑰', 'ja': 'サンセットローズ', 'ru': 'Роза Заката', 'de': 'Abendrose', 'sw': 'Waridi la Jioni', 'ha': 'Furen Faduwar Rana'},
@@ -180,7 +185,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 12, offset: const Offset(0, -4))],
         ),
         padding: EdgeInsets.only(left: 20, right: 20, top: 20, bottom: MediaQuery.of(ctx).padding.bottom + 20),
-        child: Column(
+        child: SingleChildScrollView(
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -212,6 +218,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisSpacing: 12,
               childAspectRatio: 1.35,
               children: [
+                _buildThemeCardForSheet('calm', ctx),
+                _buildThemeCardForSheet('cat', ctx),
                 _buildThemeCardForSheet('ocean_blue', ctx),
                 _buildThemeCardForSheet('emerald_green', ctx),
                 _buildThemeCardForSheet('rose_pink', ctx),
@@ -219,6 +227,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ],
+        ),
         ),
       ),
     );
@@ -1345,21 +1354,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         content: Text(
           DynamicLocalizationHelper.getText({
-            'tr': 'Açtığınızda zikir sayınız (kullanıcı adıyla birlikte) herkese açık liderlik tablosunda görünür. Diğer kullanıcılar sıralamayı görebilir. İstediğiniz zaman ayarlardan kapatabilirsiniz.',
-            'en': 'When enabled, your zikr count (with your username) will appear on the public leaderboard. Other users can see the ranking. You can turn this off anytime in settings.',
-            'ar': 'عند التفعيل، سيظهر عدد أذكارك (مع اسم المستخدم) في لوحة المتصدرين العامة. يمكنك إيقاف ذلك في أي وقت من الإعدادات.',
-            'id': 'Saat diaktifkan, jumlah zikir Anda (dengan nama pengguna) akan muncul di papan peringkat umum. Anda dapat mematikan ini kapan saja di pengaturan.',
-            'ur': 'جب فعال کریں گے تو آپ کے ذکر کی تعداد (صارف نام کے ساتھ) عوام لیڈر بورڈ پر دکھائی دے گی۔ آپ کسی بھی وقت ترتیبات سے بند کر سکتے ہیں۔',
-            'fa': 'با فعال‌سازی، تعداد اذکار شما (همراه نام کاربری) در جدول امتیازات عمومی نمایش داده می‌شود. هر زمان از تنظیمات می‌توانید غیرفعال کنید.',
-            'fr': 'Une fois activé, votre nombre de dhikrs (avec votre pseudo) sera visible sur le classement public. Vous pouvez le désactiver à tout moment dans les paramètres.',
-            'zh': '开启后，您的赞念数（与用户名一起）将显示在公开排行榜上。您可随时在设置中关闭。',
-            'ja': '有効にすると、ジクル数（ユーザー名付き）が公開リーダーボードに表示されます。設定でいつでもオフにできます。',
-            'ru': 'При включении ваш счётчик зикров (с именем пользователя) будет отображаться в общей таблице лидеров. Вы можете отключить это в настройках в любой момент.',
-            'de': 'Wenn aktiviert, erscheint Ihre Dhikr-Anzahl (mit Benutzername) in der öffentlichen Bestenliste. Sie können dies jederzeit in den Einstellungen deaktivieren.',
-            'bn': 'চালু করলে আপনার জিকির সংখ্যা (ব্যবহারকারী নামসহ) প্রকাশ্য লিডারবোর্ডে দেখাবে। অন্যরা র‍্যাঙ্কিং দেখতে পারবে। সেটিংস থেকে যেকোনো সময় বন্ধ করতে পারেন।',
-            'ms': 'Apabila dihidupkan, kiraan zikir anda (bersama nama pengguna) akan muncul di papan pendahulu awam. Pengguna lain boleh melihat kedudukan. Anda boleh mematikannya bila-bila masa dalam tetapan.',
-            'sw': 'Ikiwashwa, idadi yako ya dhikr (pamoja na jina la mtumiaji) itaonekana kwenye orodha ya umma. Watumiaji wengine wanaweza kuona nafasi. Unaweza kuizima wakati wowote kwenye mipangilio.',
-            'ha': 'Idan aka kunna, adadin zikirinka (tare da sunan mai amfani) zai bayyana a jerin jagorori na jama\'a. Wasu masu amfani za su iya ganin matsayi. Za ka iya kashe shi a kowane lokaci a saituna.',
+            'tr': 'Açtığınızda zikir sayınız, size verilen sevimli bir takma adla herkese açık liderlik tablosunda görünür. Gerçek adınız istenmez. İstediğiniz zaman ayarlardan kapatabilirsiniz.',
+            'en': 'When enabled, your zikr count appears on the public leaderboard with a generated cute nickname. You are not asked for a real name. You can turn this off anytime in settings.',
+            'ar': 'عند التفعيل، يظهر عدد أذكارك في لوحة المتصدرين العامة مع لقب لطيف يتم إنشاؤه تلقائيًا. لن يُطلب منك اسم حقيقي. يمكنك إيقاف ذلك في أي وقت من الإعدادات.',
+            'id': 'Saat diaktifkan, jumlah zikir Anda muncul di papan peringkat umum dengan nama panggilan lucu yang dibuat otomatis. Nama asli tidak diminta. Anda dapat mematikan ini kapan saja di pengaturan.',
+            'ur': 'فعال کرنے پر آپ کے ذکر کی تعداد ایک خودکار پیارے عرفی نام کے ساتھ عوامی لیڈر بورڈ پر دکھائی دے گی۔ اصل نام نہیں پوچھا جائے گا۔ آپ کسی بھی وقت ترتیبات سے بند کر سکتے ہیں۔',
+            'fa': 'با فعال‌سازی، تعداد اذکار شما با یک نام مستعار بامزه ساخته‌شده در جدول امتیازات عمومی نمایش داده می‌شود. نام واقعی پرسیده نمی‌شود. هر زمان از تنظیمات می‌توانید غیرفعال کنید.',
+            'fr': 'Une fois activé, votre nombre de dhikrs apparaît sur le classement public avec un surnom mignon généré. Aucun vrai nom n’est demandé. Vous pouvez le désactiver à tout moment dans les paramètres.',
+            'zh': '开启后，您的赞念数会以自动生成的可爱昵称显示在公开排行榜上。不会询问真实姓名。您可随时在设置中关闭。',
+            'ja': '有効にすると、ジクル数が自動生成のかわいいニックネームで公開リーダーボードに表示されます。本名は求めません。設定でいつでもオフにできます。',
+            'ru': 'При включении ваш счётчик зикров появится в общей таблице лидеров с автоматически созданным милым ником. Настоящее имя не запрашивается. Вы можете отключить это в настройках в любой момент.',
+            'de': 'Wenn aktiviert, erscheint Ihre Dhikr-Anzahl mit einem erzeugten niedlichen Spitznamen in der öffentlichen Bestenliste. Ein echter Name wird nicht verlangt. Sie können dies jederzeit in den Einstellungen deaktivieren.',
+            'bn': 'চালু করলে আপনার জিকির সংখ্যা একটি তৈরি করা মিষ্টি ডাকনামসহ প্রকাশ্য লিডারবোর্ডে দেখাবে। আসল নাম চাওয়া হয় না। সেটিংস থেকে যেকোনো সময় বন্ধ করতে পারেন।',
+            'ms': 'Apabila dihidupkan, kiraan zikir anda muncul di papan pendahulu awam dengan nama samaran comel yang dijana. Nama sebenar tidak diminta. Anda boleh mematikannya bila-bila masa dalam tetapan.',
+            'sw': 'Ikiwashwa, idadi yako ya dhikr itaonekana kwenye orodha ya umma kwa jina la utani zuri lililotengenezwa. Jina halisi haliulizwi. Unaweza kuizima wakati wowote kwenye mipangilio.',
+            'ha': 'Idan aka kunna, adadin zikirinka zai bayyana a jerin jagorori na jama\'a da laqabi mai dadi da aka kirkira. Ba a neman ainihin suna. Za ka iya kashe shi a kowane lokaci a saituna.',
 }),
           style: GoogleFonts.notoSans(color: widget.themeConfig.textColor.withValues(alpha: 0.9), fontSize: 14),
         ),
@@ -1388,14 +1397,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.of(ctx).pop();
               setState(() => _isLeaderboardEnabled = true);
-              _settingsService.saveShowInLeaderboard(true);
-              _pushCurrentStatsToLeaderboard();
-              _supabaseService
-                  .setLeaderboardVisibility(widget.currentUserId, true)
-                  .catchError((_) {});
+              await _settingsService.saveShowInLeaderboard(true);
+              await LeaderboardIdentity.assignOnOptIn(
+                userId: widget.currentUserId,
+                storage: SecureStorageService.instance,
+              );
+              await _pushCurrentStatsToLeaderboard();
+              try {
+                await _supabaseService.setLeaderboardVisibility(
+                  widget.currentUserId,
+                  true,
+                );
+              } catch (_) {}
             },
             child: Text(
               DynamicLocalizationHelper.getText({
@@ -1431,6 +1447,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final weeklyCount = await _settingsService.getWeeklyCount();
       final monthlyCount = await _settingsService.getMonthlyCount();
 
+      final storage = SecureStorageService.instance;
+      final username = await LeaderboardIdentity.ensureOpaqueUsername(
+        userId: widget.currentUserId,
+        storage: storage,
+      );
+      final displayName = await storage.readWithMigration(
+            secureKey: 'display_name_${widget.currentUserId}',
+            legacyPrefsKey: 'display_name_${widget.currentUserId}',
+          ) ??
+          await LeaderboardIdentity.assignOnOptIn(
+            userId: widget.currentUserId,
+            storage: storage,
+          );
+      final now = DateTime.now();
+      await _supabaseService.updateUserProfile(
+        UserProfile(
+          userId: widget.currentUserId,
+          username: username,
+          displayName: displayName,
+          totalZikrs: totalZikrs,
+          lastZikrDate: now,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
       await _supabaseService.updateUserZikrCount(
         widget.currentUserId,
         totalZikrs,

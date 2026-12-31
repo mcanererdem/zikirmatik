@@ -247,7 +247,7 @@ DROP POLICY IF EXISTS "Public can read achievements" ON achievements;
 CREATE POLICY "Users can view own profile" ON users FOR SELECT USING (auth.uid()::text = id::text);
 CREATE POLICY "Users can update own profile" ON users FOR UPDATE USING (auth.uid()::text = id::text);
 CREATE POLICY "Users can insert own profile" ON users FOR INSERT WITH CHECK (auth.uid()::text = id::text);
-CREATE POLICY "Public can read users for leaderboard" ON users FOR SELECT USING (true);
+CREATE POLICY "Public can read users for leaderboard" ON users FOR SELECT USING (COALESCE(show_in_leaderboard, false) = true);
 
 -- Uygulama cihaz-id tabanlı anonim kullanıcı kullandığı için,
 -- anon rolüne users tablosuna upsert izni veriyoruz.
@@ -280,9 +280,27 @@ CREATE POLICY "Users can view own monthly leaderboard data" ON leaderboard_month
 CREATE POLICY "Users can update own monthly leaderboard data" ON leaderboard_monthly FOR UPDATE USING (auth.uid()::text = user_id::text);
 CREATE POLICY "Users can insert own monthly leaderboard data" ON leaderboard_monthly FOR INSERT WITH CHECK (auth.uid()::text = user_id::text);
 
-CREATE POLICY "Public can read daily leaderboard" ON leaderboard_daily FOR SELECT USING (true);
-CREATE POLICY "Public can read weekly leaderboard" ON leaderboard_weekly FOR SELECT USING (true);
-CREATE POLICY "Public can read monthly leaderboard" ON leaderboard_monthly FOR SELECT USING (true);
+CREATE POLICY "Public can read daily leaderboard" ON leaderboard_daily FOR SELECT USING (
+  EXISTS (
+    SELECT 1 FROM users u
+    WHERE u.id = leaderboard_daily.user_id
+      AND COALESCE(u.show_in_leaderboard, false) = true
+  )
+);
+CREATE POLICY "Public can read weekly leaderboard" ON leaderboard_weekly FOR SELECT USING (
+  EXISTS (
+    SELECT 1 FROM users u
+    WHERE u.id = leaderboard_weekly.user_id
+      AND COALESCE(u.show_in_leaderboard, false) = true
+  )
+);
+CREATE POLICY "Public can read monthly leaderboard" ON leaderboard_monthly FOR SELECT USING (
+  EXISTS (
+    SELECT 1 FROM users u
+    WHERE u.id = leaderboard_monthly.user_id
+      AND COALESCE(u.show_in_leaderboard, false) = true
+  )
+);
 CREATE POLICY "Public can read achievements" ON achievements FOR SELECT USING (true);
 
 -- Cihaz-id tabanlı anonim kullanım için leaderboard upsert izinleri

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 enum AppThemeMode {
+  calm,
+  cat,
   oceanBlue,
   emeraldGreen,
   rosePink,
@@ -81,7 +83,133 @@ class ThemeConfig {
 }
 
 class AppThemes {
+  static const String defaultThemeId = 'calm';
+
   static final List<ThemeConfig> themes = [
+    // Default: warm dusk calm counter
+    ThemeConfig(
+      id: 'calm',
+      nameTr: 'Sakin',
+      nameEn: 'Calm',
+      nameAr: 'هادئ',
+      nameId: 'Tenang',
+      nameUr: 'پرسکون',
+      nameBn: 'শান্ত',
+      nameMs: 'Tenang',
+      nameFa: 'آرام',
+      nameFr: 'Calme',
+      nameZh: '静谧',
+      nameJa: '穏やか',
+      nameRu: 'Спокойствие',
+      nameDe: 'Ruhig',
+      nameSw: 'Tulivu',
+      nameHa: 'Natsuwa',
+      mode: AppThemeMode.calm,
+      backgroundGradient: const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(0xFFE8D7C3),
+          Color(0xFFDCC4AA),
+          Color(0xFFCDB394),
+        ],
+      ),
+      darkBackgroundGradient: const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(0xFF1C1410),
+          Color(0xFF241A14),
+          Color(0xFF1A120E),
+        ],
+      ),
+      buttonGradient: const LinearGradient(
+        colors: [
+          Color(0xFF3A2A22),
+          Color(0xFF2A1E18),
+        ],
+      ),
+      darkButtonGradient: const LinearGradient(
+        colors: [
+          Color(0xFF2A211C),
+          Color(0xFF1E1713),
+        ],
+      ),
+      goldGradient: const LinearGradient(
+        colors: [
+          Color(0xFFD4B06A),
+          Color(0xFFC49A4A),
+        ],
+      ),
+      accentColor: const Color(0xFF8A5A32),
+      darkAccentColor: const Color(0xFFE8D3B0),
+      primaryColor: const Color(0xFF6B4428),
+      darkPrimaryColor: const Color(0xFF1C1410),
+      textColor: const Color(0xFF3B2A20),
+      darkTextColor: const Color(0xFFF3E6D4),
+    ),
+    // Selectable cat theme, not the default
+    ThemeConfig(
+      id: 'cat',
+      nameTr: 'Kedi',
+      nameEn: 'Cat',
+      nameAr: 'قطة',
+      nameId: 'Kucing',
+      nameUr: 'بلی',
+      nameBn: 'বিড়াল',
+      nameMs: 'Kucing',
+      nameFa: 'گربه',
+      nameFr: 'Chat',
+      nameZh: '猫咪',
+      nameJa: 'ねこ',
+      nameRu: 'Кошка',
+      nameDe: 'Katze',
+      nameSw: 'Paka',
+      nameHa: 'Kyanwa',
+      mode: AppThemeMode.cat,
+      backgroundGradient: const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(0xFFFBF6EE),
+          Color(0xFFF6EDE3),
+          Color(0xFFF3E6D6),
+        ],
+      ),
+      darkBackgroundGradient: const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(0xFF3A2C24),
+          Color(0xFF2E231C),
+          Color(0xFF241C16),
+        ],
+      ),
+      buttonGradient: const LinearGradient(
+        colors: [
+          Color(0xFFFFF8F0),
+          Color(0xFFF6EDE3),
+        ],
+      ),
+      darkButtonGradient: const LinearGradient(
+        colors: [
+          Color(0xFF4A382C),
+          Color(0xFF3A2C24),
+        ],
+      ),
+      goldGradient: const LinearGradient(
+        colors: [
+          Color(0xFFD4A574),
+          Color(0xFFC4895A),
+        ],
+      ),
+      accentColor: const Color(0xFFC4895A),
+      darkAccentColor: const Color(0xFFE0B48A),
+      primaryColor: const Color(0xFF8A5A3A),
+      darkPrimaryColor: const Color(0xFF2E231C),
+      textColor: const Color(0xFF5C3A24),
+      darkTextColor: const Color(0xFFF6EDE3),
+    ),
     // 1. Midnight (Mavi gece – sadece mavi tonlar)
     ThemeConfig(
       id: 'ocean_blue',
@@ -360,7 +488,7 @@ class AppThemes {
 
     return themes.firstWhere(
       (theme) => theme.id == normalizedId,
-      orElse: () => themes[0],
+      orElse: () => themes.firstWhere((theme) => theme.id == defaultThemeId),
     );
   }
 
