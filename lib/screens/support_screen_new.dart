@@ -204,6 +204,15 @@ class _SupportScreenNewState extends State<SupportScreenNew> {
           const SizedBox(height: 16),
 
           _buildContactItem(
+            widget.localizations.translate('about_terms_title'),
+            'mcanererdem.github.io/zikirmatik/terms',
+            Icons.description,
+            () => _launchUrl('https://mcanererdem.github.io/zikirmatik/terms'),
+          ),
+
+          const SizedBox(height: 16),
+
+          _buildContactItem(
             'GitHub',
             'github.com/mcanererdem',
             Icons.code,

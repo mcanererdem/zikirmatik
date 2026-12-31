@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -95,14 +94,6 @@ void main() {
 
   // Non-critical startup tasks run in background to reduce first-frame delay.
   unawaited(_postLaunchNotificationSetup(notificationService, settingsService));
-
-  // Initialize AdMob in background (don't await here to avoid blocking UI).
-  MobileAds.instance.updateRequestConfiguration(
-    RequestConfiguration(testDeviceIds: [
-      '877E869F3262F1F3869B6957DB237A75', // previous test device
-      '6C9A34060A1A5B474CC3A0AE1B790C8B', // STK L21 test device
-    ]),
-  ).then((_) => MobileAds.instance.initialize());
   }, (error, stack) {
     final msg = error.toString();
     if (msg.contains('Failed to load font') ||

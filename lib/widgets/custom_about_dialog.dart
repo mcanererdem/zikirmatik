@@ -68,7 +68,13 @@ class _CustomAboutDialogState extends State<CustomAboutDialog> {
             _buildLink(
               icon: Icons.policy,
               text: 'Privacy Policy',
-              onTap: () => _launchURL('https://github.com/mcanererdem/zikirmatik/blob/main/PRIVACY_POLICY.md'),
+              onTap: () => _launchURL('https://mcanererdem.github.io/zikirmatik/privacy'),
+            ),
+            const SizedBox(height: 10),
+            _buildLink(
+              icon: Icons.description,
+              text: 'Terms of Use',
+              onTap: () => _launchURL('https://mcanererdem.github.io/zikirmatik/terms'),
             ),
             const SizedBox(height: 10),
             _buildLink(

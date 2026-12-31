@@ -735,7 +735,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
           _buildLegalItem(
             widget.localizations.translate('about_terms_title'),
             widget.localizations.translate('about_terms_desc'),
-            () => _launchUrl('https://github.com/mcanererdem/zikirmatik/blob/HEAD/TERMS_OF_USE.md'),
+            () => _launchUrl('https://mcanererdem.github.io/zikirmatik/terms'),
           ),
           
           const SizedBox(height: 12),

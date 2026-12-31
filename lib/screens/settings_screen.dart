@@ -6,7 +6,6 @@ import '../models/theme_model.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 import '../services/settings_service.dart';
-import '../services/ad_service.dart';
 import '../services/notification_service.dart';
 import '../services/supabase_service.dart';
 import '../services/tts_service.dart';
@@ -49,10 +48,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _isReminderEnabled = false;
   bool _isLeaderboardEnabled = false;
   String _currentLanguage = 'tr';
-  bool _isAdLoading = false;
   String _themeModeSelection = 'system';
   final SettingsService _settingsService = SettingsService();
-  final AdService _adService = AdService();
   final NotificationService _notificationService = NotificationService();
   final SupabaseService _supabaseService = SupabaseService();
   final TtsService _ttsService = TtsService();
@@ -62,13 +59,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     _currentTheme = widget.themeConfig;
     _loadSettings();
-    _preloadRewardedAd();
-  }
-
-  void _preloadRewardedAd() {
-    if (!_adService.isRewardedAdLoaded) {
-      _adService.loadRewardedAd(onAdLoaded: () {}, onAdFailedToLoad: (_) {});
-    }
   }
 
   Future<void> _loadSettings() async {
@@ -127,7 +117,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     RepaintBoundary(child: _buildNotificationSection()),
                     RepaintBoundary(child: _buildSoundSection()),
                     RepaintBoundary(child: _buildAdvancedSection()),
-                    RepaintBoundary(child: _buildSupportUsSection()),
                     RepaintBoundary(child: _buildMoreSection()),
                   ],
                 ),
@@ -1274,99 +1263,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _watchSupportAd() async {
-    if (_isAdLoading) return;
-    setState(() => _isAdLoading = true);
-
-    if (_adService.isRewardedAdLoaded) {
-      setState(() => _isAdLoading = false);
-      _adService.showRewardedAd(
-        onUserEarnedReward: () {
-          if (!mounted) return;
-          _showThankYouDialog();
-        },
-        onAdDismissed: () {},
-      );
-      return;
-    }
-
-    if (!mounted) return;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => PopScope(
-        canPop: false,
-        child: AlertDialog(
-          backgroundColor: widget.themeConfig.primaryColor,
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 20),
-              Text(
-                DynamicLocalizationHelper.getText({
-                  'tr': 'Reklam yükleniyor, lütfen bekleyin...',
-                  'en': 'Loading ad, please wait...',
-                  'ar': 'جاري تحميل الإعلان، يرجى الانتظار...',
-                  'id': 'Memuat iklan, harap tunggu...',
-                  'ur': 'اشتہار لوڈ ہو رہا ہے، براہ کرم انتظار کریں...',
-                  'fa': 'در حال بارگذاری تبلیغ، لطفاً صبر کنید...',
-                  'fr': 'Chargement de la pub, veuillez patienter...',
-                  'zh': '正在加载广告，请稍候...',
-                  'ja': '広告を読み込み中、お待ちください...',
-                  'ru': 'Загрузка рекламы, подождите...',
-                  'de': 'Anzeige wird geladen, bitte warten...',
-                }),
-                style: GoogleFonts.notoSans(
-                  color: widget.themeConfig.textColor,
-                  fontSize: 14,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    final loaded = await _adService.loadRewardedAdWithTimeout(timeout: const Duration(seconds: 15));
-    if (!mounted) return;
-    setState(() => _isAdLoading = false);
-    Navigator.of(context, rootNavigator: true).pop();
-
-    if (!loaded) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            DynamicLocalizationHelper.getText({
-              'tr': 'Reklam yüklenemedi. İnternet bağlantınızı kontrol edin veya daha sonra tekrar deneyin.',
-              'en': 'Ad could not load. Check your internet connection or try again later.',
-              'ar': 'تعذر تحميل الإعلان. تحقق من اتصالك بالإنترنت أو حاول لاحقاً.',
-              'id': 'Iklan tidak dapat dimuat. Periksa koneksi internet atau coba lagi nanti.',
-              'ur': 'اشتہار لوڈ نہیں ہو سکا۔ انٹرنیٹ کنکشن چیک کریں یا بعد میں دوبارہ کوشش کریں۔',
-              'fa': 'تبلیغ بارگذاری نشد. اتصال اینترنت را بررسی کنید یا بعداً تلاش کنید.',
-              'fr': 'La pub n\'a pas pu se charger. Vérifiez votre connexion ou réessayez plus tard.',
-              'zh': '广告无法加载。请检查网络连接或稍后重试。',
-              'ja': '広告を読み込めませんでした。接続を確認するか、後でもう一度お試しください。',
-              'ru': 'Не удалось загрузить рекламу. Проверьте интернет или попробуйте позже.',
-              'de': 'Anzeige konnte nicht geladen werden. Internet prüfen oder später erneut versuchen.',
-            }),
-          ),
-          backgroundColor: Colors.orange,
-          duration: const Duration(seconds: 3),
-        ),
-      );
-      return;
-    }
-    _adService.showRewardedAd(
-      onUserEarnedReward: () {
-        if (!mounted) return;
-        _showThankYouDialog();
-      },
-      onAdDismissed: () {},
-    );
-  }
-
   void _showLeaderboardOptInDialog() {
     showDialog(
       context: context,
@@ -1476,230 +1372,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       debugPrint('Error pushing current stats to leaderboard: $e');
     }
-  }
-
-  void _showThankYouDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: widget.themeConfig.primaryColor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          DynamicLocalizationHelper.getText({
-            'tr': 'Teşekkürler! 🙏',
-            'en': 'Thank you! 🙏',
-            'ar': 'شكراً! 🙏',
-            'id': 'Terima kasih! 🙏',
-            'ur': 'شکریہ! 🙏',
-            'bn': 'ধন্যবাদ! 🙏',
-            'ms': 'Terima kasih! 🙏',
-            'fa': 'متشکریم! 🙏',
-            'fr': 'Merci ! 🙏',
-            'zh': '谢谢！🙏',
-            'ja': 'ありがとうございます！🙏',
-            'ru': 'Спасибо! 🙏',
-            'de': 'Danke! 🙏',
-            'sw': 'Asante! 🙏',
-            'ha': 'Na gode! 🙏',
-          }),
-          style: GoogleFonts.notoSans(color: widget.themeConfig.textColor),
-        ),
-        content: Text(
-          DynamicLocalizationHelper.getText({
-            'tr': 'Reklamı izlediğiniz için teşekkür ederiz. Desteğiniz uygulamanın ücretsiz kalmasına yardımcı oluyor.',
-            'en': 'Thank you for watching the ad. Your support helps keep the app free.',
-            'ar': 'شكراً لمشاهدة الإعلان. دعمك يساعد في إبقاء التطبيق مجانياً.',
-            'id': 'Terima kasih telah menonton iklan. Dukungan Anda membantu menjaga aplikasi tetap gratis.',
-            'ur': 'اشتہار دیکھنے کا شکریہ۔ آپ کی حمایت ایپ کو مفت رکھنے میں مدد کرتی ہے۔',
-            'bn': 'বিজ্ঞাপন দেখার জন্য ধন্যবাদ। আপনার সমর্থন অ্যাপটি বিনামূল্যে রাখতে সাহায্য করে।',
-            'ms': 'Terima kasih kerana menonton iklan. Sokongan anda membantu mengekalkan aplikasi percuma.',
-            'fa': 'از تماشای تبلیغ متشکریم. حمایت شما به رایگان ماندن برنامه کمک می‌کند.',
-            'fr': 'Merci d\'avoir regardé la pub. Votre soutien permet de garder l\'app gratuite.',
-            'zh': '感谢您观看广告。您的支持有助于保持应用免费。',
-            'ja': '広告をご覧いただきありがとうございます。ご支援でアプリを無料で提供し続けられます。',
-            'ru': 'Спасибо, что посмотрели рекламу. Ваша поддержка помогает сохранять приложение бесплатным.',
-            'de': 'Danke fürs Ansehen der Anzeige. Ihre Unterstützung hilft, die App kostenlos zu halten.',
-            'sw': 'Asante kwa kutazama tangazo. Msaada wako unasaidia kuweka programu bure.',
-            'ha': 'Na gode da kallon talla. Goyon bayanku yana taimaka ajiye app kyauta.',
-          }),
-          style: GoogleFonts.notoSans(
-            color: widget.themeConfig.textColor.withValues(alpha: 0.9),
-            fontSize: 14,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(
-              DynamicLocalizationHelper.getText({
-                'tr': 'Tamam',
-                'en': 'OK',
-                'ar': 'حسناً',
-                'id': 'OK',
-                'ur': 'ٹھیک ہے',
-                'bn': 'ঠিক আছে',
-                'ms': 'OK',
-                'fa': 'باشه',
-                'fr': 'OK',
-                'zh': '确定',
-                'ja': 'OK',
-                'ru': 'ОК',
-                'de': 'OK',
-                'sw': 'Sawa',
-                'ha': 'To',
-              }),
-              style: TextStyle(color: widget.themeConfig.accentColor),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSupportUsSection() {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            widget.themeConfig.accentColor.withValues(alpha: 0.2),
-            widget.themeConfig.accentColor.withValues(alpha: 0.08),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: widget.themeConfig.accentColor.withValues(alpha: 0.4),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.volunteer_activism, color: widget.themeConfig.accentColor, size: 28),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  DynamicLocalizationHelper.getText({
-                    'tr': 'Bize Destek Ol',
-                    'en': 'Support Us',
-                    'ar': 'ادعمنا',
-                    'id': 'Dukung Kami',
-                    'ur': 'ہمیں سپورٹ کریں',
-                    'bn': 'আমাদের সমর্থন করুন',
-                    'ms': 'Sokong Kami',
-                    'fa': 'از ما حمایت کنید',
-                    'fr': 'Soutenez-nous',
-                    'zh': '支持我们',
-                    'ja': '私たちをサポート',
-                    'ru': 'Поддержите нас',
-                    'de': 'Unterstützen Sie uns',
-                    'sw': 'Tusaidie',
-                    'ha': 'Tallafa Mu',
-                  }),
-                  style: GoogleFonts.notoSans(
-                    color: widget.themeConfig.textColor,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            DynamicLocalizationHelper.getText({
-              'tr': 'Kısa bir reklam izleyerek uygulamanın ücretsiz kalmasına katkıda bulunun.',
-              'en': 'Watch a short ad to help keep the app free.',
-              'ar': 'شاهد إعلاناً قصيراً للمساعدة في إبقاء التطبيق مجانياً.',
-              'id': 'Tonton iklan singkat untuk membantu menjaga aplikasi tetap gratis.',
-              'ur': 'ایپ کو مفت رکھنے میں مدد کے لیے ایک مختصر اشتہار دیکھیں۔',
-              'bn': 'অ্যাপটি বিনামূল্যে রাখতে একটি সংক্ষিপ্ত বিজ্ঞাপন দেখুন।',
-              'ms': 'Tonton iklan pendek untuk mengekalkan aplikasi percuma.',
-              'fa': 'یک تبلیغ کوتاه تماشا کنید تا برنامه رایگان بماند.',
-              'fr': 'Regardez une courte pub pour garder l\'app gratuite.',
-              'zh': '观看短视频广告，帮助保持应用免费。',
-              'ja': '短い広告を見てアプリを無料で維持しましょう。',
-              'ru': 'Посмотрите короткую рекламу, чтобы приложение оставалось бесплатным.',
-              'de': 'Sehen Sie eine kurze Anzeige, um die App kostenlos zu halten.',
-              'sw': 'Tazama tangazo fupi kuweka programu bure.',
-              'ha': 'Kalli talla gajere don taimaka ajiye app kyauta.',
-            }),
-            style: GoogleFonts.notoSans(
-              color: widget.themeConfig.textColor.withValues(alpha: 0.85),
-              fontSize: 13,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: _isAdLoading ? null : _watchSupportAd,
-              icon: _isAdLoading
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: widget.themeConfig.primaryColor,
-                      ),
-                    )
-                  : Icon(Icons.play_circle_filled, color: widget.themeConfig.primaryColor, size: 22),
-              label: Text(
-                _isAdLoading
-                    ? DynamicLocalizationHelper.getText({
-                        'tr': 'Yükleniyor...',
-                        'en': 'Loading...',
-                        'ar': 'جاري التحميل...',
-                        'id': 'Memuat...',
-                        'ur': 'لوڈ ہو رہا ہے...',
-                        'bn': 'লোড হচ্ছে...',
-                        'ms': 'Memuat...',
-                        'fa': 'در حال بارگذاری...',
-                        'fr': 'Chargement...',
-                        'zh': '加载中...',
-                        'ja': '読み込み中...',
-                        'ru': 'Загрузка...',
-                        'de': 'Laden...',
-                        'sw': 'Inapakia...',
-                        'ha': 'Ana ɗauka...',
-                      })
-                    : DynamicLocalizationHelper.getText({
-                        'tr': 'Reklam İzle',
-                        'en': 'Watch Ad',
-                        'ar': 'شاهد الإعلان',
-                        'id': 'Tonton Iklan',
-                        'ur': 'اشتہار دیکھیں',
-                        'bn': 'বিজ্ঞাপন দেখুন',
-                        'ms': 'Tonton Iklan',
-                        'fa': 'تماشای تبلیغ',
-                        'fr': 'Regarder la pub',
-                        'zh': '观看广告',
-                        'ja': '広告を見る',
-                        'ru': 'Смотреть рекламу',
-                        'de': 'Anzeige ansehen',
-                        'sw': 'Tazama tangazo',
-                        'ha': 'Kalli Talla',
-                      }),
-                style: GoogleFonts.notoSans(
-                  color: widget.themeConfig.primaryColor,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: widget.themeConfig.accentColor,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _buildMoreSection() {

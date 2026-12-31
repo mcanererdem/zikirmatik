@@ -25,7 +25,6 @@ A simple, user-friendly, and accessible digital tasbih (dhikr counter) app with 
 ### Modern Features
 - 📱 **Home Screen Widget:** Quick access via Android home screen widget with live sync
 - ➕ **Custom Dhikr:** Add your own dhikr with 16 language support
-- 📢 **Ad Support:** Banner and rewarded ads (production AdMob units live on Android; iOS still serves test ads pending a production iOS ad unit)
 - 🔄 **Rotation Support:** Data preserved when device rotates
 - ♿ **Accessibility:** Screen reader support (TalkBack/VoiceOver)
 - 🎯 **Smart Notifications:** Daily reminders with time and day selection
@@ -82,7 +81,6 @@ flutter build ios
 - **Supabase:** Cloud database and authentication
 - **SharedPreferences:** Local data storage
 - **Flutter Local Notifications:** Push notifications
-- **Google Mobile Ads:** AdMob integration (banner + rewarded)
 - **Home Widget:** Android widget support
 - **URL Launcher:** External links
 - **Package Info Plus:** App version info
@@ -124,7 +122,6 @@ zikirmatik/
 │   │   ├── settings_service.dart # Settings management
 │   │   ├── supabase_service.dart # Cloud synchronization
 │   │   ├── notification_service.dart # Push notifications
-│   │   ├── ad_service.dart       # AdMob service (banner + rewarded)
 │   │   ├── widget_service.dart   # Widget service
 │   │   ├── counter_logic.dart    # Counter logic
 │   │   ├── audio_manager.dart    # Audio management
@@ -177,12 +174,6 @@ adb shell am start -n com.mcanererdem.zikirmatik/.MainActivity --es reminder_tim
 - `achievements` - Trophy system
 - `user_achievements` - User trophy unlocks
 
-## AdMob Setup 🎯
-
-- **Debug mode:** Test ads automatically used
-- **Release mode:** Production ID active (subject to app approval)
-- **Ad Units:** Banner ads + Rewarded video ads
-
 ## Store Publishing 📱
 
 ### Google Play Store Upload
@@ -208,9 +199,12 @@ flutter build appbundle --release
 # Output: build/app/outputs/bundle/release/app-release.aab
 ```
 
-### Privacy Policy
+### Privacy Policy and Terms
 
-Available at: `https://mcanererdem.github.io/zikirmatik/privacy_policy.html`
+- Privacy Policy: `https://mcanererdem.github.io/zikirmatik/privacy`
+- Terms of Use: `https://mcanererdem.github.io/zikirmatik/terms`
+
+These URLs go live after GitHub Pages is published from the repository. This change set adds the HTML pages; it does not publish the site.
 
 ## Performance & Optimization ⚡
 
@@ -219,7 +213,7 @@ Available at: `https://mcanererdem.github.io/zikirmatik/privacy_policy.html`
 - **Concurrent Disk Writes:** Counter increment and settings-load reads/writes to SharedPreferences run in parallel (`Future.wait`) instead of sequential awaits.
 - **Consolidated Localizations:** Removed translation map duplication (199 stale duplicate keys) to reduce app footprint and ensure correct locale fallbacks.
 - **Right-sized image decoding:** Home screen background images (previously decoded at full 1376x3072 source resolution on every theme/mode switch) now decode via `ResizeImage` at actual screen resolution.
-- **Cheap theme/mode switching:** Changing theme or light/dark mode no longer tears down and rebuilds the whole `HomePage` (which used to re-run AdMob/TTS/Supabase init from scratch) — it now reloads settings on the existing page.
+- **Cheap theme/mode switching:** Changing theme or light/dark mode no longer tears down and rebuilds the whole `HomePage` (which used to re-run TTS/Supabase init from scratch) — it now reloads settings on the existing page.
 - **No white flash on navigation:** Every screen now explicitly sets its own `Scaffold` background color instead of falling through to Flutter's default (previously visible as a brief white flash between pages in Light appearance mode).
 
 ### Animation Speed Control

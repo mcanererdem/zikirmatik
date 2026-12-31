@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'dart:async';
 
 import '../models/theme_model.dart';
@@ -18,7 +17,6 @@ import '../services/feedback_manager.dart';
 import '../services/tts_service.dart';
 import '../services/supabase_service.dart';
 import '../services/widget_service.dart';
-import '../services/ad_service.dart';
 import '../services/secure_storage_service.dart';
 import '../widgets/zikr_selection_dialog.dart';
 import '../widgets/add_zikr_dialog.dart';
@@ -63,15 +61,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   late Animation<double> _neonPulseAnimation;
 
   final SettingsService _settingsService = SettingsService();
-  final AdService _adService = AdService();
   final CounterLogic _counterLogic = CounterLogic();
   final AudioManager _audioManager = AudioManager();
   final FeedbackManager _feedbackManager = FeedbackManager();
   final SupabaseService _supabaseService = SupabaseService();
   final SecureStorageService _secureStorageService = SecureStorageService.instance;
-  
-  BannerAd? _bannerAd;
-  bool _isBannerAdLoaded = false;
   
   final List<ZikrModel> _defaultZikrs = DefaultZikrs.zikrs;
   List<ZikrModel> _customZikrs = [];
@@ -136,6 +130,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     debugPrint('🏠 HomePage initState called');
     // Dynamic localization helper'ı başlat
     DynamicLocalizationHelper.initialize();
@@ -156,9 +151,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     _loadSettings();
     _initializeTts();
     _audioManager.initialize();
-    MobileAds.instance.initialize().then((_) {
-      _loadBannerAd();
-    });
     
     _buttonAnimationController = AnimationController(
       duration: const Duration(milliseconds: 80),
@@ -218,22 +210,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       await _secureStorageService.write('user_id_secure', _currentUserId);
       debugPrint('🎲 New random user ID generated: $_currentUserId');
     }
-  }
-
-  Future<void> _loadBannerAd() async {
-    await _adService.loadBannerAd(
-      onAdLoaded: (ad) {
-        setState(() {
-          _bannerAd = ad;
-          _isBannerAdLoaded = true;
-        });
-      },
-      onAdFailedToLoad: (error) {
-        setState(() {
-          _isBannerAdLoaded = false;
-        });
-      },
-    );
   }
 
   Future<void> _loadSettings() async {
@@ -370,7 +346,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     _buttonAnimationController.dispose();
     _counterAnimationController.dispose();
     _neonAnimationController.dispose();
-    _bannerAd?.dispose();
     _ttsService.dispose();
     
     // Batch sync'i durdur
@@ -482,13 +457,17 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
     await _counterLogic.incrementCounter(_counter, _selectedZikr?.id);
 
-    // Local storage'a kaydet
-    final prefs = await SharedPreferences.getInstance();
-    final totalZikrs = prefs.getInt('total_zikrs_$_currentUserId') ?? 0;
-    await prefs.setInt('total_zikrs_$_currentUserId', totalZikrs + 1);
-    await prefs.setString('last_zikr_date_$_currentUserId', DateTime.now().toIso8601String());
+    // Same write queue as incrementCounter so overlapping taps cannot drop totals.
+    final totalZikrs = await CounterLogic.enqueueWrite(() async {
+      final prefs = await SharedPreferences.getInstance();
+      final currentTotal = prefs.getInt('total_zikrs_$_currentUserId') ?? 0;
+      final nextTotal = currentTotal + 1;
+      await prefs.setInt('total_zikrs_$_currentUserId', nextTotal);
+      await prefs.setString('last_zikr_date_$_currentUserId', DateTime.now().toIso8601String());
+      return nextTotal;
+    });
 
-    debugPrint('Zikir count saved locally: ${totalZikrs + 1}');
+    debugPrint('Zikir count saved locally: $totalZikrs');
 
     // Not: Her tıklamada cloud upload yapılmaz.
     // Cloud sync; leaderboard ekranı açılışında ve rate-limit'li refresh ile yapılır.
@@ -1258,34 +1237,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                       ],
                     ),
                   ),
-                ),
-                Container(
-                  width: double.infinity,
-                  height: (_bannerAd?.size.height ?? 50.0).toDouble(),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    border: Border(
-                      top: BorderSide(
-                        color: _currentTheme.accentColor.withValues(alpha: 0.12),
-                        width: 1,
-                      ),
-                    ),
-                  ),
-                  child: _isBannerAdLoaded && _bannerAd != null
-                      ? Center(child: SizedBox(
-                          width: _bannerAd!.size.width.toDouble(),
-                          height: _bannerAd!.size.height.toDouble(),
-                          child: AdWidget(ad: _bannerAd!),
-                        ))
-                      : Center(
-                          child: Text(
-                            _isBannerAdLoaded ? 'Preparing ad...' : 'Ad not loaded',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.6),
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
                 ),
               ],
             ),
