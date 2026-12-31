@@ -225,10 +225,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             backgroundColor: widget.themeConfig.accentColor,
             backgroundImage: backgroundImage,
             child: backgroundImage == null
-                ? const Icon(
-                    Icons.person,
+                ? Icon(
+                    Icons.person_outline_rounded,
                     size: 40,
-                    color: Colors.white,
+                    color: widget.themeConfig.textColor,
                   )
                 : null,
           ),
@@ -241,12 +241,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               decoration: BoxDecoration(
                 color: widget.themeConfig.accentColor,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 2),
+                border: Border.all(color: widget.themeConfig.textColor, width: 2),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.camera_alt,
                 size: 14,
-                color: Colors.white,
+                color: widget.themeConfig.textColor,
               ),
             ),
           ),
@@ -370,7 +370,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               SnackBar(
                 content: Row(
                   children: [
-                    const Icon(Icons.check_circle, color: Colors.white),
+                    Icon(Icons.check_circle, color: widget.themeConfig.textColor),
                     const SizedBox(width: 8),
                     Text(
                       DynamicLocalizationHelper.getText({
@@ -875,7 +875,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 child: Icon(
                   cup['icon'] as IconData,
-                  color: Colors.white,
+                  color: widget.themeConfig.textColor,
                   size: 20,
                 ),
               ),
@@ -888,8 +888,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   fontSize: 9,
                   fontWeight: FontWeight.w600,
                   color: isUnlocked 
-                      ? Colors.white
-                      : Colors.white.withValues(alpha: 0.7),
+                      ? widget.themeConfig.textColor
+                      : widget.themeConfig.textColor.withValues(alpha: 0.7),
                 ),
                 textAlign: TextAlign.center,
                 maxLines: 1,
@@ -902,7 +902,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   '$remainingForNext',
                   style: GoogleFonts.notoSans(
                     fontSize: 8,
-                    color: Colors.white,
+                    color: widget.themeConfig.textColor,
                     fontWeight: FontWeight.w500,
                   ),
                 )
@@ -914,7 +914,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       nextCupName,
                       style: GoogleFonts.notoSans(
                         fontSize: 7,
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: widget.themeConfig.textColor.withValues(alpha: 0.9),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1814,9 +1814,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: widget.themeConfig.primaryColor,
+      backgroundColor: widget.themeConfig.backgroundColor,
       appBar: AppBar(
-        backgroundColor: widget.themeConfig.primaryColor,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
@@ -1826,7 +1826,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
       ),
-      body: _isLoading
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: widget.themeConfig.backgroundGradient,
+        ),
+        child: _isLoading
           ? Center(
               child: CircularProgressIndicator(
                 valueColor: AlwaysStoppedAnimation(widget.themeConfig.textColor),
@@ -2025,6 +2029,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
             ),
+        ),
     );
   }
 }

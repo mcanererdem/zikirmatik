@@ -26,9 +26,9 @@ class _SupportScreenNewState extends State<SupportScreenNew> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: widget.themeConfig.primaryColor,
+      backgroundColor: widget.themeConfig.backgroundColor,
       appBar: AppBar(
-        backgroundColor: widget.themeConfig.primaryColor,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         foregroundColor: widget.themeConfig.textColor,
         iconTheme: IconThemeData(color: widget.themeConfig.textColor),

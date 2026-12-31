@@ -1,0 +1,119 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../models/theme_model.dart';
+import 'app_icons.dart';
+
+/// Calm surfaces for pages, cards, dialogs, and menus.
+/// Colors always come from [ThemeConfig], so Cat and Calm recolor together.
+abstract final class CalmStyle {
+  static bool isLight(ThemeConfig theme) =>
+      theme.textColor.computeLuminance() < 0.5;
+
+  static Color onAccent(ThemeConfig theme) =>
+      theme.accentColor.computeLuminance() > 0.55
+          ? theme.textColor
+          : Colors.white;
+
+  static Color surface(ThemeConfig theme) =>
+      theme.textColor.withValues(alpha: isLight(theme) ? 0.06 : 0.08);
+
+  static Color border(ThemeConfig theme) =>
+      theme.textColor.withValues(alpha: isLight(theme) ? 0.10 : 0.14);
+
+  static Color muted(ThemeConfig theme) =>
+      theme.textColor.withValues(alpha: 0.62);
+
+  static BoxDecoration card(ThemeConfig theme, {double radius = 18}) {
+    return BoxDecoration(
+      color: surface(theme),
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: border(theme)),
+    );
+  }
+
+  static BoxDecoration dialog(ThemeConfig theme) {
+    return BoxDecoration(
+      gradient: theme.backgroundGradient,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: border(theme)),
+    );
+  }
+
+  static TextStyle title(ThemeConfig theme, {double size = 22}) {
+    return GoogleFonts.notoSans(
+      color: theme.textColor,
+      fontSize: size,
+      fontWeight: FontWeight.w600,
+    );
+  }
+
+  static TextStyle body(ThemeConfig theme, {double size = 15, double alpha = 1}) {
+    return GoogleFonts.notoSans(
+      color: theme.textColor.withValues(alpha: alpha),
+      fontSize: size,
+    );
+  }
+}
+
+class CalmPage extends StatelessWidget {
+  final ThemeConfig theme;
+  final Widget child;
+
+  const CalmPage({
+    super.key,
+    required this.theme,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: theme.backgroundColor,
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: BoxDecoration(gradient: theme.backgroundGradient),
+        child: SafeArea(child: child),
+      ),
+    );
+  }
+}
+
+class CalmHeader extends StatelessWidget {
+  final ThemeConfig theme;
+  final String title;
+  final Widget? trailing;
+  final VoidCallback? onBack;
+
+  const CalmHeader({
+    super.key,
+    required this.theme,
+    required this.title,
+    this.trailing,
+    this.onBack,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: onBack ?? () => Navigator.pop(context),
+            icon: Icon(AppIcons.back, color: theme.textColor),
+          ),
+          Expanded(
+            child: Text(
+              title,
+              style: CalmStyle.title(theme),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (trailing != null) trailing!,
+        ],
+      ),
+    );
+  }
+}

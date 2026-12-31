@@ -37,9 +37,9 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: widget.themeConfig.primaryColor,
+      backgroundColor: widget.themeConfig.backgroundColor,
       appBar: AppBar(
-        backgroundColor: widget.themeConfig.primaryColor,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         foregroundColor: widget.themeConfig.textColor,
         iconTheme: IconThemeData(color: widget.themeConfig.textColor),
@@ -176,16 +176,16 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.1),
+                  color: widget.themeConfig.textColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.2),
+                    color: widget.themeConfig.textColor.withValues(alpha: 0.2),
                   ),
                 ),
                 child: Text(
                   _statusMessage,
                   style: GoogleFonts.notoSans(
-                    color: Colors.white,
+                    color: widget.themeConfig.textColor,
                     fontSize: 14,
                   ),
                 ),
@@ -205,10 +205,10 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
+        color: widget.themeConfig.textColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.2),
+          color: widget.themeConfig.textColor.withValues(alpha: 0.2),
         ),
       ),
       child: Column(
@@ -397,10 +397,10 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
+        color: widget.themeConfig.textColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.2),
+          color: widget.themeConfig.textColor.withValues(alpha: 0.2),
         ),
       ),
       child: Column(
@@ -464,12 +464,12 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                   ? Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const SizedBox(
+                        SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(widget.themeConfig.textColor),
                           ),
                         ),
                         const SizedBox(width: 12),

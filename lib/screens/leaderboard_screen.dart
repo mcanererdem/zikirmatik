@@ -11,7 +11,10 @@ import '../utils/leaderboard_local.dart';
 import '../utils/leaderboard_period.dart';
 import '../services/secure_storage_service.dart';
 import '../utils/leaderboard_identity.dart';
+import '../utils/leaderboard_cache.dart';
 import '../models/user_profile_model.dart';
+import '../ui/app_icons.dart';
+import '../ui/calm_style.dart';
 
 /// RPC/JSON alanları bazen `int`, bazen `num` veya string gelebilir; `as int` hataya düşmesin.
 int _leaderboardInt(dynamic v) {
@@ -58,6 +61,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
   bool _showOfflineBanner = false;
   bool _offlineBannerAlreadyShown =
       false; // Sadece ilk ağ hatasında bir kez göster
+  bool _fetchFailed = false;
+  bool _offlineBecauseSharingOff = false;
   DateTime? _lastManualRefreshAt;
   bool _isRefreshCoolingDown = false;
 
@@ -208,16 +213,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     }
     _lastManualRefreshAt = now;
     setState(() => _isRefreshCoolingDown = true);
-    _leaderboardCache.clear();
-    _leaderboardCacheTime.clear();
-    _globalLeaderboardFetchAt = null;
     setState(() {
-      _isLoading = true;
-      _showOfflineBanner = false;
+      _isLoading = _leaderboard.isEmpty;
     });
-    _slideAnimationController.reset();
-    _fadeAnimationController.reset();
-    await _initialLoad();
+    await _initialLoad(forceFetch: true);
     if (mounted) {
       Future.delayed(_minRefreshInterval, () {
         if (mounted) setState(() => _isRefreshCoolingDown = false);
@@ -225,13 +224,21 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     }
   }
 
-  Future<void> _initialLoad() async {
-    final shouldFetch =
-        _globalLeaderboardFetchAt == null || _leaderboardCache.isEmpty;
+  Future<void> _initialLoad({bool forceFetch = false}) async {
+    final selectedKey = _leaderboardMode == 'cups' ? 'cups' : _selectedPeriod;
+    final cacheTime = _leaderboardCacheTime[selectedKey];
+    final cacheStale = cacheTime == null ||
+        DateTime.now().difference(cacheTime) > _cacheMaxAge;
+    final shouldFetch = forceFetch ||
+        _globalLeaderboardFetchAt == null ||
+        _leaderboardCache.isEmpty ||
+        cacheStale;
     if (shouldFetch) {
       await _maybeSyncCloudBeforeLoad();
       await _fetchAndCacheAllDatasets();
-      _globalLeaderboardFetchAt = DateTime.now();
+      if (!_fetchFailed) {
+        _globalLeaderboardFetchAt = DateTime.now();
+      }
     }
     await _showSelectedFromCache();
   }
@@ -433,8 +440,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
             return uid == widget.currentUserId || uid == currentUuid;
           });
       _isLoading = false;
-      _showOfflineBanner = false;
-      _offlineBannerAlreadyShown = false;
+      _showOfflineBanner = _fetchFailed;
+      if (!_fetchFailed) {
+        _offlineBannerAlreadyShown = false;
+      }
     });
     _slideAnimationController.forward();
     _fadeAnimationController.forward();
@@ -627,17 +636,17 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
 
   Future<void> _fetchAndCacheAllDatasets() async {
     if (!_supabaseService.isInitialized) {
-      // Supabase hiç başlatılamadıysa (ör. sunucu erişilemez), fetch metotları
-      // hata fırlatmadan sessizce boş liste döner — bu durumu ağ hatasıyla
-      // aynı şekilde ele alıp yerel/örnek veriye düşüyoruz, aksi halde
-      // ekran "veri var ama boş" sanıp sonsuza dek boş kalıyordu.
+      _fetchFailed = true;
       if (mounted && !_offlineBannerAlreadyShown) {
         setState(() {
           _showOfflineBanner = true;
           _offlineBannerAlreadyShown = true;
         });
       }
-      if (_leaderboardCache.isEmpty) {
+      if (!LeaderboardCachePolicy.shouldKeepPreviousBoard(
+        cacheHasEntries: _leaderboardCache.isNotEmpty,
+        boardHasRows: _leaderboard.isNotEmpty,
+      )) {
         await _loadLocalLeaderboard();
       }
       return;
@@ -660,16 +669,22 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       _leaderboardCacheTime['weekly'] = now;
       _leaderboardCacheTime['monthly'] = now;
       _leaderboardCacheTime['cups'] = now;
-
-      // sekme degisiminde ek bilgilendirme yok
+      _fetchFailed = false;
+      _offlineBecauseSharingOff = false;
     } catch (e) {
-      if (_isNetworkError(e) && mounted && !_offlineBannerAlreadyShown) {
+      _fetchFailed = true;
+      final sharing = await _settingsService.getShowInLeaderboard();
+      _offlineBecauseSharingOff = !sharing && !_isNetworkError(e);
+      if (mounted) {
         setState(() {
           _showOfflineBanner = true;
           _offlineBannerAlreadyShown = true;
         });
       }
-      if (_leaderboardCache.isEmpty) {
+      if (!LeaderboardCachePolicy.shouldKeepPreviousBoard(
+        cacheHasEntries: _leaderboardCache.isNotEmpty,
+        boardHasRows: _leaderboard.isNotEmpty,
+      )) {
         await _loadLocalLeaderboard();
       }
     }
@@ -678,27 +693,18 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
   Future<void> _showSelectedFromCache() async {
     final selectedKey = _leaderboardMode == 'cups' ? 'cups' : _selectedPeriod;
     final cached = _leaderboardCache[selectedKey];
-    final cacheTime = _leaderboardCacheTime[selectedKey];
-    final cacheValid = cached != null &&
-        cached.isNotEmpty &&
-        cacheTime != null &&
-        (DateTime.now().difference(cacheTime) <= _cacheMaxAge);
-
-    if (cacheValid) {
-      await _applyLeaderboardData(List<Map<String, dynamic>>.from(cached));
-      return;
+    switch (LeaderboardCachePolicy.viewFor(cached)) {
+      case LeaderboardCacheView.rows:
+        await _applyLeaderboardData(List<Map<String, dynamic>>.from(cached!));
+        return;
+      case LeaderboardCacheView.empty:
+        await _applyLeaderboardData(const []);
+        return;
+      case LeaderboardCacheView.missing:
+        break;
     }
 
-    if (cached != null) {
-      // Bu segment için fetch zaten yapıldı ama sonuç boş (ör. bugün için
-      // henüz zikir kaydı yok). Önceki sekmenin verisini ekranda bırakmak
-      // yerine bu segmenti gerçekten boş göster.
-      await _applyLeaderboardData(const []);
-      return;
-    }
-
-    if (_leaderboardCache.isNotEmpty) {
-      // Veri mevcut ama seçilen segment için henüz fetch yapılmadı; spinner'da kalmayalım.
+    if (_leaderboardCache.isNotEmpty || _leaderboard.isNotEmpty) {
       if (mounted) {
         setState(() => _isLoading = false);
       }
@@ -755,6 +761,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
         _isCurrentUserVisible = true;
         _isLoading = false;
         _showOfflineBanner = true;
+        _fetchFailed = true;
+        _offlineBecauseSharingOff = !showInLeaderboard;
       });
 
       debugPrint('=== LOCAL LEADERBOARD RESULTS ===');
@@ -770,85 +778,63 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: widget.themeConfig.primaryColor,
-      appBar: AppBar(
-        title: Text(
-          DynamicLocalizationHelper.leaderboard,
-          style: GoogleFonts.notoSans(
-            color: widget.themeConfig.textColor,
-            fontWeight: FontWeight.bold,
+    return CalmPage(
+      theme: widget.themeConfig,
+      child: Column(
+        children: [
+          CalmHeader(
+            theme: widget.themeConfig,
+            title: DynamicLocalizationHelper.leaderboard,
+            trailing: IconButton(
+              icon: Icon(AppIcons.refresh, color: widget.themeConfig.textColor),
+              onPressed: (_isLoading || _isRefreshCoolingDown)
+                  ? null
+                  : () => _refreshLeaderboard(),
+              tooltip: DynamicLocalizationHelper.getText({
+                'tr': 'Yenile',
+                'en': 'Refresh',
+                'ar': 'تحديث',
+                'id': 'Segarkan',
+                'zh': '刷新',
+                'ja': '更新',
+                'ru': 'Обновить',
+                'de': 'Aktualisieren',
+                'ur': 'تازہ کریں',
+                'bn': 'রিফ্রেশ',
+                'ms': 'Muat semula',
+                'fa': 'تازه‌سازی',
+                'fr': 'Actualiser',
+                'sw': 'Onyesha upya',
+                'ha': 'Sabunta',
+              }),
+            ),
           ),
-        ),
-        backgroundColor: widget.themeConfig.primaryColor,
-        elevation: 0,
-        iconTheme: IconThemeData(color: widget.themeConfig.textColor),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.refresh, color: widget.themeConfig.textColor),
-            onPressed: (_isLoading || _isRefreshCoolingDown)
-                ? null
-                : () => _refreshLeaderboard(),
-            tooltip: DynamicLocalizationHelper.getText({
-              'tr': 'Yenile',
-              'en': 'Refresh',
-              'ar': 'تحديث',
-              'id': 'Segarkan',
-              'zh': '刷新',
-              'ja': '更新',
-              'ru': 'Обновить',
-              'de': 'Aktualisieren',
-              'ur': 'تازہ کریں',
-              'bn': 'রিফ্রেশ',
-              'ms': 'Muat semula',
-              'fa': 'تازه‌سازی',
-              'fr': 'Actualiser',
-              'sw': 'Onyesha upya',
-              'ha': 'Sabunta',
-}),
+          if (_showOfflineBanner) _buildOfflineBanner(),
+          _buildModeSelector(),
+          if (_leaderboardMode == 'zikr') _buildPeriodSelector(),
+          if (_leaderboardMode == 'cups') _buildCupTypeSelector(),
+          Expanded(
+            child: _isLoading
+                ? Center(
+                    child: CircularProgressIndicator(
+                      valueColor:
+                          AlwaysStoppedAnimation(widget.themeConfig.accentColor),
+                    ),
+                  )
+                : Column(
+                    children: [
+                      if (_isCurrentUserVisible && _currentUserProfile != null)
+                        _buildCurrentUserCard(),
+                      Expanded(
+                        child: FadeTransition(
+                          opacity: _fadeAnimation,
+                          child: _buildLeaderboardList(),
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ],
-      ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: widget.themeConfig.backgroundGradient,
-        ),
-        child: Column(
-          children: [
-            if (_showOfflineBanner) _buildOfflineBanner(),
-            _buildModeSelector(),
-            if (_leaderboardMode == 'zikr') _buildPeriodSelector(),
-            if (_leaderboardMode == 'cups') _buildCupTypeSelector(),
-            Expanded(
-              child: _isLoading
-                  ? Center(
-                      child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation(
-                            widget.themeConfig.accentColor),
-                      ),
-                    )
-                  : Column(
-                      children: [
-                        if (_isCurrentUserVisible &&
-                            _currentUserProfile != null)
-                          _buildCurrentUserCard(),
-                        Expanded(
-                          child: SlideTransition(
-                            position: Tween<Offset>(
-                              begin: const Offset(0, 0.1),
-                              end: Offset.zero,
-                            ).animate(_slideAnimationController),
-                            child: FadeTransition(
-                              opacity: _fadeAnimation,
-                              child: _buildLeaderboardList(),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -871,47 +857,56 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       'sw': 'Funga',
       'ha': 'Rufe',
 });
+    final bannerColor = widget.themeConfig.accentColor;
+    final bannerText = CalmStyle.onAccent(widget.themeConfig);
     final content = Material(
-      color: Colors.orange.shade800,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              const Icon(Icons.wifi_off, color: Colors.white, size: 22),
+      color: bannerColor.withValues(alpha: 0.92),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+              Icon(AppIcons.offline, color: bannerText, size: 22),
               const SizedBox(width: 10),
               Expanded(
                 child: GestureDetector(
                   onTap: () => setState(() => _showOfflineBanner = false),
                   child: Text(
-                    DynamicLocalizationHelper.getText({
-                      'tr':
-                          'İnternet kapalı veya ayarlardan sıralama kapatılmış olabilir. Wi‑Fi/veriyi açın veya Ayarlar\'da kontrol edin.',
-                      'en':
-                          'Internet may be off or leaderboard disabled in settings. Turn on Wi‑Fi/mobile data or check Settings.',
-                      'ar':
-                          'قد يكون الإنترنت مغلقاً أو تم تعطيل لوحة المتصدرين من الإعدادات. شغّل Wi‑Fi/البيانات أو تحقق من الإعدادات.',
-                      'id':
-                          'Internet mungkin mati atau papan peringkat dinonaktifkan di pengaturan. Nyalakan Wi‑Fi/data atau periksa Pengaturan.',
-                      'fa':
-                          'اینترنت خاموش است یا جدول امتیازات در تنظیمات غیرفعال است. وای‌فای/داده را روشن کنید یا تنظیمات را بررسی کنید.',
-                      'zh': '可能未联网或已在设置中关闭排行榜。请开启 Wi‑Fi/移动数据或检查设置。',
-                      'ja':
-                          'インターネットがオフか、設定でランキングが無効です。Wi‑Fi/モバイルデータをオンにするか設定を確認してください。',
-                      'ru':
-                          'Возможно, интернет выключен или таблица лидеров отключена в настройках. Включите Wi‑Fi/мобильные данные или проверьте настройки.',
-                      'de':
-                          'Internet ist aus oder Bestenliste in Einstellungen deaktiviert. Wi‑Fi/Mobildaten einschalten oder Einstellungen prüfen.',
-                      'ur': 'انٹرنیٹ بند ہو سکتا ہے یا ترتیبات میں لیڈر بورڈ بند ہو۔ Wi‑Fi/موبائل ڈیٹا آن کریں یا ترتیبات چیک کریں۔',
-                      'bn': 'ইন্টারনেট বন্ধ থাকতে পারে বা সেটিংসে লিডারবোর্ড বন্ধ। Wi‑Fi/মোবাইল ডেটা চালু করুন বা সেটিংস দেখুন।',
-                      'ms': 'Internet mungkin dimatikan atau papan pendahulu dinyahdayakan dalam tetapan. Hidupkan Wi‑Fi/data mudah alih atau semak Tetapan.',
-                      'fr': 'Internet est peut-être coupé ou le classement est désactivé dans les paramètres. Activez le Wi‑Fi/les données mobiles ou vérifiez les paramètres.',
-                      'sw': 'Intaneti inaweza kuwa imezimwa au orodha imezimwa kwenye mipangilio. Washa Wi‑Fi/data ya simu au angalia Mipangilio.',
-                      'ha': 'Intanet na iya kashewa ko an kashe jerin jagorori a saituna. Kunna Wi‑Fi/bayanin wayar hannu ko duba Saituna.',
-}),
-                    style:
-                        GoogleFonts.notoSans(fontSize: 13, color: Colors.white),
+                    _offlineBecauseSharingOff
+                        ? DynamicLocalizationHelper.getText({
+                            'tr': 'Sıralama ayarlardan kapalı. Paylaşımı açınca listeniz görünür.',
+                            'en': 'Leaderboard sharing is off in Settings. Turn it on to appear here.',
+                            'ar': 'المشاركة في لوحة الصدارة متوقفة في الإعدادات. فعّلها لتظهر هنا.',
+                            'id': 'Berbagi papan peringkat dimatikan di Pengaturan. Nyalakan agar Anda tampil di sini.',
+                            'fa': 'اشتراک جدول در تنظیمات خاموش است. برای دیده شدن آن را روشن کنید.',
+                            'zh': '排行榜分享已在设置中关闭。开启后即可出现在这里。',
+                            'ja': '設定でランキング共有がオフです。表示するにはオンにしてください。',
+                            'ru': 'Публикация в таблице лидеров выключена в настройках. Включите её, чтобы появиться здесь.',
+                            'de': 'Bestenlisten-Freigabe ist in den Einstellungen aus. Schalten Sie sie ein, um hier zu erscheinen.',
+                            'ur': 'ترتیبات میں لیڈر بورڈ شیئرنگ بند ہے۔ یہاں نظر آنے کے لیے اسے آن کریں۔',
+                            'bn': 'সেটিংসে লিডারবোর্ড শেয়ারিং বন্ধ। এখানে দেখাতে চালু করুন।',
+                            'ms': 'Perkongsian papan pendahulu dimatikan dalam Tetapan. Hidupkannya untuk muncul di sini.',
+                            'fr': 'Le partage du classement est désactivé dans les paramètres. Activez-le pour apparaître ici.',
+                            'sw': 'Kushiriki orodha kumezimwa kwenye Mipangilio. Washa ili uonekane hapa.',
+                            'ha': 'Raba jerin jagorori a kashe a Saituna. Kunna shi don bayyana a nan.',
+                          })
+                        : DynamicLocalizationHelper.getText({
+                            'tr': 'Liste yenilenemedi. Bağlantıyı kontrol edip tekrar deneyin.',
+                            'en': 'The board could not refresh. Check the connection and try again.',
+                            'ar': 'تعذر تحديث القائمة. تحقق من الاتصال وحاول مرة أخرى.',
+                            'id': 'Papan tidak dapat disegarkan. Periksa koneksi lalu coba lagi.',
+                            'fa': 'جدول به‌روز نشد. اتصال را بررسی کنید و دوباره تلاش کنید.',
+                            'zh': '排行榜未能刷新。请检查网络后重试。',
+                            'ja': 'ランキングを更新できませんでした。接続を確認して再試行してください。',
+                            'ru': 'Не удалось обновить таблицу. Проверьте соединение и попробуйте снова.',
+                            'de': 'Die Liste konnte nicht aktualisiert werden. Verbindung prüfen und erneut versuchen.',
+                            'ur': 'فہرست تازہ نہیں ہو سکی۔ کنکشن چیک کرکے دوبارہ کوشش کریں۔',
+                            'bn': 'তালিকা রিফ্রেশ হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।',
+                            'ms': 'Papan tidak dapat dimuat semula. Semak sambungan dan cuba lagi.',
+                            'fr': 'Le classement n’a pas pu être actualisé. Vérifiez la connexion et réessayez.',
+                            'sw': 'Orodha haikuweza kusasishwa. Angalia muunganisho kisha ujaribu tena.',
+                            'ha': 'Ba a iya sabunta jerin ba. Duba haɗi ka sake gwadawa.',
+                          }),
+                    style: GoogleFonts.notoSans(fontSize: 13, color: bannerText),
                   ),
                 ),
               ),
@@ -927,19 +922,18 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                     child: Text(closeLabel,
                         style: GoogleFonts.notoSans(
                             fontSize: 13,
-                            color: Colors.white,
+                            color: bannerText,
                             fontWeight: FontWeight.w600)),
                   ),
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.close, color: Colors.white, size: 20),
+                icon: Icon(AppIcons.close, color: bannerText, size: 20),
                 onPressed: () => setState(() => _showOfflineBanner = false),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -1084,26 +1078,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       'sw': 'Orodha ya Kombe',
       'ha': 'Matsayin Kofuna',
     });
-    return Container(
-      margin: const EdgeInsets.fromLTRB(
-        _leaderboardHorizontalInset,
-        12,
-        _leaderboardHorizontalInset,
-        8,
-      ),
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: widget.themeConfig.textColor.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(18),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
       child: Row(
         children: [
-          Expanded(
-            child: _buildModeChip(zikrLabel, 'zikr'),
-          ),
-          Expanded(
-            child: _buildModeChip(cupLabel, 'cups'),
-          ),
+          Expanded(child: _buildModeChip(zikrLabel, 'zikr')),
+          Expanded(child: _buildModeChip(cupLabel, 'cups')),
         ],
       ),
     );
@@ -1120,28 +1100,26 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
         _showSelectedFromCache();
       },
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 2),
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: selected
-              ? LinearGradient(
-                  colors: [
-                    widget.themeConfig.accentColor,
-                    widget.themeConfig.accentColor.withValues(alpha: 0.8),
-                  ],
-                )
-              : null,
+          border: Border(
+            bottom: BorderSide(
+              color: selected
+                  ? widget.themeConfig.accentColor
+                  : Colors.transparent,
+              width: 2,
+            ),
+          ),
         ),
         child: Text(
           label,
           textAlign: TextAlign.center,
           style: GoogleFonts.notoSans(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+            fontSize: 14,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected
-                ? Colors.white
-                : widget.themeConfig.textColor.withValues(alpha: 0.8),
+                ? widget.themeConfig.textColor
+                : widget.themeConfig.textColor.withValues(alpha: 0.55),
           ),
         ),
       ),
@@ -1161,28 +1139,16 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
           });
           _showSelectedFromCache();
         },
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 1),
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? widget.themeConfig.accentColor.withValues(alpha: 0.24)
-                : widget.themeConfig.textColor.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: isSelected
-                    ? widget.themeConfig.accentColor.withValues(alpha: 0.8)
-                  : Colors.transparent,
-            ),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Text(
             label,
             style: GoogleFonts.notoSans(
-              fontSize: 12.5,
+              fontSize: 13,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               color: isSelected
                   ? widget.themeConfig.accentColor
-                  : widget.themeConfig.textColor.withValues(alpha: 0.9),
+                  : widget.themeConfig.textColor.withValues(alpha: 0.55),
               height: 1.2,
             ),
             textAlign: TextAlign.center,
@@ -1342,31 +1308,17 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
           setState(() => _selectedCupTab = value);
           _resortCupLeaderboardAfterTabChange();
         },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          margin: const EdgeInsets.symmetric(horizontal: 1),
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? widget.themeConfig.accentColor.withValues(alpha: 0.24)
-                : tc.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: isSelected
-                  ? widget.themeConfig.accentColor.withValues(alpha: 0.8)
-                  : Colors.transparent,
-            ),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Text(
             label,
             maxLines: 1,
             style: GoogleFonts.notoSans(
-              fontSize: 12.5,
+              fontSize: 13,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               color: isSelected
                   ? widget.themeConfig.accentColor
-                  : tc.withValues(alpha: 0.9),
+                  : tc.withValues(alpha: 0.55),
               height: 1.2,
             ),
             textAlign: TextAlign.center,
@@ -1409,10 +1361,13 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.workspace_premium_outlined,
-                  size: 56,
-                  color: widget.themeConfig.textColor.withValues(alpha: 0.45),
+                Image.asset(
+                  TrophyAssets.pathForCupId(
+                    'gold_kupa',
+                    catTheme: widget.themeConfig.id == 'cat',
+                  ),
+                  height: 56,
+                  width: 56,
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -1449,21 +1404,15 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.leaderboard,
-              size: 64,
-              color: widget.themeConfig.textColor.withValues(alpha: 0.5),
-            ),
-            const SizedBox(height: 16),
-            Opacity(
-              opacity: 0.95,
-              child: Image.asset(
-                'assets/generated/illustrations/leaderboard_empty.png',
-                height: 120,
-                width: 120,
+            Image.asset(
+              TrophyAssets.pathForCupId(
+                'gold_kupa',
+                catTheme: widget.themeConfig.id == 'cat',
               ),
+              height: 72,
+              width: 72,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
             Text(
               DynamicLocalizationHelper.getText({
                 'tr': 'Henüz liderlik tablosu yok',
@@ -1518,13 +1467,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     );
   }
 
-  Color _rankBorderColor(int rank) {
-    if (rank == 1) return const Color(0xFFC59D3A);
-    if (rank == 2) return const Color(0xFF9E9E9E);
-    if (rank == 3) return const Color(0xFF9E6B3E);
-    return Colors.transparent;
-  }
-
   Widget _buildLeaderboardItem(
       Map<String, dynamic> user, int rank, bool isCurrentUser) {
     final name = (() {
@@ -1560,49 +1502,24 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
   }) {
     final tc = widget.themeConfig.textColor;
     final accent = widget.themeConfig.accentColor;
-    final base = widget.themeConfig.primaryColor;
     final isTop3 = rank <= 3;
     final streak = user['current_streak'] as int? ?? 0;
     final zikrCount = _leaderboardInt(user['total_zikrs']);
 
-    final Color borderColor;
-    final Color bgColor;
-    if (isCurrentUser) {
-      borderColor = accent.withValues(alpha: 0.55);
-      bgColor = accent.withValues(alpha: 0.10);
-    } else if (isTop3) {
-      borderColor = _rankBorderColor(rank).withValues(alpha: 0.55);
-      bgColor = base.withValues(alpha: 0.58);
-    } else {
-      borderColor = tc.withValues(alpha: 0.10);
-      bgColor = base.withValues(alpha: 0.42);
-    }
-
-    final Color scoreColor;
-    if (isCurrentUser) {
-      scoreColor = accent;
-    } else if (rank == 1) {
-      scoreColor = const Color(0xFFB08A2A);
-    } else if (rank == 2) {
-      scoreColor = const Color(0xFF7A7A7A);
-    } else if (rank == 3) {
-      scoreColor = const Color(0xFF8D5524);
-    } else {
-      scoreColor = tc;
-    }
+    final Color scoreColor = isCurrentUser || isTop3 ? accent : tc;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 6),
+      margin: const EdgeInsets.only(bottom: 2),
       decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: borderColor,
-          width: isTop3 || isCurrentUser ? 1.0 : 0.7,
+        color: isCurrentUser
+            ? accent.withValues(alpha: 0.10)
+            : Colors.transparent,
+        border: Border(
+          bottom: BorderSide(color: CalmStyle.border(widget.themeConfig)),
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -1688,48 +1605,23 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
   }) {
     final tc = widget.themeConfig.textColor;
     final accent = widget.themeConfig.accentColor;
-    final base = widget.themeConfig.primaryColor;
     final isTop3 = rank <= 3;
     final metricValue = _cupMetricValue(user);
 
-    final Color borderColor;
-    final Color bgColor;
-    if (isCurrentUser) {
-      borderColor = accent.withValues(alpha: 0.55);
-      bgColor = accent.withValues(alpha: 0.10);
-    } else if (isTop3) {
-      borderColor = _rankBorderColor(rank).withValues(alpha: 0.55);
-      bgColor = base.withValues(alpha: 0.58);
-    } else {
-      borderColor = tc.withValues(alpha: 0.10);
-      bgColor = base.withValues(alpha: 0.42);
-    }
-
-    final Color scoreColor;
-    if (isCurrentUser) {
-      scoreColor = accent;
-    } else if (rank == 1) {
-      scoreColor = const Color(0xFFB08A2A);
-    } else if (rank == 2) {
-      scoreColor = const Color(0xFF7A7A7A);
-    } else if (rank == 3) {
-      scoreColor = const Color(0xFF8D5524);
-    } else {
-      scoreColor = tc;
-    }
+    final Color scoreColor = isCurrentUser || isTop3 ? accent : tc;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 6),
+      margin: const EdgeInsets.only(bottom: 2),
       decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: borderColor,
-          width: isTop3 || isCurrentUser ? 1.0 : 0.7,
+        color: isCurrentUser
+            ? accent.withValues(alpha: 0.10)
+            : Colors.transparent,
+        border: Border(
+          bottom: BorderSide(color: CalmStyle.border(widget.themeConfig)),
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -1851,12 +1743,13 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
   }
 
   Widget _buildCupDots(Map<String, dynamic> user) {
+    final cat = widget.themeConfig.id == 'cat';
     final cups = [
-      (TrophyAssets.bronze, _leaderboardInt(user['bronze_count']), const Color(0xFFF5E6D8), const Color(0xFF9E6B3E)),
-      (TrophyAssets.silver, _leaderboardInt(user['silver_count']), const Color(0xFFEFEFEF), const Color(0xFF7A7A7A)),
-      (TrophyAssets.gold, _leaderboardInt(user['gold_count']), const Color(0xFFFFF4C2), const Color(0xFFB08A2A)),
-      (TrophyAssets.diamond, _leaderboardInt(user['diamond_count']), const Color(0xFFDCEEFB), const Color(0xFF185FA5)),
-      (TrophyAssets.platinum, _leaderboardInt(user['platinum_count']), const Color(0xFFF3E8FC), const Color(0xFF7B2FA8)),
+      (TrophyAssets.pathForCupId('bronze_kupa', catTheme: cat), _leaderboardInt(user['bronze_count'])),
+      (TrophyAssets.pathForCupId('silver_kupa', catTheme: cat), _leaderboardInt(user['silver_count'])),
+      (TrophyAssets.pathForCupId('gold_kupa', catTheme: cat), _leaderboardInt(user['gold_count'])),
+      (TrophyAssets.pathForCupId('diamond_kupa', catTheme: cat), _leaderboardInt(user['diamond_count'])),
+      (TrophyAssets.pathForCupId('platinum_kupa', catTheme: cat), _leaderboardInt(user['platinum_count'])),
     ];
 
     return Row(
@@ -1864,40 +1757,28 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       children: cups.map((c) {
         final asset = c.$1;
         final count = c.$2;
-        final bg = c.$3;
-        final fg = c.$4;
         return Padding(
-          padding: const EdgeInsets.only(right: 4),
-          child: Container(
-            width: 30,
-            height: 18,
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Image.asset(
-                  asset,
-                  width: 11,
-                  height: 11,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) =>
-                      Icon(Icons.emoji_events_rounded, size: 10, color: fg),
+          padding: const EdgeInsets.only(right: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                asset,
+                width: 16,
+                height: 16,
+                fit: BoxFit.contain,
+              ),
+              const SizedBox(width: 3),
+              Text(
+                '$count',
+                style: GoogleFonts.notoSans(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: widget.themeConfig.textColor.withValues(alpha: 0.7),
+                  height: 1,
                 ),
-                const SizedBox(width: 2),
-                Text(
-                  '$count',
-                  style: GoogleFonts.notoSans(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: fg,
-                    height: 1,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       }).toList(),
@@ -1969,19 +1850,20 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
   }
 
   String _selectedCupTabAsset() {
+    final cat = widget.themeConfig.id == 'cat';
     switch (_selectedCupTab) {
       case 'bronze':
-        return TrophyAssets.bronze;
+        return TrophyAssets.pathForCupId('bronze_kupa', catTheme: cat);
       case 'silver':
-        return TrophyAssets.silver;
+        return TrophyAssets.pathForCupId('silver_kupa', catTheme: cat);
       case 'gold':
-        return TrophyAssets.gold;
+        return TrophyAssets.pathForCupId('gold_kupa', catTheme: cat);
       case 'diamond':
-        return TrophyAssets.diamond;
+        return TrophyAssets.pathForCupId('diamond_kupa', catTheme: cat);
       case 'platinum':
-        return TrophyAssets.platinum;
+        return TrophyAssets.pathForCupId('platinum_kupa', catTheme: cat);
       default:
-        return TrophyAssets.gold;
+        return TrophyAssets.pathForCupId('gold_kupa', catTheme: cat);
     }
   }
 
@@ -2011,19 +1893,19 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       );
     }
     if (rank <= 3) {
-      final bg = rank == 1
-          ? const Color(0xFFFFF4C2)
+      final cupId = rank == 1
+          ? 'gold_kupa'
           : rank == 2
-              ? const Color(0xFFEFEFEF)
-              : const Color(0xFFF5E6D8);
-      final emoji = rank == 1 ? '🥇' : rank == 2 ? '🥈' : '🥉';
-      return Container(
+              ? 'silver_kupa'
+              : 'bronze_kupa';
+      return Image.asset(
+        TrophyAssets.pathForCupId(
+          cupId,
+          catTheme: widget.themeConfig.id == 'cat',
+        ),
         width: 26,
         height: 26,
-        decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-        child: Center(
-          child: Text(emoji, style: const TextStyle(fontSize: 14, height: 1)),
-        ),
+        fit: BoxFit.contain,
       );
     }
     return SizedBox(

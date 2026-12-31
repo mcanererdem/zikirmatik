@@ -226,7 +226,7 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
                       child: Text(
                         widget.localizations.save,
                         style: GoogleFonts.notoSans(
-                          color: Colors.white,
+                          color: widget.themeConfig.textColor,
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
@@ -277,7 +277,7 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
               color: widget.themeConfig.textColor.withValues(alpha: 0.5),
             ),
             filled: true,
-            fillColor: Colors.white.withValues(alpha: 0.1),
+            fillColor: widget.themeConfig.textColor.withValues(alpha: 0.1),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(

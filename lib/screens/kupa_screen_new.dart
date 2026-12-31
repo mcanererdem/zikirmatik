@@ -45,7 +45,6 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _refreshData();
     });
-    _loadZikrCount();
   }
 
   @override
@@ -706,7 +705,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
                         IconButton(
                           onPressed: () => Navigator.pop(context),
                           icon: Icon(
-                            Icons.arrow_back,
+                            Icons.arrow_back_rounded,
                             color: widget.themeConfig.textColor,
                           ),
                         ),
@@ -746,8 +745,11 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
       return Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.grey.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(16),
+          color: widget.themeConfig.textColor.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: widget.themeConfig.textColor.withValues(alpha: 0.10),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -773,7 +775,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
               style: GoogleFonts.notoSans(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: widget.themeConfig.textColor,
               ),
             ),
             const SizedBox(height: 8),
@@ -797,7 +799,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
               }),
               style: GoogleFonts.notoSans(
                 fontSize: 14,
-                color: Colors.white.withValues(alpha: 0.8),
+                color: widget.themeConfig.textColor.withValues(alpha: 0.8),
               ),
             ),
           ],
@@ -808,8 +810,11 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
+        color: widget.themeConfig.textColor.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: widget.themeConfig.textColor.withValues(alpha: 0.10),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -835,14 +840,14 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
             style: GoogleFonts.notoSans(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: widget.themeConfig.textColor,
             ),
           ),
           const SizedBox(height: 8),
           LinearProgressIndicator(
             value: _progressToNextCup,
-            backgroundColor: Colors.white.withValues(alpha: 0.3),
-            valueColor: const AlwaysStoppedAnimation(Colors.white),
+            backgroundColor: widget.themeConfig.textColor.withValues(alpha: 0.12),
+            valueColor: AlwaysStoppedAnimation(widget.themeConfig.accentColor),
           ),
           const SizedBox(height: 8),
           Text(
@@ -865,7 +870,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
             }),
             style: GoogleFonts.notoSans(
               fontSize: 12,
-              color: Colors.white.withValues(alpha: 0.8),
+              color: widget.themeConfig.textColor.withValues(alpha: 0.8),
             ),
           ),
         ],
@@ -896,57 +901,19 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
     required Color tierColor,
     required bool unlocked,
   }) {
-    final backgroundColor = unlocked
-        ? tierColor.withValues(alpha: 0.22)
-        : Colors.grey.withValues(alpha: 0.08);
-    final borderColor = unlocked
-        ? tierColor.withValues(alpha: 0.55)
-        : Colors.grey.withValues(alpha: 0.28);
-
-    return Container(
-      width: 58,
-      height: 58,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: backgroundColor,
-        border: Border.all(color: borderColor, width: 1.2),
-        gradient: unlocked
-            ? LinearGradient(
-                colors: [
-                  tierColor.withValues(alpha: 0.35),
-                  tierColor.withValues(alpha: 0.12),
-                ],
-              )
-            : null,
-        boxShadow: [
-          BoxShadow(
-            color: (unlocked ? tierColor : Colors.grey).withValues(alpha: unlocked ? 0.25 : 0.12),
-            blurRadius: 14,
-            spreadRadius: 2,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Center(
-        child: Opacity(
-          opacity: unlocked ? 1.0 : 0.65,
-          child: Padding(
-            padding: const EdgeInsets.all(6),
-            child: Image.asset(
-              trophyAsset,
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return Text(
-                  fallbackEmoji,
-                  style: const TextStyle(
-                    fontSize: 28,
-                    height: 1,
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
+    return Opacity(
+      opacity: unlocked ? 1.0 : 0.38,
+      child: Image.asset(
+        trophyAsset,
+        width: 88,
+        height: 88,
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) {
+          return Text(
+            fallbackEmoji,
+            style: const TextStyle(fontSize: 36, height: 1),
+          );
+        },
       ),
     );
   }
@@ -957,7 +924,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
-        childAspectRatio: 1.0, // 1.0'dan 1.2'ye değiştirdik
+        childAspectRatio: 0.86,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
       ),
@@ -968,14 +935,10 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
         
         return Container(
           decoration: BoxDecoration(
-            color: isUnlocked 
-                ? (cup['color'] as Color).withValues(alpha: 0.2)
-                : Colors.grey.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(16),
+            color: widget.themeConfig.textColor.withValues(alpha: isUnlocked ? 0.07 : 0.04),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: isUnlocked 
-                  ? (cup['color'] as Color).withValues(alpha: 0.5)
-                  : Colors.grey.withValues(alpha: 0.3),
+              color: widget.themeConfig.textColor.withValues(alpha: 0.10),
             ),
           ),
           child: Column(
@@ -991,11 +954,11 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
               Text(
                 cup['name'] as String,
                 style: GoogleFonts.notoSans(
-                  fontSize: 12, // 14'ten 12'ye düşürdük
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: isUnlocked 
-                      ? Colors.white
-                      : Colors.grey,
+                  color: isUnlocked
+                      ? widget.themeConfig.textColor
+                      : widget.themeConfig.textColor.withValues(alpha: 0.45),
                 ),
                 textAlign: TextAlign.center,
                 maxLines: 1,
@@ -1005,10 +968,8 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
               Text(
                 cup['description'] as String,
                 style: GoogleFonts.notoSans(
-                  fontSize: 8, // 10'den 8'e düşürdük
-                  color: isUnlocked 
-                      ? Colors.white.withValues(alpha: 0.8)
-                      : Colors.grey.withValues(alpha: 0.7),
+                  fontSize: 11,
+                  color: widget.themeConfig.textColor.withValues(alpha: isUnlocked ? 0.7 : 0.4),
                 ),
                 textAlign: TextAlign.center,
                 maxLines: 1, // maxLines: 1 ekledik
@@ -1023,7 +984,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
                 )
               else
                 const Icon(
-                  Icons.lock,
+                  Icons.lock_outline_rounded,
                   color: Colors.grey,
                   size: 16, // 20'den 16'ya düşürdük
                 ),

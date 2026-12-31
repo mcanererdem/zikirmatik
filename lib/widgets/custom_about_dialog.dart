@@ -46,7 +46,7 @@ class _CustomAboutDialogState extends State<CustomAboutDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: widget.currentTheme.primaryColor,
+      backgroundColor: widget.currentTheme.backgroundColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
       ),
@@ -62,7 +62,7 @@ class _CustomAboutDialogState extends State<CustomAboutDialog> {
           children: <Widget>[
             Text(
               'Version $_version',
-              style: const TextStyle(color: Colors.white70),
+              style: TextStyle(color: widget.currentTheme.textColor.withValues(alpha: 0.7)),
             ),
             const SizedBox(height: 20),
             _buildLink(
@@ -91,7 +91,7 @@ class _CustomAboutDialogState extends State<CustomAboutDialog> {
             const SizedBox(height: 20),
             Text(
               '© ${DateTime.now().year} Zikirmatik. All rights reserved.',
-              style: const TextStyle(color: Colors.white54, fontSize: 12),
+              style: TextStyle(color: widget.currentTheme.textColor.withValues(alpha: 0.54), fontSize: 12),
               textAlign: TextAlign.center,
             ),
           ],

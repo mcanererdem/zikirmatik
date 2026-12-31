@@ -7,6 +7,8 @@ import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 import '../services/settings_service.dart';
 import '../services/notification_service.dart';
+import '../ui/app_icons.dart';
+import '../ui/calm_style.dart';
 
 class NotificationSettingsDialog extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -233,7 +235,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
     final dialogHeight = screenHeight * 0.9; // biraz daha yüksek
     
     return Dialog(
-      backgroundColor: widget.themeConfig.primaryColor,
+      backgroundColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: Container(
@@ -241,15 +243,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
           maxHeight: dialogHeight,
           maxWidth: 500,
         ),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              widget.themeConfig.primaryColor,
-              widget.themeConfig.primaryColor.withValues(alpha: 0.8),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(20),
-        ),
+        decoration: CalmStyle.dialog(widget.themeConfig),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -259,7 +253,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
               child: Row(
                 children: [
                   Icon(
-                    Icons.notifications_active,
+                    AppIcons.reminders,
                     color: widget.themeConfig.accentColor,
                     size: 28,
                   ),
@@ -286,7 +280,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
                       style: GoogleFonts.notoSans(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: widget.themeConfig.textColor,
                       ),
                     ),
                   ),
@@ -295,12 +289,12 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
                     child: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.1),
+                        color: widget.themeConfig.textColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Icon(
-                        Icons.close,
-                        color: Colors.white.withValues(alpha: 0.7),
+                        AppIcons.close,
+                        color: widget.themeConfig.textColor.withValues(alpha: 0.7),
                         size: 20,
                       ),
                     ),
@@ -383,7 +377,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
                   style: GoogleFonts.notoSans(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: widget.themeConfig.textColor,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -513,7 +507,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
                     );
                   }
                 },
-                icon: const Icon(Icons.notifications_active, size: 20),
+                icon: const Icon(AppIcons.reminders, size: 20),
                 label: Text(
                   DynamicLocalizationHelper.getText({
                     'tr': 'Bildirimi test et (10 sn)',
@@ -600,7 +594,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
+        color: widget.themeConfig.textColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -614,7 +608,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
                   style: GoogleFonts.notoSans(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: widget.themeConfig.textColor,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -622,7 +616,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
                   subtitle,
                   style: GoogleFonts.notoSans(
                     fontSize: 12,
-                    color: Colors.white.withValues(alpha: 0.7),
+                    color: widget.themeConfig.textColor.withValues(alpha: 0.7),
                   ),
                 ),
               ],
@@ -655,10 +649,10 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: isSelected ? widget.themeConfig.accentColor : Colors.white.withValues(alpha: 0.1),
+              color: isSelected ? widget.themeConfig.accentColor : widget.themeConfig.textColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: isSelected ? widget.themeConfig.accentColor : Colors.white.withValues(alpha: 0.3),
+                color: isSelected ? widget.themeConfig.accentColor : widget.themeConfig.textColor.withValues(alpha: 0.3),
               ),
             ),
             child: Center(
@@ -667,7 +661,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
                 style: GoogleFonts.notoSans(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.7),
+                  color: isSelected ? widget.themeConfig.textColor : widget.themeConfig.textColor.withValues(alpha: 0.7),
                 ),
               ),
             ),
@@ -687,7 +681,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
+        color: widget.themeConfig.textColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -704,7 +698,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
                       style: GoogleFonts.notoSans(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: widget.themeConfig.textColor,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -712,7 +706,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
                       subtitle,
                       style: GoogleFonts.notoSans(
                         fontSize: 12,
-                        color: Colors.white.withValues(alpha: 0.7),
+                        color: widget.themeConfig.textColor.withValues(alpha: 0.7),
                       ),
                     ),
                   ],
@@ -746,7 +740,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
                 child: Row(
                   children: [
                     Icon(
-                      Icons.access_time,
+                      AppIcons.schedule,
                       color: widget.themeConfig.accentColor,
                       size: 20,
                     ),
@@ -761,7 +755,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
                     ),
                     const Spacer(),
                     Icon(
-                      Icons.edit,
+                      AppIcons.edit,
                       color: widget.themeConfig.accentColor,
                       size: 16,
                     ),
@@ -782,14 +776,14 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
         gradient: isSecondary 
             ? LinearGradient(
                 colors: [
-                  Colors.white.withValues(alpha: 0.2),
-                  Colors.white.withValues(alpha: 0.1),
+                  widget.themeConfig.textColor.withValues(alpha: 0.2),
+                  widget.themeConfig.textColor.withValues(alpha: 0.1),
                 ],
               )
             : widget.themeConfig.buttonGradient,
         borderRadius: BorderRadius.circular(12),
         border: isSecondary 
-            ? Border.all(color: Colors.white.withValues(alpha: 0.3))
+            ? Border.all(color: widget.themeConfig.textColor.withValues(alpha: 0.3))
             : null,
       ),
       child: Material(
@@ -803,7 +797,11 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
               style: GoogleFonts.notoSans(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: isSecondary
+                    ? widget.themeConfig.textColor
+                    : (widget.themeConfig.buttonGradient.colors.first.computeLuminance() > 0.55
+                        ? widget.themeConfig.textColor
+                        : Colors.white),
               ),
             ),
           ),

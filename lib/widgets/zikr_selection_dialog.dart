@@ -4,6 +4,8 @@ import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 import '../utils/language_utils.dart';
 import '../models/zikr_model.dart';
+import '../ui/app_icons.dart';
+import '../ui/calm_style.dart';
 
 class ZikrSelectionDialog extends StatelessWidget {
   final List<ZikrModel> defaultZikrs;
@@ -45,22 +47,7 @@ class ZikrSelectionDialog extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(maxHeight: 600),
         padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          gradient: themeConfig.backgroundGradient,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: themeConfig.primaryColor.withValues(alpha: 0.4),
-              blurRadius: 15,
-              spreadRadius: 1,
-              offset: const Offset(0, 4),
-            ),
-          ],
-          border: Border.all(
-            color: themeConfig.accentColor.withValues(alpha: 0.3),
-            width: 2,
-          ),
-        ),
+        decoration: CalmStyle.dialog(themeConfig),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,17 +55,10 @@ class ZikrSelectionDialog extends StatelessWidget {
             // Header
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    gradient: themeConfig.goldGradient,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.menu_book_rounded,
-                    color: Colors.white,
-                    size: 24,
-                  ),
+                Icon(
+                  AppIcons.zikr,
+                  color: themeConfig.accentColor,
+                  size: 24,
                 ),
                 const SizedBox(width: 12),
                 Text(
@@ -334,7 +314,7 @@ class ZikrSelectionDialog extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.add_rounded, color: Colors.white, size: 24),
+                Icon(AppIcons.add, color: themeConfig.textColor, size: 24),
                 const SizedBox(width: 8),
                 Text(
                   DynamicLocalizationHelper.getText({
