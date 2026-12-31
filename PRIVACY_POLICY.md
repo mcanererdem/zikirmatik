@@ -1,10 +1,14 @@
 # Tasbih Counter - Privacy Policy
 
-**Last Updated:** March 17, 2026
+**Last Updated:** December 31, 2026
+
+**Public page:** https://mcanererdem.github.io/zikirmatik/privacy
 
 ## Overview
 
 Tasbih Counter ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and protect your information when you use our mobile application.
+
+Tasbih Counter does **not** show ads and does **not** use advertising SDKs. The app does **not** request location permission.
 
 ## Information We Collect
 
@@ -23,23 +27,21 @@ To provide optional features like leaderboard and profile sync, we use Supabase 
 - **Achievements:** Information about unlocked trophies
 - **On-device statistical estimates:** Optional aggregate indicators (for example, most productive hour) calculated from local counters
 
+Cloud features are optional. Local counting works without an internet connection.
+
 We do **not** collect or store sensitive personal identifiers (such as name with contact details, email, phone number, or address).
 
-### 3. Advertising Data (Google Mobile Ads / AdMob)
-When you use Tasbih Counter, Google may collect:
-- Advertising ID and device information
-- Approximate location (if enabled by your device settings)
-- App usage data to show and measure ads
-
-See Google's Privacy Policy for details: https://policies.google.com/privacy
+### 3. Data we do not collect
+- Advertising identifiers or ad-interaction data
+- Precise or approximate location
+- Contacts, SMS, or call logs
 
 ## How We Use Information
 
 We use collected information to:
 1. Provide and improve core app features (counter, goals, notifications, statistics)
 2. Sync optional profile and leaderboard data via Supabase
-3. Show ads through Google AdMob (where enabled)
-4. Maintain app stability, security, and compliance
+3. Maintain app stability, security, and compliance
 
 We do **not** sell your personal data.
 
@@ -66,20 +68,16 @@ Used for optional cloud sync and leaderboard:
 
 Supabase privacy: https://supabase.com/privacy
 
-### Google Mobile Ads (AdMob)
-- Collects advertising identifiers and device information to serve and measure ads.
-- Data is collected and processed by Google under its own policies.
-
-Google privacy: https://policies.google.com/privacy
+The app uses the INTERNET permission so these optional cloud features can reach Supabase.
 
 ## Your Choices and Rights
 
 You can:
-- **Disable cloud features:** Turn off leaderboard/profile sync in app settings (where available), or stay offline.
+- **Disable cloud features:** Stay offline, or avoid leaderboard/profile sync.
 - **Delete local data:** Uninstall the app or clear app data from your device settings.
-- **Reset advertising ID / control ads:** Use the system settings and Google My Ad Center: https://myadcenter.google.com
+- **Request deletion of cloud data:** Contact us with the anonymous ID shown in the app if you want cloud records removed, where that ID can be matched.
 
-Because we use anonymous identifiers and do not maintain user accounts (email/password), traditional "account deletion" and "data export" requests are limited to the data stored on your device.
+Because we use anonymous identifiers and do not maintain email/password accounts, traditional "account deletion" requests are limited to local data and any cloud records tied to the anonymous ID.
 
 ## Children's Privacy
 
@@ -87,7 +85,7 @@ Tasbih Counter is designed for general audiences and does not target children sp
 
 ## Changes to This Policy
 
-We may update this Privacy Policy from time to time. Changes will be posted in the app or repository with an updated date. Your continued use of Tasbih Counter after changes are posted means you accept the updated policy.
+We may update this Privacy Policy from time to time. Changes will be posted on the public privacy page and in the repository with an updated date. Your continued use of Tasbih Counter after changes are posted means you accept the updated policy.
 
 ## Contact Us
 
@@ -95,3 +93,5 @@ For privacy concerns or questions, please contact:
 
 **Email:** tasbih.counter.zikirmatik@gmail.com  
 **GitHub:** https://github.com/mcanererdem/zikirmatik
+
+Terms of Use: https://mcanererdem.github.io/zikirmatik/terms

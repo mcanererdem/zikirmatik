@@ -5,7 +5,6 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/theme_model.dart';
 import '../utils/localizations.dart';
-import '../utils/dialog_manager.dart';
 import '../services/settings_service.dart';
 import '../screens/support_screen_new.dart';
 import '../screens/about_screen_new.dart';
@@ -450,12 +449,6 @@ class _SettingsDialogNewState extends State<SettingsDialogNew> {
             _navigateToAbout,
           ),
           _buildNavigationSetting(
-            'Reklam İzleme',
-            'Reklam izleyerek destek olun',
-            Icons.ads_click,
-            _showAdSupportDialog,
-          ),
-          _buildNavigationSetting(
             'Puan Verin',
             'Uygulamayı puanlayın',
             Icons.star,
@@ -821,55 +814,6 @@ class _SettingsDialogNewState extends State<SettingsDialogNew> {
         ),
       ),
     );
-  }
-
-  void _showAdSupportDialog() {
-    if (!DialogManager.canShowDialog()) return;
-    
-    DialogManager.onDialogOpened();
-    
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: widget.themeConfig.primaryColor,
-        title: Text(
-          'Reklam İzleme',
-          style: GoogleFonts.notoSans(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: Text(
-          'Reklam izleyerek uygulamayı destekleyebilirsiniz. Bu sayede geliştirme ve sunucu maliyetlerini karşılayabiliriz.',
-          style: GoogleFonts.notoSans(
-            color: Colors.white70,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              DialogManager.onDialogClosed();
-            },
-            child: Text(
-              'İptal',
-              style: GoogleFonts.notoSans(color: Colors.white70),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              DialogManager.onDialogClosed();
-              // Reklam gösterme mantığı buraya eklenebilir
-            },
-            child: Text(
-              'Reklam İzle',
-              style: GoogleFonts.notoSans(color: widget.themeConfig.accentColor),
-            ),
-          ),
-        ],
-      ),
-    ).then((_) => DialogManager.onDialogClosed());
   }
 
   void _rateApp() async {
