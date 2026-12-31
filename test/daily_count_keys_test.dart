@@ -24,4 +24,25 @@ void main() {
     expect(DailyCountKeys.parseDate('total_zikrs_user_1'), isNull);
     expect(DailyCountKeys.parseDate('daily_count_bad'), isNull);
   });
+
+  test('Daily Warrior reads the canonical daily key the counter writes', () {
+    final date = DateTime(2026, 12, 31);
+    expect(DailyCountKeys.canonicalKey(date), 'daily_count_2026_12_31');
+    expect(
+      DailyCountKeys.legacyKey(date, 'user_1'),
+      'daily_count_2026_12_31_user_1',
+    );
+    expect(
+      DailyCountKeys.readCount(canonicalCount: 1000, legacyCount: 12),
+      1000,
+    );
+    expect(
+      DailyCountKeys.readCount(canonicalCount: null, legacyCount: 1000),
+      1000,
+    );
+    expect(
+      DailyCountKeys.readCount(canonicalCount: 0, legacyCount: 1000),
+      0,
+    );
+  });
 }

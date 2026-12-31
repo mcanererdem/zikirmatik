@@ -3,32 +3,45 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'services/settings_service.dart';
 import 'services/notification_service.dart';
 import 'services/widget_service.dart';
+import 'services/counter_logic.dart';
 import 'screens/home_page.dart';
 import 'screens/splash_screen.dart';
 import 'models/theme_model.dart';
 import 'utils/localizations.dart';
 import 'utils/dynamic_localization_helper.dart';
+import 'utils/initial_language.dart';
 
 @pragma('vm:entry-point')
 void backgroundCallback(Uri? uri) async {
   final settingsService = SettingsService();
-  int counter = await settingsService.getCurrentCount();
+  final counterLogic = CounterLogic();
 
   // Handle different widget button actions by host/path
   if (uri?.host == 'increment' || uri?.path == '/increment') {
-    counter++;
-    await settingsService.saveCurrentCount(counter);
-    await WidgetService.updateWidget(counter);
+    final counter = await settingsService.getCurrentCount();
+    final selectedZikrId = await settingsService.getSelectedZikr();
+    final userId = await WidgetService.resolveUserId();
+    await counterLogic.incrementCounter(
+      counter + 1,
+      selectedZikrId,
+      userId: userId,
+    );
+    await counterLogic.updateGoalProgress(
+      await settingsService.getGoals(),
+      selectedZikrId,
+    );
     return;
   }
 
   if (uri?.host == 'decrement' || uri?.path == '/decrement') {
+    var counter = await settingsService.getCurrentCount();
     if (counter > 0) counter--;
     await settingsService.saveCurrentCount(counter);
     await WidgetService.updateWidget(counter);
@@ -36,9 +49,7 @@ void backgroundCallback(Uri? uri) async {
   }
 
   if (uri?.host == 'reset' || uri?.path == '/reset') {
-    counter = 0;
-    await settingsService.saveCurrentCount(counter);
-    await WidgetService.updateWidget(counter);
+    await counterLogic.resetCounter();
     return;
   }
 }
@@ -73,20 +84,20 @@ void main() {
   );
 
   // İlk açılışta dil kontrolü ve ayarlama
-  final savedLanguage = await settingsService.getLanguage();
-  
-  // Eğer dil hiç ayarlanmamışsa (ilk açılış), cihaz diline göre ayarla
-  if (savedLanguage.isEmpty) {
-    final deviceLang = WidgetsBinding.instance.platformDispatcher.locale.languageCode.toLowerCase();
-    const supported = {
-      'tr','en','ar','id','ur','bn','ms','fa','fr','zh','ja','ru','de','sw','ha'
-    };
-    final initialLanguage = supported.contains(deviceLang) ? deviceLang : 'tr';
+  final prefs = await SharedPreferences.getInstance();
+  final storedLanguage =
+      prefs.getString('language_code') ?? prefs.getString('language');
+
+  // Dil hiç kaydedilmemişse (ilk açılış), cihaz diline göre ayarla.
+  // Desteklenmeyen diller İngilizceye düşer; İngilizce birincil mağaza dilidir.
+  if (storedLanguage == null || storedLanguage.trim().isEmpty) {
+    final deviceLang =
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    final initialLanguage = resolveInitialLanguage(deviceLang);
     await settingsService.saveLanguage(initialLanguage);
     await DynamicLocalizationHelper.setLanguage(initialLanguage);
   } else {
-    // Kaydedilmiş dili ayarla
-    await DynamicLocalizationHelper.setLanguage(savedLanguage);
+    await DynamicLocalizationHelper.setLanguage(storedLanguage.trim());
   }
 
   // Run the app immediately to avoid delaying the first frame.
@@ -148,7 +159,7 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   ThemeMode _themeMode = ThemeMode.system;
-  String _currentLanguage = 'tr';
+  String _currentLanguage = 'en';
   late Future<void> _initialization;
 
   @override

@@ -23,4 +23,22 @@ class DailyCountKeys {
   static bool isCanonical(String key) {
     return key.startsWith('daily_count_') && key.split('_').length == 5;
   }
+
+  static String canonicalKey(DateTime date) {
+    return 'daily_count_${date.year}_${date.month}_${date.day}';
+  }
+
+  static String legacyKey(DateTime date, String userId) {
+    return '${canonicalKey(date)}_$userId';
+  }
+
+  /// Prefers the key the counter writes. Falls back to a leftover user-suffixed
+  /// key only when the canonical key was never stored.
+  static int readCount({
+    required int? canonicalCount,
+    required int? legacyCount,
+  }) {
+    if (canonicalCount != null) return canonicalCount;
+    return legacyCount ?? 0;
+  }
 }
