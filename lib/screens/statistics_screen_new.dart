@@ -366,7 +366,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('İstatistikler kaydedildi: $savedPath'),
+                Text(widget.localizations.translate('statistics_saved').replaceAll('{path}', savedPath)),
                 const SizedBox(height: 6),
                 Align(
                   alignment: Alignment.centerRight,
@@ -383,7 +383,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                         ),
-                        child: const Text('Paylaş'),
+                        child: Text(widget.localizations.translate('share')),
                       ),
                       TextButton(
                         onPressed: () => messenger.removeCurrentSnackBar(),
@@ -411,7 +411,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('İstatistikler kaydedilemedi.'),
+                Text(widget.localizations.translate('statistics_save_failed')),
                 const SizedBox(height: 6),
                 Align(
                   alignment: Alignment.centerRight,
@@ -441,7 +441,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('İstatistikler kaydedilemedi.'),
+                Text(widget.localizations.translate('statistics_save_failed')),
                 const SizedBox(height: 6),
                 Align(
                   alignment: Alignment.centerRight,
@@ -489,7 +489,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Paylaşım başarısız.'),
+                Text(widget.localizations.translate('share_failed')),
                 const SizedBox(height: 6),
                 Align(
                   alignment: Alignment.centerRight,

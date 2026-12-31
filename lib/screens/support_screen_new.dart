@@ -721,7 +721,18 @@ class _SupportScreenNewState extends State<SupportScreenNew> {
         'en': 'Zikirmatik Support',
         'ur': 'Zikirmatik سپورٹ',
         'ms': 'Sokongan Zikirmatik',
-      }))}',
+        'ar': 'دعم Zikirmatik',
+        'id': 'Dukungan Zikirmatik',
+        'bn': 'Zikirmatik সহায়তা',
+        'fa': 'پشتیبانی Zikirmatik',
+        'fr': 'Assistance Zikirmatik',
+        'zh': 'Zikirmatik 支持',
+        'ja': 'Zikirmatik サポート',
+        'ru': 'Поддержка Zikirmatik',
+        'de': 'Zikirmatik-Support',
+        'sw': 'Msaada wa Zikirmatik',
+        'ha': 'Tallafin Zikirmatik',
+}))}',
     );
     
     if (await canLaunchUrl(emailUri)) {
@@ -745,7 +756,18 @@ class _SupportScreenNewState extends State<SupportScreenNew> {
         'en': 'Zikirmatik Feedback',
         'ur': 'Zikirmatik فیڈبیک',
         'ms': 'Maklum Balas Zikirmatik',
-      }))}',
+        'ar': 'ملاحظات Zikirmatik',
+        'id': 'Masukan Zikirmatik',
+        'bn': 'Zikirmatik মতামত',
+        'fa': 'بازخورد Zikirmatik',
+        'fr': 'Commentaires Zikirmatik',
+        'zh': 'Zikirmatik 反馈',
+        'ja': 'Zikirmatik フィードバック',
+        'ru': 'Отзыв о Zikirmatik',
+        'de': 'Zikirmatik-Feedback',
+        'sw': 'Maoni ya Zikirmatik',
+        'ha': 'Ra\'ayin Zikirmatik',
+}))}',
     );
     
     if (await canLaunchUrl(feedbackUri)) {

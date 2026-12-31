@@ -191,13 +191,33 @@ class _MyAppState extends State<MyApp> {
     } catch (_) {}
   }
 
+  Future<void> _rescheduleRemindersForLanguage() async {
+    try {
+      final settingsService = SettingsService();
+      final remEnabled = await settingsService.getReminderEnabled();
+      if (!remEnabled) return;
+      final days = await settingsService.getNotificationDays();
+      if (days.isEmpty) return;
+      final notificationService = NotificationService();
+      await notificationService.scheduleReminderNotifications(
+        selectedDays: days,
+        morningTime: await settingsService.getMorningNotificationTime(),
+        eveningTime: await settingsService.getEveningNotificationTime(),
+        morningEnabled: await settingsService.getMorningNotificationEnabled(),
+        eveningEnabled: await settingsService.getEveningNotificationEnabled(),
+      );
+    } catch (e) {
+      debugPrint('Reminder reschedule after language change: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations(_currentLanguage);
     
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Tasbih Counter',
+      title: localizations.appName,
       locale: Locale(_currentLanguage),
       theme: ThemeData(
         brightness: Brightness.light,
@@ -242,6 +262,7 @@ class _MyAppState extends State<MyApp> {
               });
               // Dynamic localization helper'ı güncelle
               DynamicLocalizationHelper.setLanguage(language);
+              _rescheduleRemindersForLanguage();
             },
           );
         },

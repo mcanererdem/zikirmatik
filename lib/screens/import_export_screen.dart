@@ -142,7 +142,13 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                       'ru': 'Можно создавать резервные копии или восстанавливать зикры, трофеи и настройки. Данные сохраняются в формате JSON.',
                       'de': 'Sie können Dhikr-Zählungen, Trophäen und Einstellungen sichern oder wiederherstellen. Daten werden im JSON-Format gespeichert.',
                       'fr': 'Vous pouvez sauvegarder ou restaurer compteurs, trophées et paramètres. Les données sont enregistrées au format JSON.',
-                    }),
+                      'ur': 'آپ اپنے ذکر کی تعداد، ٹرافیاں اور ترتیبات کا بیک اپ یا بحالی کر سکتے ہیں۔ آپ کا ڈیٹا JSON شکل میں محفوظ ہوتا ہے۔',
+                      'bn': 'আপনি জিকির সংখ্যা, ট্রফি ও সেটিংসের ব্যাকআপ বা পুনরুদ্ধার করতে পারেন। আপনার ডেটা JSON বিন্যাসে সংরক্ষিত হয়।',
+                      'ms': 'Anda boleh membuat sandaran atau memulihkan kiraan zikir, piala dan tetapan. Data anda disimpan dalam format JSON.',
+                      'fa': 'می‌توانید از شمار ذکر، جام‌ها و تنظیمات پشتیبان بگیرید یا بازیابی کنید. داده‌های شما در قالب JSON ذخیره می‌شود.',
+                      'sw': 'Unaweza kuhifadhi au kurejesha idadi ya dhikr, tuzo na mipangilio. Data yako imehifadhiwa katika muundo wa JSON.',
+                      'ha': 'Za ka iya yin ajiya ko maido da adadin zikiri, kofuna da saituna. Ana adana bayananka a tsarin JSON.',
+}),
                     style: GoogleFonts.notoSans(
                       color: widget.themeConfig.textColor.withValues(alpha: 0.8),
                       fontSize: 14,
@@ -227,7 +233,13 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                   'ru': 'Экспорт',
                   'de': 'Exportieren',
                   'fr': 'Exporter',
-                }),
+                  'ur': 'برآمد',
+                  'bn': 'রপ্তানি',
+                  'ms': 'Eksport',
+                  'fa': 'خروجی',
+                  'sw': 'Hamisha',
+                  'ha': 'Fitar',
+}),
                 style: GoogleFonts.notoSans(
                   color: widget.themeConfig.textColor,
                   fontSize: 18,
@@ -248,7 +260,13 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
               'ru': 'Экспортируйте все данные в файл JSON.',
               'de': 'Exportieren Sie alle Daten als JSON-Datei.',
               'fr': 'Exportez toutes vos données en fichier JSON.',
-            }),
+              'ur': 'اپنا تمام ڈیٹا JSON فائل کے طور پر برآمد کریں۔',
+              'bn': 'আপনার সব ডেটা JSON ফাইল হিসেবে রপ্তানি করুন।',
+              'ms': 'Eksport semua data anda sebagai fail JSON.',
+              'fa': 'همه داده‌های خود را به‌صورت پرونده JSON خروجی بگیرید.',
+              'sw': 'Hamisha data yako yote kama faili la JSON.',
+              'ha': 'Fitar da duk bayananka a matsayin fayil ɗin JSON.',
+}),
             style: GoogleFonts.notoSans(
               color: widget.themeConfig.textColor.withValues(alpha: 0.8),
               fontSize: 14,
@@ -290,7 +308,13 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                             'ru': 'Экспорт...',
                             'de': 'Exportieren...',
                             'fr': 'Exportation...',
-                          }),
+                            'ur': 'برآمد ہو رہا ہے...',
+                            'bn': 'রপ্তানি হচ্ছে...',
+                            'ms': 'Mengeksport...',
+                            'fa': 'در حال خروجی...',
+                            'sw': 'Inahamisha...',
+                            'ha': 'Ana fitarwa...',
+}),
                           style: GoogleFonts.notoSans(
                             color: widget.themeConfig.textColor,
                             fontWeight: FontWeight.bold,
@@ -309,7 +333,13 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                         'ru': 'Экспорт',
                         'de': 'Exportieren',
                         'fr': 'Exporter',
-                      }),
+                        'ur': 'برآمد',
+                        'bn': 'রপ্তানি',
+                        'ms': 'Eksport',
+                        'fa': 'خروجی',
+                        'sw': 'Hamisha',
+                        'ha': 'Fitar',
+}),
                       style: GoogleFonts.notoSans(
                         color: widget.themeConfig.textColor,
                         fontWeight: FontWeight.bold,
@@ -343,7 +373,13 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                   'ru': 'Сохранить в Загрузки',
                   'de': 'In Downloads speichern',
                   'fr': 'Enregistrer dans Téléchargements',
-                }),
+                  'ur': 'ڈاؤن لوڈز میں محفوظ کریں',
+                  'bn': 'ডাউনলোডে সংরক্ষণ করুন',
+                  'ms': 'Simpan ke Muat Turun',
+                  'fa': 'ذخیره در دانلودها',
+                  'sw': 'Hifadhi kwenye Vipakuliwa',
+                  'ha': 'Ajiye a Zazzagewa',
+}),
                 style: GoogleFonts.notoSans(
                   color: widget.themeConfig.accentColor,
                   fontWeight: FontWeight.w600,
@@ -479,15 +515,78 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
 
   String _msg(String key, [String? param]) {
     final messages = {
-      'export_no_folder': {'tr': 'Dosya klasörüne erişilemedi', 'en': 'Could not access folder', 'ar': 'تعذر الوصول إلى المجلد', 'zh': '无法访问文件夹', 'ja': 'フォルダにアクセスできません', 'ru': 'Не удалось получить доступ к папке', 'de': 'Ordner nicht erreichbar'},
-      'export_write_error': {'tr': 'Dosya yazma hatası', 'en': 'File write error', 'ar': 'خطأ في كتابة الملف', 'zh': '文件写入错误', 'ja': 'ファイル書き込みエラー', 'ru': 'Ошибка записи файла', 'de': 'Fehler beim Schreiben'},
-      'export_success': {'tr': 'Veriler dışa aktarıldı. Paylaş menüsünden dosyayı İndirilenler\'e veya başka bir yere kaydedebilirsiniz.', 'en': 'Export ready. Use the share menu to save the file to Downloads or elsewhere.', 'ar': 'تم التصدير. استخدم قائمة المشاركة لحفظ الملف في التنزيلات أو مكان آخر.', 'zh': '导出完成。请通过分享菜单将文件保存到“下载”或其他位置。', 'ja': 'エクスポート完了。共有メニューからファイルをダウンロードなどに保存できます。', 'ru': 'Экспорт готов. Используйте меню «Поделиться», чтобы сохранить файл в «Загрузки» или другое место.', 'de': 'Export fertig. Nutzen Sie das Teilen-Menü, um die Datei in Downloads oder anderswo zu speichern.'},
-      'export_error': {'tr': 'Dışa aktarım hatası', 'en': 'Export error', 'ar': 'خطأ في التصدير', 'zh': '导出错误', 'ja': 'エクスポートエラー', 'ru': 'Ошибка экспорта', 'de': 'Exportfehler'},
-      'import_success': {'tr': 'Veriler başarıyla içe aktarıldı', 'en': 'Data imported successfully', 'ar': 'تم استيراد البيانات بنجاح', 'zh': '数据导入成功', 'ja': 'データをインポートしました', 'ru': 'Данные успешно импортированы', 'de': 'Daten erfolgreich importiert'},
-      'import_no_file': {'tr': 'Dosya seçilmedi', 'en': 'No file selected', 'ar': 'لم يتم اختيار ملف', 'zh': '未选择文件', 'ja': 'ファイルが選択されていません', 'ru': 'Файл не выбран', 'de': 'Keine Datei ausgewählt'},
-      'import_error': {'tr': 'İçe aktarım hatası', 'en': 'Import error', 'ar': 'خطأ في الاستيراد', 'zh': '导入错误', 'ja': 'インポートエラー', 'ru': 'Ошибка импорта', 'de': 'Importfehler'},
+      'export_no_folder': {'tr': 'Dosya klasörüne erişilemedi', 'en': 'Could not access folder', 'ar': 'تعذر الوصول إلى المجلد', 'zh': '无法访问文件夹', 'ja': 'フォルダにアクセスできません', 'ru': 'Не удалось получить доступ к папке', 'de': 'Ordner nicht erreichbar',
+              'id': 'Tidak dapat mengakses folder',
+              'ur': 'فولڈر تک رسائی نہیں ہو سکی',
+              'bn': 'ফোল্ডারে প্রবেশ করা যায়নি',
+              'ms': 'Tidak dapat mengakses folder',
+              'fa': 'دسترسی به پوشه ممکن نشد',
+              'fr': 'Impossible d\'accéder au dossier',
+              'sw': 'Imeshindikana kufikia folda',
+              'ha': 'An kasa shiga babban fayil',
+},
+      'export_write_error': {'tr': 'Dosya yazma hatası', 'en': 'File write error', 'ar': 'خطأ في كتابة الملف', 'zh': '文件写入错误', 'ja': 'ファイル書き込みエラー', 'ru': 'Ошибка записи файла', 'de': 'Fehler beim Schreiben',
+              'id': 'Kesalahan tulis berkas',
+              'ur': 'فائل لکھنے میں خرابی',
+              'bn': 'ফাইল লেখার ত্রুটি',
+              'ms': 'Ralat tulis fail',
+              'fa': 'خطای نوشتن پرونده',
+              'fr': 'Erreur d\'écriture du fichier',
+              'sw': 'Hitilafu ya kuandika faili',
+              'ha': 'Kuskuren rubuta fayil',
+},
+      'export_success': {'tr': 'Veriler dışa aktarıldı. Paylaş menüsünden dosyayı İndirilenler\'e veya başka bir yere kaydedebilirsiniz.', 'en': 'Export ready. Use the share menu to save the file to Downloads or elsewhere.', 'ar': 'تم التصدير. استخدم قائمة المشاركة لحفظ الملف في التنزيلات أو مكان آخر.', 'zh': '导出完成。请通过分享菜单将文件保存到“下载”或其他位置。', 'ja': 'エクスポート完了。共有メニューからファイルをダウンロードなどに保存できます。', 'ru': 'Экспорт готов. Используйте меню «Поделиться», чтобы сохранить файл в «Загрузки» или другое место.', 'de': 'Export fertig. Nutzen Sie das Teilen-Menü, um die Datei in Downloads oder anderswo zu speichern.',
+              'id': 'Ekspor siap. Gunakan menu bagikan untuk menyimpan berkas ke Unduhan atau tempat lain.',
+              'ur': 'برآمد تیار ہے۔ فائل کو ڈاؤن لوڈز یا کسی اور جگہ محفوظ کرنے کے لیے شیئر مینو استعمال کریں۔',
+              'bn': 'রপ্তানি প্রস্তুত। ফাইলটি ডাউনলোড বা অন্য কোথাও সংরক্ষণ করতে শেয়ার মেনু ব্যবহার করুন।',
+              'ms': 'Eksport sedia. Gunakan menu kongsi untuk menyimpan fail ke Muat Turun atau tempat lain.',
+              'fa': 'خروجی آماده است. برای ذخیره پرونده در دانلودها یا جای دیگر از منوی اشتراک استفاده کنید.',
+              'fr': 'Export prêt. Utilisez le menu de partage pour enregistrer le fichier dans Téléchargements ou ailleurs.',
+              'sw': 'Hamisho liko tayari. Tumia menyu ya kushiriki ili kuhifadhi faili kwenye Vipakuliwa au mahali pengine.',
+              'ha': 'Fitarwa a shirye take. Yi amfani da menu na rabawa don ajiye fayil a Zazzagewa ko wani wuri.',
+},
+      'export_error': {'tr': 'Dışa aktarım hatası', 'en': 'Export error', 'ar': 'خطأ في التصدير', 'zh': '导出错误', 'ja': 'エクスポートエラー', 'ru': 'Ошибка экспорта', 'de': 'Exportfehler',
+              'id': 'Kesalahan ekspor',
+              'ur': 'برآمد میں خرابی',
+              'bn': 'রপ্তানিতে ত্রুটি',
+              'ms': 'Ralat eksport',
+              'fa': 'خطای خروجی',
+              'fr': 'Erreur d\'exportation',
+              'sw': 'Hitilafu ya kuhamisha',
+              'ha': 'Kuskuren fitarwa',
+},
+      'import_success': {'tr': 'Veriler başarıyla içe aktarıldı', 'en': 'Data imported successfully', 'ar': 'تم استيراد البيانات بنجاح', 'zh': '数据导入成功', 'ja': 'データをインポートしました', 'ru': 'Данные успешно импортированы', 'de': 'Daten erfolgreich importiert',
+              'id': 'Data berhasil diimpor',
+              'ur': 'ڈیٹا کامیابی سے درآمد ہوا',
+              'bn': 'ডেটা সফলভাবে আমদানি হয়েছে',
+              'ms': 'Data berjaya diimport',
+              'fa': 'داده‌ها با موفقیت وارد شد',
+              'fr': 'Données importées avec succès',
+              'sw': 'Data imeingizwa',
+              'ha': 'An shigo da bayanai cikin nasara',
+},
+      'import_no_file': {'tr': 'Dosya seçilmedi', 'en': 'No file selected', 'ar': 'لم يتم اختيار ملف', 'zh': '未选择文件', 'ja': 'ファイルが選択されていません', 'ru': 'Файл не выбран', 'de': 'Keine Datei ausgewählt',
+              'id': 'Tidak ada berkas dipilih',
+              'ur': 'کوئی فائل منتخب نہیں',
+              'bn': 'কোনো ফাইল নির্বাচিত হয়নি',
+              'ms': 'Tiada fail dipilih',
+              'fa': 'پرونده‌ای انتخاب نشد',
+              'fr': 'Aucun fichier sélectionné',
+              'sw': 'Hakuna faili lililochaguliwa',
+              'ha': 'Ba a zaɓi fayil ba',
+},
+      'import_error': {'tr': 'İçe aktarım hatası', 'en': 'Import error', 'ar': 'خطأ في الاستيراد', 'zh': '导入错误', 'ja': 'インポートエラー', 'ru': 'Ошибка импорта', 'de': 'Importfehler',
+              'id': 'Kesalahan impor',
+              'ur': 'درآمد میں خرابی',
+              'bn': 'আমদানিতে ত্রুটি',
+              'ms': 'Ralat import',
+              'fa': 'خطای ورود',
+              'fr': 'Erreur d\'importation',
+              'sw': 'Hitilafu ya kuleta',
+              'ha': 'Kuskuren shigo da bayanai',
+},
     };
-    final text = DynamicLocalizationHelper.getText(messages[key] ?? {'tr': key});
+    final text = DynamicLocalizationHelper.getText(messages[key] ?? {'en': key});
     return param != null ? '$text: $param' : text;
   }
 
@@ -548,7 +647,16 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
         'ja': 'Zikirmatikのバックアップです。ダウンロードなどに保存できます。',
         'ru': 'Резервная копия Zikirmatik. Сохраните в «Загрузки» или в любое место.',
         'de': 'Meine Zikirmatik-Sicherung. In Downloads oder anderswo speichern.',
-      });
+        'ar': 'نسختي الاحتياطية من Zikirmatik. يمكنك حفظها في التنزيلات أو أي مكان تريده.',
+        'id': 'Cadangan Zikirmatik saya. Anda dapat menyimpannya ke Unduhan atau di mana saja.',
+        'ur': 'میرا Zikirmatik بیک اپ۔ آپ اسے ڈاؤن لوڈز یا جہاں چاہیں محفوظ کر سکتے ہیں۔',
+        'bn': 'আমার Zikirmatik ব্যাকআপ। আপনি এটি ডাউনলোড বা যেকোনো জায়গায় সংরক্ষণ করতে পারেন।',
+        'ms': 'Sandaran Zikirmatik saya. Anda boleh menyimpannya ke Muat Turun atau di mana-mana sahaja.',
+        'fa': 'پشتیبان Zikirmatik من. می‌توانید آن را در دانلودها یا هر جای دلخواه ذخیره کنید.',
+        'fr': 'Ma sauvegarde Zikirmatik. Vous pouvez l\'enregistrer dans Téléchargements ou où vous voulez.',
+        'sw': 'Hifadhi rudufu yangu ya Zikirmatik. Unaweza kuihifadhi kwenye Vipakuliwa au popote unapotaka.',
+        'ha': 'Ajiyata ta Zikirmatik. Za ka iya ajiye ta a Zazzagewa ko inda kake so.',
+});
       await Share.shareXFiles([XFile(file.path)], text: shareText);
 
       if (mounted) {
@@ -623,7 +731,14 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
       if (mounted) {
         setState(() {
           _statusMessage = path != null && path.isNotEmpty
-              ? '✅ ${DynamicLocalizationHelper.getText({'tr': 'Dosya kaydedildi.', 'en': 'File saved.', 'ar': 'تم حفظ الملف.', 'id': 'File disimpan.', 'zh': '文件已保存。', 'ja': 'ファイルを保存しました。', 'ru': 'Файл сохранён.', 'de': 'Datei gespeichert.', 'fr': 'Fichier enregistré.'})}'
+              ? '✅ ${DynamicLocalizationHelper.getText({'tr': 'Dosya kaydedildi.', 'en': 'File saved.', 'ar': 'تم حفظ الملف.', 'id': 'File disimpan.', 'zh': '文件已保存。', 'ja': 'ファイルを保存しました。', 'ru': 'Файл сохранён.', 'de': 'Datei gespeichert.', 'fr': 'Fichier enregistré.',
+              'ur': 'فائل محفوظ ہو گئی۔',
+              'bn': 'ফাইল সংরক্ষিত হয়েছে।',
+              'ms': 'Fail disimpan.',
+              'fa': 'پرونده ذخیره شد.',
+              'sw': 'Faili limehifadhiwa.',
+              'ha': 'An adana fayil.',
+})}'
               : '';
         });
         if (path != null && path.isNotEmpty) {
@@ -640,7 +755,13 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                   'ru': 'Резервная копия сохранена в Загрузки.',
                   'de': 'Sicherung in Downloads gespeichert.',
                   'fr': 'Sauvegarde enregistrée dans Téléchargements.',
-                }),
+                  'ur': 'بیک اپ ڈاؤن لوڈز (یا آپ کی منتخب جگہ) میں محفوظ ہو گیا۔',
+                  'bn': 'ব্যাকআপ ডাউনলোডে (বা আপনার বেছে নেওয়া স্থানে) সংরক্ষিত হয়েছে।',
+                  'ms': 'Sandaran disimpan ke Muat Turun (atau lokasi pilihan anda).',
+                  'fa': 'پشتیبان در دانلودها (یا محل انتخابی شما) ذخیره شد.',
+                  'sw': 'Hifadhi rudufu imehifadhiwa kwenye Vipakuliwa (au mahali ulipochagua).',
+                  'ha': 'An adana ajiya a Zazzagewa (ko wurin da ka zaɓa).',
+}),
               ),
               backgroundColor: Colors.green,
               duration: const Duration(seconds: 3),
@@ -652,7 +773,14 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
       debugPrint('Export to Downloads error: $e');
       if (mounted) {
         setState(() {
-          _statusMessage = '❌ ${DynamicLocalizationHelper.getText({'tr': 'Kaydetme hatası', 'en': 'Save error', 'ar': 'خطأ في الحفظ', 'id': 'Kesalahan menyimpan', 'zh': '保存错误', 'ja': '保存エラー', 'ru': 'Ошибка сохранения', 'de': 'Speicherfehler', 'fr': 'Erreur d\'enregistrement'})}: $e';
+          _statusMessage = '❌ ${DynamicLocalizationHelper.getText({'tr': 'Kaydetme hatası', 'en': 'Save error', 'ar': 'خطأ في الحفظ', 'id': 'Kesalahan menyimpan', 'zh': '保存错误', 'ja': '保存エラー', 'ru': 'Ошибка сохранения', 'de': 'Speicherfehler', 'fr': 'Erreur d\'enregistrement',
+              'ur': 'محفوظ کرنے میں خرابی',
+              'bn': 'সংরক্ষণে ত্রুটি',
+              'ms': 'Ralat simpan',
+              'fa': 'خطای ذخیره',
+              'sw': 'Hitilafu ya kuhifadhi',
+              'ha': 'Kuskuren ajiya',
+})}: $e';
         });
       }
     } finally {
@@ -696,7 +824,20 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
               _statusMessage = '❌ ${DynamicLocalizationHelper.getText({
                 'tr': 'Dosya çok büyük. En fazla 1MB destekleniyor.',
                 'en': 'File too large. Maximum supported size is 1MB.',
-              })}';
+                'ar': 'الملف كبير جدًا. الحد الأقصى المدعوم هو 1MB.',
+                'id': 'Berkas terlalu besar. Ukuran maksimum yang didukung adalah 1MB.',
+                'ur': 'فائل بہت بڑی ہے۔ زیادہ سے زیادہ سائز 1MB ہے۔',
+                'bn': 'ফাইল খুব বড়। সর্বোচ্চ আকার ১MB।',
+                'ms': 'Fail terlalu besar. Saiz maksimum yang disokong ialah 1MB.',
+                'fa': 'پرونده خیلی بزرگ است. حداکثر اندازه پشتیبانی‌شده ۱ مگابایت است.',
+                'fr': 'Fichier trop volumineux. La taille maximale prise en charge est de 1 Mo.',
+                'zh': '文件过大。最大支持 1MB。',
+                'ja': 'ファイルが大きすぎます。対応する最大サイズは 1MB です。',
+                'ru': 'Файл слишком большой. Максимальный размер — 1 МБ.',
+                'de': 'Datei zu groß. Die maximal unterstützte Größe beträgt 1 MB.',
+                'sw': 'Faili ni kubwa mno. Ukubwa wa juu unaoruhusiwa ni 1MB.',
+                'ha': 'Fayil ya yi girma sosai. Iyakar girma da ake tallafawa ita ce 1MB.',
+})}';
             });
           }
           return;
@@ -782,7 +923,20 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
       return DynamicLocalizationHelper.getText({
         'tr': 'Geçersiz dosya biçimi.',
         'en': 'Invalid file format.',
-      });
+        'ar': 'تنسيق الملف غير صالح.',
+        'id': 'Format berkas tidak valid.',
+        'ur': 'فائل کی ساخت غلط ہے۔',
+        'bn': 'ফাইলের বিন্যাস অবৈধ।',
+        'ms': 'Format fail tidak sah.',
+        'fa': 'قالب پرونده نامعتبر است.',
+        'fr': 'Format de fichier non valide.',
+        'zh': '文件格式无效。',
+        'ja': 'ファイル形式が無効です。',
+        'ru': 'Недопустимый формат файла.',
+        'de': 'Ungültiges Dateiformat.',
+        'sw': 'Muundo wa faili si sahihi.',
+        'ha': 'Tsarin fayil ba daidai ba ne.',
+});
     }
     final requiredRoot = ['userId', 'exportDate', 'appVersion', 'data', 'checksum'];
     for (final key in requiredRoot) {
@@ -790,14 +944,40 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
         return DynamicLocalizationHelper.getText({
           'tr': 'Yedek dosyası eksik alan içeriyor.',
           'en': 'Backup file has missing fields.',
-        });
+          'ar': 'ملف النسخ الاحتياطي ينقصه حقول.',
+          'id': 'Berkas cadangan kekurangan kolom.',
+          'ur': 'بیک اپ فائل میں خانے غائب ہیں۔',
+          'bn': 'ব্যাকআপ ফাইলে ঘর অনুপস্থিত।',
+          'ms': 'Fail sandaran kekurangan medan.',
+          'fa': 'پرونده پشتیبان فیلدهای ناقص دارد.',
+          'fr': 'Le fichier de sauvegarde a des champs manquants.',
+          'zh': '备份文件缺少字段。',
+          'ja': 'バックアップファイルに不足している項目があります。',
+          'ru': 'В файле резервной копии не хватает полей.',
+          'de': 'In der Sicherungsdatei fehlen Felder.',
+          'sw': 'Faili la hifadhi rudufu lina sehemu zilizokosekana.',
+          'ha': 'Fayil ɗin ajiya yana da filaye da suka ɓace.',
+});
       }
     }
     if (root['data'] is! Map<String, dynamic>) {
       return DynamicLocalizationHelper.getText({
         'tr': 'Veri bloğu bozuk.',
         'en': 'Data block is corrupted.',
-      });
+        'ar': 'كتلة البيانات تالفة.',
+        'id': 'Blok data rusak.',
+        'ur': 'ڈیٹا بلاک خراب ہے۔',
+        'bn': 'ডেটা ব্লক নষ্ট।',
+        'ms': 'Blok data rosak.',
+        'fa': 'بلوک داده خراب است.',
+        'fr': 'Le bloc de données est corrompu.',
+        'zh': '数据块已损坏。',
+        'ja': 'データブロックが破損しています。',
+        'ru': 'Блок данных повреждён.',
+        'de': 'Datenblock ist beschädigt.',
+        'sw': 'Kizuizi cha data kimeharibika.',
+        'ha': 'Tsarin bayanai ya lalace.',
+});
     }
     final data = root['data'] as Map<String, dynamic>;
     if (data['zikirCounts'] is! Map<String, dynamic> ||
@@ -806,7 +986,20 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
       return DynamicLocalizationHelper.getText({
         'tr': 'Yedek dosyası şema doğrulamasından geçemedi.',
         'en': 'Backup schema validation failed.',
-      });
+        'ar': 'فشل التحقق من مخطط النسخة الاحتياطية.',
+        'id': 'Validasi skema cadangan gagal.',
+        'ur': 'بیک اپ اسکیم کی جانچ ناکام رہی۔',
+        'bn': 'ব্যাকআপ স্কিমা যাচাই ব্যর্থ।',
+        'ms': 'Pengesahan skema sandaran gagal.',
+        'fa': 'اعتبارسنجی طرح پشتیبان ناموفق بود.',
+        'fr': 'La validation du schéma de sauvegarde a échoué.',
+        'zh': '备份结构校验失败。',
+        'ja': 'バックアップのスキーマ検証に失敗しました。',
+        'ru': 'Проверка схемы резервной копии не удалась.',
+        'de': 'Prüfung des Sicherungsschemas fehlgeschlagen.',
+        'sw': 'Uthibitishaji wa muundo wa hifadhi rudufu umeshindikana.',
+        'ha': 'Tabbatar da tsarin ajiya ya gaza.',
+});
     }
     final payload = {
       'userId': root['userId'],
@@ -819,7 +1012,20 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
       return DynamicLocalizationHelper.getText({
         'tr': 'Dosya bütünlüğü doğrulanamadı (checksum).',
         'en': 'File integrity check failed (checksum).',
-      });
+        'ar': 'فشل التحقق من سلامة الملف (checksum).',
+        'id': 'Pemeriksaan integritas berkas gagal (checksum).',
+        'ur': 'فائل کی سالمیت کی جانچ ناکام رہی (checksum)۔',
+        'bn': 'ফাইলের অখণ্ডতা যাচাই ব্যর্থ (checksum)।',
+        'ms': 'Semakan integriti fail gagal (checksum).',
+        'fa': 'بررسی یکپارچگی پرونده ناموفق بود (checksum).',
+        'fr': 'Le contrôle d\'intégrité du fichier a échoué (checksum).',
+        'zh': '文件完整性校验失败（checksum）。',
+        'ja': 'ファイルの整合性チェックに失敗しました（checksum）。',
+        'ru': 'Проверка целостности файла не удалась (checksum).',
+        'de': 'Integritätsprüfung der Datei fehlgeschlagen (checksum).',
+        'sw': 'Ukaguzi wa uadilifu wa faili umeshindikana (checksum).',
+        'ha': 'Binciken amincin fayil ya gaza (checksum).',
+});
     }
     return null;
   }

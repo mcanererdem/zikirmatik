@@ -3,6 +3,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:flutter_timezone/flutter_timezone.dart';
+import '../utils/localizations.dart';
+import 'settings_service.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -10,7 +12,50 @@ class NotificationService {
   NotificationService._internal();
 
   final FlutterLocalNotificationsPlugin _notifications = FlutterLocalNotificationsPlugin();
+  final SettingsService _settingsService = SettingsService();
   bool _isInitialized = false;
+
+  Future<AppLocalizations> _localizations() async {
+    final language = await _settingsService.getLanguage();
+    return AppLocalizations(language);
+  }
+
+  Future<void> _ensureChannels(AppLocalizations localizations) async {
+    final androidImpl = _notifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final androidChannel = AndroidNotificationChannel(
+      'daily_reminders',
+      localizations.translate('notification_daily_channel_name'),
+      description: localizations.translate('notification_daily_channel_desc'),
+      importance: Importance.max,
+      playSound: true,
+      enableVibration: true,
+      sound: const RawResourceAndroidNotificationSound('notification'),
+    );
+    await androidImpl?.createNotificationChannel(androidChannel);
+    final zikrChannel = AndroidNotificationChannel(
+      'zikirmatik_channel',
+      localizations.translate('notification_channel_name'),
+      description: localizations.translate('notification_channel_desc'),
+      importance: Importance.max,
+      playSound: true,
+      enableVibration: true,
+      enableLights: true,
+    );
+    await androidImpl?.createNotificationChannel(zikrChannel);
+  }
+
+  NotificationDetails _reminderDetails(AppLocalizations localizations) {
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        'zikirmatik_channel',
+        localizations.translate('notification_channel_name'),
+        channelDescription: localizations.translate('notification_channel_desc'),
+        importance: Importance.max,
+        priority: Priority.max,
+        icon: '@mipmap/ic_launcher',
+      ),
+    );
+  }
 
   Future<void> initialize() async {
     if (_isInitialized) return;
@@ -53,27 +98,8 @@ class NotificationService {
     bool? granted = await androidImpl?.requestNotificationsPermission();
     debugPrint('Bildirim izni verildi: $granted');
     
-    // Bildirim kanallarını oluştur (hatırlatıcılar bu kanalı kullanır)
-    const androidChannel = AndroidNotificationChannel(
-      'daily_reminders',
-      'Günlük Hatırlatıcılar',
-      description: 'Günlük zikir hatırlatıcıları',
-      importance: Importance.max,
-      playSound: true,
-      enableVibration: true,
-      sound: RawResourceAndroidNotificationSound('notification'),
-    );
-    await androidImpl?.createNotificationChannel(androidChannel);
-    const zikrChannel = AndroidNotificationChannel(
-      'zikirmatik_channel',
-      'Zikirmatik Bildirimleri',
-      description: 'Zikir hatırlatıcı bildirimleri',
-      importance: Importance.max,
-      playSound: true,
-      enableVibration: true,
-      enableLights: true,
-    );
-    await androidImpl?.createNotificationChannel(zikrChannel);
+    final localizations = await _localizations();
+    await _ensureChannels(localizations);
     debugPrint('Bildirim kanalları oluşturuldu');
 
     _isInitialized = true;
@@ -93,20 +119,13 @@ class NotificationService {
   /// Hemen bir test bildirimi gösterir (kanal ve izin testi).
   Future<void> showInstantTestNotification() async {
     try {
+      final localizations = await _localizations();
+      await _ensureChannels(localizations);
       await _notifications.show(
         testInstantId,
-        'Zikirmatik Test',
-        'Bildirimler çalışıyor!',
-        const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'zikirmatik_channel',
-            'Zikirmatik Bildirimleri',
-            channelDescription: 'Zikir hatırlatıcı bildirimleri',
-            icon: '@mipmap/ic_launcher',
-            importance: Importance.max,
-            priority: Priority.max,
-          ),
-        ),
+        localizations.translate('notification_test_title'),
+        localizations.translate('notification_test_body'),
+        _reminderDetails(localizations),
       );
       debugPrint('Anlık test bildirimi gösterildi');
     } catch (e) {
@@ -117,24 +136,17 @@ class NotificationService {
   Future<void> scheduleTestNotificationInSeconds(int seconds) async {
     try {
       await _notifications.cancel(testScheduledId);
+      final localizations = await _localizations();
+      await _ensureChannels(localizations);
       final scheduledTime = DateTime.now().add(Duration(seconds: seconds));
       final scheduledTz = tz.TZDateTime.from(scheduledTime, tz.local);
       // inexactAllowWhileIdle: birçok cihazda exact kısıtlı; inexact daha az engellenir (birkaç dakika sapma olabilir)
       await _notifications.zonedSchedule(
         testScheduledId,
-        'Zikirmatik Test',
-        'Bildirimler çalışıyor! ($seconds sn sonra)',
+        localizations.translate('notification_test_title'),
+        localizations.translate('notification_test_scheduled_body').replaceAll('{seconds}', '$seconds'),
         scheduledTz,
-        const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'zikirmatik_channel',
-            'Zikirmatik Bildirimleri',
-            channelDescription: 'Zikir hatırlatıcı bildirimleri',
-            icon: '@mipmap/ic_launcher',
-            importance: Importance.max,
-            priority: Priority.max,
-          ),
-        ),
+        _reminderDetails(localizations),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       );
       debugPrint('Test bildirimi $seconds saniye sonra planlandı ($scheduledTz)');
@@ -179,25 +191,19 @@ class NotificationService {
         debugPrint('Hatırlatıcı: gün seçilmedi, planlama atlandı');
         return;
       }
+      final localizations = await _localizations();
+      await _ensureChannels(localizations);
+      final details = _reminderDetails(localizations);
       for (String day in selectedDays) {
         final dayIndex = _dayNameToWeekday(day);
         if (morningEnabled) {
           final dt = _nextWeekdayWithTime(DateTime.now(), dayIndex, morningTime.hour, morningTime.minute);
           await _notifications.zonedSchedule(
             1000 + dayIndex,
-            'Sabah Zikri',
-            'Zikir vakti geldi!',
+            localizations.translate('notification_morning_title'),
+            localizations.translate('notification_body'),
             tz.TZDateTime.from(dt, tz.local),
-            const NotificationDetails(
-              android: AndroidNotificationDetails(
-                'zikirmatik_channel',
-                'Zikirmatik Bildirimleri',
-                channelDescription: 'Zikir hatırlatıcı bildirimleri',
-                importance: Importance.max,
-                priority: Priority.max,
-                icon: '@mipmap/ic_launcher',
-              ),
-            ),
+            details,
             androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
             matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
           );
@@ -206,19 +212,10 @@ class NotificationService {
           final dt = _nextWeekdayWithTime(DateTime.now(), dayIndex, eveningTime.hour, eveningTime.minute);
           await _notifications.zonedSchedule(
             2000 + dayIndex,
-            'Akşam Zikri',
-            'Zikir vakti geldi!',
+            localizations.translate('notification_evening_title'),
+            localizations.translate('notification_body'),
             tz.TZDateTime.from(dt, tz.local),
-            const NotificationDetails(
-              android: AndroidNotificationDetails(
-                'zikirmatik_channel',
-                'Zikirmatik Bildirimleri',
-                channelDescription: 'Zikir hatırlatıcı bildirimleri',
-                importance: Importance.max,
-                priority: Priority.max,
-                icon: '@mipmap/ic_launcher',
-              ),
-            ),
+            details,
             androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
             matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
           );
