@@ -47,6 +47,8 @@ key.properties
 
 # Screenshots
 screenshots/
+!store_assets/screenshots/
+!store_assets/screenshots/**
 
 # Store docs (keep in repo)
 # GOOGLE_PLAY_CONSOLE.md

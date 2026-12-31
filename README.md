@@ -181,6 +181,7 @@ adb shell am start -n com.mcanererdem.zikirmatik/.MainActivity --es reminder_tim
 Detailed guides for uploading to Google Play Store:
 
 - **[STORE_LISTING.md](STORE_LISTING.md)** — Google Play Store listing info, descriptions, screenshots
+- **[`store_assets/`](store_assets/)** — 512×512 Play Store icon and eight 1080×1920 phone screenshots
 - **[PRIVACY_POLICY.md](PRIVACY_POLICY.md)** — Privacy policy and data handling
 
 ### Data Handling Notes (for Store Console drafts)
