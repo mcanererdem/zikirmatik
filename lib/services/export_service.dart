@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'settings_service.dart';
 import '../models/zikr_model.dart';
 import '../models/goal_model.dart';
+import '../utils/localizations.dart';
 
 class ExportService {
   final SettingsService _settings;
@@ -25,7 +26,8 @@ class ExportService {
         await file.writeAsString(json);
         
         // Paylaş
-        await Share.shareXFiles([XFile(file.path)], text: 'Zikirmatik Backup');
+        final localizations = AppLocalizations(await _settings.getLanguage());
+        await Share.shareXFiles([XFile(file.path)], text: localizations.translate('export_backup_share_text'));
       } else {
         // Fallback: temp directory
         await _saveAndShare(json, 'zikirmatik_backup.json');
@@ -65,16 +67,18 @@ class ExportService {
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/$filename');
     await file.writeAsString(content);
-    await Share.shareXFiles([XFile(file.path)], text: 'Zikirmatik Export');
+    final localizations = AppLocalizations(await _settings.getLanguage());
+    await Share.shareXFiles([XFile(file.path)], text: localizations.translate('export_share_text'));
   }
 
   Future<Map<String, dynamic>?> importFromFile() async {
     try {
       // Android Downloads klasörüne direkt git
+      final localizations = AppLocalizations(await _settings.getLanguage());
       final result = await FilePicker.platform.pickFiles(
         type: FileType.any,
         allowedExtensions: null,
-        dialogTitle: 'Select Zikirmatik Backup',
+        dialogTitle: localizations.translate('export_select_backup'),
       );
 
       if (result == null || result.files.isEmpty) return null;

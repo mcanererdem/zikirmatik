@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/theme_model.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
+import '../utils/language_utils.dart';
 import '../models/zikr_model.dart';
 
 class ZikrSelectionDialog extends StatelessWidget {
@@ -85,7 +86,19 @@ class ZikrSelectionDialog extends StatelessWidget {
                     'tr': 'Zikir Seç',
                     'en': 'Select Dhikr',
                     'ar': 'اختر الذكر',
-                  }),
+                    'id': 'Pilih Dzikir',
+                    'ur': 'ذکر منتخب کریں',
+                    'bn': 'জিকির নির্বাচন করুন',
+                    'ms': 'Pilih Zikir',
+                    'fa': 'انتخاب ذکر',
+                    'fr': 'Sélectionner le dhikr',
+                    'zh': '选择赞念',
+                    'ja': 'ズィクルを選択',
+                    'ru': 'Выбрать зикр',
+                    'de': 'Dhikr auswählen',
+                    'sw': 'Chagua Dhikr',
+                    'ha': 'Zaɓi Zikiri',
+}),
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
@@ -117,7 +130,19 @@ class ZikrSelectionDialog extends StatelessWidget {
                             'tr': 'Özel Zikirler',
                             'en': 'Custom Dhikrs',
                             'ar': 'أذكار مخصصة',
-                          }),
+                            'id': 'Dzikir Khusus',
+                            'ur': 'حسب ضرورت اذکار',
+                            'bn': 'নিজস্ব জিকির',
+                            'ms': 'Zikir Tersuai',
+                            'fa': 'اذکار سفارشی',
+                            'fr': 'Dhikrs personnalisés',
+                            'zh': '自定义赞念',
+                            'ja': 'カスタムズィクル',
+                            'ru': 'Свои зикры',
+                            'de': 'Eigene Dhikr',
+                            'sw': 'Dhikr Maalum',
+                            'ha': 'Zikirai na Musamman',
+}),
                           style: TextStyle(
                             fontSize: 14,
                             color: themeConfig.accentColor.withValues(alpha: 0.8),
@@ -181,9 +206,7 @@ class ZikrSelectionDialog extends StatelessWidget {
                             fontWeight: FontWeight.bold,
                             color: themeConfig.textColor,
                           ),
-                          textDirection: currentLanguage == 'ar' 
-                            ? TextDirection.rtl 
-                            : TextDirection.ltr,
+                          textDirection: textDirectionForLanguage(currentLanguage),
                         ),
                         
                         // İkincil dil - küçük gösterim (sadece Türkçe ve İngilizce için)
@@ -318,7 +341,19 @@ class ZikrSelectionDialog extends StatelessWidget {
                     'tr': 'Zikir Ekle',
                     'en': 'Add Dhikr',
                     'ar': 'إضافة ذكر',
-                  }),
+                    'id': 'Tambah Dzikir',
+                    'ur': 'ذکر شامل کریں',
+                    'bn': 'জিকির যোগ করুন',
+                    'ms': 'Tambah Zikir',
+                    'fa': 'افزودن ذکر',
+                    'fr': 'Ajouter un dhikr',
+                    'zh': '添加赞念',
+                    'ja': 'ズィクルを追加',
+                    'ru': 'Добавить зикр',
+                    'de': 'Dhikr hinzufügen',
+                    'sw': 'Ongeza Dhikr',
+                    'ha': 'Ƙara Zikiri',
+}),
                   style: TextStyle(
                     color: themeConfig.textColor,
                     fontSize: 16,

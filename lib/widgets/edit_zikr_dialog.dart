@@ -5,6 +5,7 @@ import '../models/zikr_model.dart';
 import '../models/theme_model.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
+import '../utils/language_utils.dart';
 
 class EditZikrDialog extends StatefulWidget {
   final ZikrModel zikr;
@@ -57,21 +58,70 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
         'tr': 'Zikri Düzenle',
         'en': 'Edit Dhikr',
         'ar': 'تعديل الذكر',
-      });
+        'id': 'Edit Dzikir',
+        'ur': 'ذکر میں ترمیم',
+        'bn': 'জিকির সম্পাদনা',
+        'ms': 'Edit Zikir',
+        'fa': 'ویرایش ذکر',
+        'fr': 'Modifier le dhikr',
+        'zh': '编辑赞念',
+        'ja': 'ズィクルを編集',
+        'ru': 'Изменить зикр',
+        'de': 'Dhikr bearbeiten',
+        'sw': 'Hariri Dhikr',
+        'ha': 'Gyara Zikiri',
+});
 
   String get _primaryLabel => widget.currentLanguage == 'ar'
-      ? DynamicLocalizationHelper.getText({'tr': 'Arapça', 'en': 'Arabic', 'ar': 'العربية'})
+      ? DynamicLocalizationHelper.getText({'tr': 'Arapça', 'en': 'Arabic', 'ar': 'العربية',
+              'id': 'Arab',
+              'ur': 'عربی',
+              'bn': 'আরবি',
+              'ms': 'Arab',
+              'fa': 'عربی',
+              'fr': 'Arabe',
+              'zh': '阿拉伯语',
+              'ja': 'アラビア語',
+              'ru': 'Арабский',
+              'de': 'Arabisch',
+              'sw': 'Kiarabu',
+              'ha': 'Larabci',
+})
       : DynamicLocalizationHelper.getText({
           'tr': 'Okunuş / İsim',
           'en': 'Reading / Name',
           'ar': 'القراءة / الاسم',
-        });
+          'id': 'Bacaan / Nama',
+          'ur': 'تلفظ / نام',
+          'bn': 'উচ্চারণ / নাম',
+          'ms': 'Bacaan / Nama',
+          'fa': 'خوانش / نام',
+          'fr': 'Lecture / Nom',
+          'zh': '读音 / 名称',
+          'ja': '読み / 名前',
+          'ru': 'Чтение / Имя',
+          'de': 'Lesung / Name',
+          'sw': 'Usomaji / Jina',
+          'ha': 'Karatu / Suna',
+});
 
   String get _secondaryLabel => DynamicLocalizationHelper.getText({
         'tr': 'Arapça',
         'en': 'Arabic',
         'ar': 'العربية',
-      });
+        'id': 'Arab',
+        'ur': 'عربی',
+        'bn': 'আরবি',
+        'ms': 'Arab',
+        'fa': 'عربی',
+        'fr': 'Arabe',
+        'zh': '阿拉伯语',
+        'ja': 'アラビア語',
+        'ru': 'Арабский',
+        'de': 'Arabisch',
+        'sw': 'Kiarabu',
+        'ha': 'Larabci',
+});
 
   @override
   Widget build(BuildContext context) {
@@ -104,8 +154,14 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
               _buildTextField(
                 controller: _primaryController,
                 label: _primaryLabel,
-                hint: widget.currentLanguage == 'ar' ? 'سُبْحَانَ اللّٰهِ' : 'Subhanallah',
-                textDirection: widget.currentLanguage == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+                hint: widget.currentLanguage == 'ar'
+                    ? 'سُبْحَانَ اللّٰهِ'
+                    : widget.currentLanguage == 'ur'
+                        ? 'سبحان اللہ'
+                        : widget.currentLanguage == 'fa'
+                            ? 'سبحان الله'
+                            : 'Subhanallah',
+                textDirection: textDirectionForLanguage(widget.currentLanguage),
               ),
               if (widget.currentLanguage != 'ar') ...[
                 const SizedBox(height: 14),
@@ -119,7 +175,20 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
               const SizedBox(height: 14),
               _buildTextField(
                 controller: _countController,
-                label: DynamicLocalizationHelper.getText({'tr': 'Adet', 'en': 'Count', 'ar': 'العدد'}),
+                label: DynamicLocalizationHelper.getText({'tr': 'Adet', 'en': 'Count', 'ar': 'العدد',
+              'id': 'Jumlah',
+              'ur': 'تعداد',
+              'bn': 'সংখ্যা',
+              'ms': 'Kiraan',
+              'fa': 'تعداد',
+              'fr': 'Nombre',
+              'zh': '数量',
+              'ja': '回数',
+              'ru': 'Количество',
+              'de': 'Anzahl',
+              'sw': 'Idadi',
+              'ha': 'Adadi',
+}),
                 hint: '33',
                 textDirection: TextDirection.ltr,
                 keyboardType: TextInputType.number,
@@ -246,7 +315,19 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
             'tr': 'Lutfen gerekli alanlari doldurun.',
             'en': 'Please fill required fields.',
             'ar': 'يرجى ملء الحقول المطلوبة.',
-          })),
+            'id': 'Harap isi kolom yang wajib.',
+            'ur': 'براہ کرم مطلوبہ خانے بھریں۔',
+            'bn': 'অনুগ্রহ করে প্রয়োজনীয় ঘর পূরণ করুন।',
+            'ms': 'Sila isi medan yang diperlukan.',
+            'fa': 'لطفاً فیلدهای لازم را پر کنید.',
+            'fr': 'Veuillez remplir les champs obligatoires.',
+            'zh': '请填写必填项。',
+            'ja': '必須項目を入力してください。',
+            'ru': 'Заполните обязательные поля.',
+            'de': 'Bitte füllen Sie die Pflichtfelder aus.',
+            'sw': 'Tafadhali jaza sehemu zinazohitajika.',
+            'ha': 'Da fatan a cika filayen da ake bukata.',
+})),
           backgroundColor: Colors.red,
         ),
       );
@@ -310,7 +391,19 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
           'tr': 'Zikir guncellendi.',
           'en': 'Dhikr updated.',
           'ar': 'تم تحديث الذكر.',
-        })),
+          'id': 'Dzikir diperbarui.',
+          'ur': 'ذکر اپ ڈیٹ ہو گیا۔',
+          'bn': 'জিকির হালনাগাদ হয়েছে।',
+          'ms': 'Zikir dikemas kini.',
+          'fa': 'ذکر به‌روزرسانی شد.',
+          'fr': 'Dhikr mis à jour.',
+          'zh': '赞念已更新。',
+          'ja': 'ズィクルを更新しました。',
+          'ru': 'Зикр обновлён.',
+          'de': 'Dhikr aktualisiert.',
+          'sw': 'Dhikr imesasishwa.',
+          'ha': 'An sabunta zikiri.',
+})),
         backgroundColor: Colors.green,
       ),
     );

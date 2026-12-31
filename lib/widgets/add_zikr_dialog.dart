@@ -4,6 +4,7 @@ import '../models/zikr_model.dart';
 import '../models/theme_model.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
+import '../utils/language_utils.dart';
 
 class AddZikrDialog extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -103,7 +104,7 @@ class _AddZikrDialogState extends State<AddZikrDialog> {
       case 'ha':
         return 'Subhanallah';
       default:
-        return 'Sübhanallah';
+        return 'Subhanallah';
     }
   }
 
@@ -283,7 +284,7 @@ class _AddZikrDialogState extends State<AddZikrDialog> {
                 controller: _primaryController,
                 label: '$_primaryLabel *',
                 hint: _primaryHint,
-                textDirection: widget.currentLanguage == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+                textDirection: textDirectionForLanguage(widget.currentLanguage),
               ),
 
               if (widget.currentLanguage != 'ar') ...[

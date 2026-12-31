@@ -9,6 +9,7 @@ import '../models/user_profile_model.dart';
 import '../models/goal_model.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
+import '../utils/language_utils.dart';
 import '../utils/trophy_assets.dart';
 import '../services/settings_service.dart';
 import '../services/audio_manager.dart';
@@ -1044,13 +1045,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
           style: const TextStyle(color: Colors.white),
         ),
         content: Text(
-          _currentLanguage == 'ar' 
-            ? 'هل تريد حذف ${zikr.nameAr}؟'
-            : _currentLanguage == 'en'
-              ? 'Delete ${zikr.nameEn}?'
-              : '${zikr.nameTr} silinsin mi?',
+          _localizations.translate('delete_zikr_confirm').replaceAll('{name}', _getZikrName(zikr)),
           style: const TextStyle(color: Colors.white70),
-          textDirection: _currentLanguage == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+          textDirection: textDirectionForLanguage(_currentLanguage),
         ),
         actions: [
           TextButton(
@@ -1123,7 +1120,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       'ms': 'Zikir',
       'fa': 'ذکر',
       'fr': 'Dhikr',
-      'zh': 'ذكر',
+      'zh': '赞念',
       'ja': 'ズィクル',
       'ru': 'Зикр',
       'de': 'Dhikr',
@@ -1515,13 +1512,15 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _selectedZikr != null ? _getZikrName(_selectedZikr!) : 'Sübhanallah',
+                  _selectedZikr != null
+                      ? _getZikrName(_selectedZikr!)
+                      : DefaultZikrs.zikrs.first.getNameForLanguage(_currentLanguage),
                   style: TextStyle(
                     fontSize: 14 * _fontSize,
                     fontWeight: FontWeight.w600,
                     color: _currentTheme.textColor,
                   ),
-                  textDirection: _currentLanguage == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+                  textDirection: textDirectionForLanguage(_currentLanguage),
                 ),
                 Text(
                   '${_localizations.target}: $_target',
@@ -1559,7 +1558,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         offset: const Offset(0, 0),
       ),
     ];
-    final style = _currentLanguage == 'ar'
+    final style = isRtlLanguage(_currentLanguage)
         ? GoogleFonts.notoNaskhArabic(
             fontSize: 24 * _fontSize,
             fontWeight: FontWeight.bold,

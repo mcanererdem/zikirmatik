@@ -3,12 +3,12 @@ import 'localizations.dart';
 
 /// Dinamik localization helper - delegates to AppLocalizations for single source of truth.
 class DynamicLocalizationHelper {
-  static String _currentLanguage = 'tr';
+  static String _currentLanguage = 'en';
   
   static Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
     final code = prefs.getString('language_code') ?? prefs.getString('language');
-    _currentLanguage = code ?? 'tr';
+    _currentLanguage = code ?? 'en';
   }
   
   static Future<void> setLanguage(String language) async {
@@ -23,11 +23,11 @@ class DynamicLocalizationHelper {
   }
   
   static String getText(Map<String, String> texts) {
-    return texts[_currentLanguage] ?? texts['tr'] ?? texts.values.first ?? '';
+    return texts[_currentLanguage] ?? texts['en'] ?? texts.values.first;
   }
   
   static String _getText(Map<String, String> texts) {
-    return texts[_currentLanguage] ?? texts['tr'] ?? texts.values.first ?? '';
+    return texts[_currentLanguage] ?? texts['en'] ?? texts.values.first;
   }
   
   // General keys delegated to AppLocalizations
