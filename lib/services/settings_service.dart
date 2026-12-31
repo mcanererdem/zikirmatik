@@ -40,7 +40,7 @@ class SettingsService {
 
   Future<String> getTheme() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_themeKey) ?? 'dark_blue';
+    return prefs.getString(_themeKey) ?? 'calm';
   }
 
   // Language

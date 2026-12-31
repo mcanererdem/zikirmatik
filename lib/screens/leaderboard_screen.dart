@@ -8,6 +8,10 @@ import '../utils/trophy_assets.dart';
 import '../services/settings_service.dart';
 import '../services/supabase_service.dart';
 import '../utils/leaderboard_local.dart';
+import '../utils/leaderboard_period.dart';
+import '../services/secure_storage_service.dart';
+import '../utils/leaderboard_identity.dart';
+import '../models/user_profile_model.dart';
 
 /// RPC/JSON alanları bazen `int`, bazen `num` veya string gelebilir; `as int` hataya düşmesin.
 int _leaderboardInt(dynamic v) {
@@ -256,6 +260,29 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       final dailyCount = await _settingsService.getDailyCount(DateTime.now());
       final weeklyCount = await _settingsService.getWeeklyCount();
       final monthlyCount = await _settingsService.getMonthlyCount();
+      final storage = SecureStorageService.instance;
+      final username = await LeaderboardIdentity.ensureOpaqueUsername(
+        userId: widget.currentUserId,
+        storage: storage,
+      );
+      final displayName = await storage.readWithMigration(
+        secureKey: 'display_name_${widget.currentUserId}',
+        legacyPrefsKey: 'display_name_${widget.currentUserId}',
+      );
+      if (displayName != null && displayName.trim().isNotEmpty) {
+        final now = DateTime.now();
+        await _supabaseService.updateUserProfile(
+          UserProfile(
+            userId: widget.currentUserId,
+            username: username,
+            displayName: displayName.trim(),
+            totalZikrs: totalZikrs,
+            lastZikrDate: now,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+      }
       await _supabaseService.updateUserZikrCount(
         widget.currentUserId,
         totalZikrs,
@@ -276,8 +303,19 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     final currentUuid = _supabaseService.toUuid(widget.currentUserId);
     final showInLeaderboard = await _settingsService.getShowInLeaderboard();
     final prefs = await SharedPreferences.getInstance();
-    final currentUserZikrs =
+    final lifetimeZikrs =
         prefs.getInt('total_zikrs_${widget.currentUserId}') ?? 0;
+    final dailyCount = await _settingsService.getDailyCount(DateTime.now());
+    final weeklyCount = await _settingsService.getWeeklyCount();
+    final monthlyCount = await _settingsService.getMonthlyCount();
+    final currentUserZikrs = LeaderboardPeriodScore.forCurrentUser(
+      mode: _leaderboardMode,
+      period: _selectedPeriod,
+      lifetime: lifetimeZikrs,
+      daily: dailyCount,
+      weekly: weeklyCount,
+      monthly: monthlyCount,
+    );
     List<Map<String, dynamic>> leaderboardData =
         List<Map<String, dynamic>>.from(rawList);
     for (var i = 0; i < leaderboardData.length; i++) {
@@ -321,12 +359,23 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       currentUserProfile['platinum_count'] =
           _leaderboardInt(currentUserProfile['platinum_count']);
       leaderboardData[existingUserIndex] = currentUserProfile;
-    } else if (showInLeaderboard) {
+    } else if (LeaderboardPeriodScore.shouldInsertCurrentUser(
+      sharingEnabled: showInLeaderboard,
+      alreadyListed: false,
+      mode: _leaderboardMode,
+      period: _selectedPeriod,
+      score: currentUserZikrs,
+    )) {
+      final storedDisplayName = await SecureStorageService.instance.readWithMigration(
+        secureKey: 'display_name_${widget.currentUserId}',
+        legacyPrefsKey: 'display_name_${widget.currentUserId}',
+      );
       currentUserProfile = {
         'user_id': widget.currentUserId,
-        'username':
-            'User_${widget.currentUserId.length >= 8 ? widget.currentUserId.substring(0, 8) : widget.currentUserId}',
-        'display_name': _getZikrDefaultDisplayName(),
+        'username': LeaderboardIdentity.opaqueUsernameFor(widget.currentUserId),
+        'display_name': (storedDisplayName != null && storedDisplayName.trim().isNotEmpty)
+            ? storedDisplayName.trim()
+            : _getZikrDefaultDisplayName(),
         'total_zikrs': currentUserZikrs,
         'cup_count': 0,
         'bronze_count': 0,
@@ -667,15 +716,32 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       debugPrint('Loading local leaderboard...');
 
       final prefs = await SharedPreferences.getInstance();
-      final currentUserZikrs =
+      final lifetimeZikrs =
           prefs.getInt('total_zikrs_${widget.currentUserId}') ?? 0;
+      final dailyCount = await _settingsService.getDailyCount(DateTime.now());
+      final weeklyCount = await _settingsService.getWeeklyCount();
+      final monthlyCount = await _settingsService.getMonthlyCount();
+      final currentUserZikrs = LeaderboardPeriodScore.forCurrentUser(
+        mode: _leaderboardMode,
+        period: _selectedPeriod,
+        lifetime: lifetimeZikrs,
+        daily: dailyCount,
+        weekly: weeklyCount,
+        monthly: monthlyCount,
+      );
       final showInLeaderboard = await _settingsService.getShowInLeaderboard();
 
       debugPrint('Current user local zikrs: $currentUserZikrs');
 
+      final storedDisplayName = await SecureStorageService.instance.readWithMigration(
+        secureKey: 'display_name_${widget.currentUserId}',
+        legacyPrefsKey: 'display_name_${widget.currentUserId}',
+      );
       final currentUserProfile = LeaderboardLocalFallback.currentUserRow(
         userId: widget.currentUserId,
-        displayName: _getZikrDefaultDisplayName(),
+        displayName: (storedDisplayName != null && storedDisplayName.trim().isNotEmpty)
+            ? storedDisplayName.trim()
+            : _getZikrDefaultDisplayName(),
         totalZikrs: currentUserZikrs,
       );
 

@@ -2,7 +2,7 @@ name: zikirmatik_app
 description: A modern and user-friendly zikirmatik application.
 author: Caner Erdem
 publish_to: 'none'
-version: 1.4.8+32
+version: 1.4.9+33
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -59,6 +59,7 @@ flutter:
     - assets/generated/backgrounds/
     - assets/generated/illustrations/
     - assets/generated/trophies/
+    - assets/generated/cat/
     - assets/fonts/
 
 flutter_launcher_icons:

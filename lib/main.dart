@@ -253,7 +253,7 @@ class _MyAppState extends State<MyApp> {
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             // Splash screen göster
-            const themeId = 'blue_gold'; // Varsayılan tema
+            const themeId = 'calm'; // Varsayılan tema
             final themeConfig = AppThemes.getTheme(themeId);
             
             return SplashScreen(

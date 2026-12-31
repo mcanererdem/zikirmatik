@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as img;
@@ -92,8 +93,14 @@ class SupabaseService {
     return 'user_$suffix';
   }
 
+  Future<bool> _leaderboardSharingEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('show_in_leaderboard') ?? false;
+  }
+
   Future<bool> _ensureUserRow(String userId) async {
     if (!_isInitialized) return false;
+    if (!await _leaderboardSharingEnabled()) return false;
     final uuid = toUuid(userId);
     try {
       final existing = await _supabase
@@ -108,7 +115,7 @@ class SupabaseService {
         'username': _defaultUsernameForUuid(uuid),
         'display_name': null,
         'total_zikrs': 0,
-        'show_in_leaderboard': false,
+        'show_in_leaderboard': true,
         'created_at': DateTime.now().toIso8601String(),
         'updated_at': DateTime.now().toIso8601String(),
       });
@@ -156,6 +163,10 @@ class SupabaseService {
         debugPrint('Supabase not initialized, skipping remote updateUserProfile.');
         return profile;
       }
+      if (!await _leaderboardSharingEnabled()) {
+        debugPrint('Leaderboard sharing is off, skipping remote updateUserProfile.');
+        return profile;
+      }
       final uuid = toUuid(profile.userId);
       final response = await _supabase
           .from('users')
@@ -192,6 +203,10 @@ class SupabaseService {
         debugPrint('Supabase not initialized, skipping updateUserZikrCount.');
         return;
       }
+      if (!updateLeaderboard || !await _leaderboardSharingEnabled()) {
+        debugPrint('Leaderboard sharing is off, skipping updateUserZikrCount.');
+        return;
+      }
       final uuid = toUuid(userId);
       await _ensureUserRow(userId);
       await _supabase
@@ -226,6 +241,10 @@ class SupabaseService {
     final uuid = toUuid(userId);
     try {
       if (show) {
+        if (!await _leaderboardSharingEnabled()) {
+          debugPrint('Leaderboard sharing is off locally, skipping visibility enable.');
+          return;
+        }
         await _ensureUserRow(userId);
       }
       await _supabase.rpc(
@@ -268,6 +287,10 @@ class SupabaseService {
         debugPrint('Supabase not initialized, skipping unlockAchievement.');
         return;
       }
+      if (!await _leaderboardSharingEnabled()) {
+        debugPrint('Leaderboard sharing is off, skipping unlockAchievement.');
+        return;
+      }
       await _ensureUserRow(userId);
       final uuid = toUuid(userId);
       await _supabase
@@ -285,6 +308,7 @@ class SupabaseService {
 
   Future<void> syncAchievementsFromTotal(String userId, int totalZikrs) async {
     if (!_isInitialized) return;
+    if (!await _leaderboardSharingEnabled()) return;
     await _ensureUserRow(userId);
     final uuid = toUuid(userId);
     final List<String> earned = [];
@@ -318,6 +342,7 @@ class SupabaseService {
         debugPrint('Supabase not initialized, skipping daily leaderboard update.');
         return;
       }
+      if (!await _leaderboardSharingEnabled()) return;
       await _ensureUserRow(userId);
       final uuid = toUuid(userId);
       final today = DateTime.now();
@@ -342,6 +367,7 @@ class SupabaseService {
         debugPrint('Supabase not initialized, skipping weekly leaderboard update.');
         return;
       }
+      if (!await _leaderboardSharingEnabled()) return;
       await _ensureUserRow(userId);
       final uuid = toUuid(userId);
       final now = DateTime.now();
@@ -367,6 +393,7 @@ class SupabaseService {
         debugPrint('Supabase not initialized, skipping monthly leaderboard update.');
         return;
       }
+      if (!await _leaderboardSharingEnabled()) return;
       await _ensureUserRow(userId);
       final uuid = toUuid(userId);
       final now = DateTime.now();
@@ -414,26 +441,8 @@ class SupabaseService {
       }).toList();
     } catch (e) {
       debugPrint('Error getting daily leaderboard: $e');
-      try {
-        final response = await _supabase
-            .from('users')
-            .select('id, username, display_name, avatar_url, total_zikrs')
-            .eq('show_in_leaderboard', true)
-            .order('total_zikrs', ascending: false)
-            .limit(limit);
-        final users = List<Map<String, dynamic>>.from(response);
-        return users.map((user) => {
-          'user_id': _idToString(user['id']),
-          'username': user['username'],
-          'display_name': user['display_name'],
-          'avatar_url': user['avatar_url'],
-          'total_zikrs': user['total_zikrs'] ?? 0,
-        }).toList();
-      } catch (fallbackError) {
-        debugPrint('Fallback leaderboard also failed: $fallbackError');
-        if (_isNetworkError(e) || _isNetworkError(fallbackError)) rethrow;
-        return [];
-      }
+      if (_isNetworkError(e)) rethrow;
+      return [];
     }
   }
 
@@ -466,26 +475,8 @@ class SupabaseService {
       }).toList();
     } catch (e) {
       debugPrint('Error getting weekly leaderboard: $e');
-      try {
-        final response = await _supabase
-            .from('users')
-            .select('id, username, display_name, avatar_url, total_zikrs')
-            .eq('show_in_leaderboard', true)
-            .order('total_zikrs', ascending: false)
-            .limit(limit);
-        final users = List<Map<String, dynamic>>.from(response);
-        return users.map((user) => {
-          'user_id': _idToString(user['id']),
-          'username': user['username'],
-          'display_name': user['display_name'],
-          'avatar_url': user['avatar_url'],
-          'total_zikrs': user['total_zikrs'] ?? 0,
-        }).toList();
-      } catch (fallbackError) {
-        debugPrint('Fallback weekly leaderboard also failed: $fallbackError');
-        if (_isNetworkError(e) || _isNetworkError(fallbackError)) rethrow;
-        return [];
-      }
+      if (_isNetworkError(e)) rethrow;
+      return [];
     }
   }
 
@@ -518,26 +509,8 @@ class SupabaseService {
       }).toList();
     } catch (e) {
       debugPrint('Error getting monthly leaderboard: $e');
-      try {
-        final response = await _supabase
-            .from('users')
-            .select('id, username, display_name, avatar_url, total_zikrs')
-            .eq('show_in_leaderboard', true)
-            .order('total_zikrs', ascending: false)
-            .limit(limit);
-        final users = List<Map<String, dynamic>>.from(response);
-        return users.map((user) => {
-          'user_id': _idToString(user['id']),
-          'username': user['username'],
-          'display_name': user['display_name'],
-          'avatar_url': user['avatar_url'],
-          'total_zikrs': user['total_zikrs'] ?? 0,
-        }).toList();
-      } catch (fallbackError) {
-        debugPrint('Fallback monthly leaderboard also failed: $fallbackError');
-        if (_isNetworkError(e) || _isNetworkError(fallbackError)) rethrow;
-        return [];
-      }
+      if (_isNetworkError(e)) rethrow;
+      return [];
     }
   }
 

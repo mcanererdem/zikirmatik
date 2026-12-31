@@ -616,7 +616,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
             'platinum_kupa_unlocked': prefs.getBool('platinum_kupa_unlocked_${widget.currentUserId}') ?? false,
           },
           'settings': {
-            'theme': prefs.getString('theme_id') ?? prefs.getString('theme') ?? 'dark_blue',
+            'theme': prefs.getString('theme_id') ?? prefs.getString('theme') ?? 'calm',
             'language': prefs.getString('language_code') ?? prefs.getString('language') ?? 'tr',
             'vibration': prefs.getBool('vibration_enabled') ?? prefs.getBool('vibration') ?? true,
             'sound': prefs.getBool('sound_enabled') ?? prefs.getBool('sound') ?? true,
@@ -705,7 +705,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
             'platinum_kupa_unlocked': prefs.getBool('platinum_kupa_unlocked_${widget.currentUserId}') ?? false,
           },
           'settings': {
-            'theme': prefs.getString('theme_id') ?? prefs.getString('theme') ?? 'dark_blue',
+            'theme': prefs.getString('theme_id') ?? prefs.getString('theme') ?? 'calm',
             'language': prefs.getString('language_code') ?? prefs.getString('language') ?? 'tr',
             'vibration': prefs.getBool('vibration_enabled') ?? prefs.getBool('vibration') ?? true,
             'sound': prefs.getBool('sound_enabled') ?? prefs.getBool('sound') ?? true,
@@ -881,7 +881,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
         writes.add(prefs.setBool('diamond_kupa_unlocked_${widget.currentUserId}', _safeBool(achievements['diamond_kupa_unlocked'])));
         writes.add(prefs.setBool('platinum_kupa_unlocked_${widget.currentUserId}', _safeBool(achievements['platinum_kupa_unlocked'])));
         
-        writes.add(prefs.setString('theme_id', _safeString(settings['theme'], fallback: 'dark_blue', maxLen: 40)));
+        writes.add(prefs.setString('theme_id', _safeString(settings['theme'], fallback: 'calm', maxLen: 40)));
         writes.add(prefs.setString('language_code', _safeString(settings['language'], fallback: 'tr', maxLen: 10)));
         writes.add(prefs.setBool('vibration_enabled', _safeBool(settings['vibration'], fallback: true)));
         writes.add(prefs.setBool('sound_enabled', _safeBool(settings['sound'], fallback: true)));

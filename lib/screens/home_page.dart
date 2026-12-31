@@ -11,6 +11,7 @@ import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 import '../utils/language_utils.dart';
 import '../utils/trophy_assets.dart';
+import '../widgets/progress_ring.dart';
 import '../services/settings_service.dart';
 import '../services/audio_manager.dart';
 import '../services/counter_logic.dart';
@@ -60,7 +61,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   Timer? _batchSyncTimer;
   late Animation<double> _buttonScaleAnimation;
   late Animation<double> _counterScaleAnimation;
-  late Animation<double> _neonPulseAnimation;
 
   final SettingsService _settingsService = SettingsService();
   final CounterLogic _counterLogic = CounterLogic();
@@ -73,7 +73,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   List<ZikrModel> _customZikrs = [];
   ZikrModel? _selectedZikr;
   
-  ThemeConfig _currentTheme = AppThemes.getTheme('dark_blue');
+  ThemeConfig _currentTheme = AppThemes.getTheme('calm');
   String _currentLanguage = 'en';
   String _currentUserId = 'user_${DateTime.now().millisecondsSinceEpoch}';
   String? _profileDisplayName; // Profil/görünen ad (header'da gösterilecek)
@@ -111,6 +111,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         ? _currentTheme.lightBackgroundAsset
         : _currentTheme.darkBackgroundAsset;
     final asset = themeAsset ?? generatedAsset ?? fallbackAsset;
+    final usePhotoBackground =
+        _currentTheme.id != 'calm' && _currentTheme.id != 'cat';
 
     // Arka plan görselleri kaynakta çok yüksek çözünürlükte (ör. 1376x3072, 7MB);
     // tam çözünürlükte decode etmek her tema/mod değişiminde UI thread'i donduruyordu.
@@ -118,11 +120,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     final screenWidthPx = (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context)).round();
     final decoration = BoxDecoration(
       gradient: _currentTheme.backgroundGradient,
-      image: DecorationImage(
+      image: usePhotoBackground
+          ? DecorationImage(
               image: ResizeImage(AssetImage(asset), width: screenWidthPx),
               fit: BoxFit.cover,
               opacity: 0.18,
-            ),
+            )
+          : null,
     );
     _cachedBackgroundTheme = _currentTheme;
     _cachedBackgroundDecoration = decoration;
@@ -175,20 +179,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       ),
     );
 
-    // Neon efekt animasyonu
     _neonAnimationController = AnimationController(
       duration: const Duration(milliseconds: 1200),
       vsync: this,
     );
-    
-    _neonPulseAnimation = Tween<double>(begin: 0.3, end: 0.8).animate(
-      CurvedAnimation(
-        parent: _neonAnimationController,
-        curve: Curves.easeInOut,
-      ),
-    );
-    
-    _neonAnimationController.repeat(reverse: true);
   }
 
   Future<void> _generateUserId() async {
@@ -744,12 +738,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             _localizations.getCupUnlockedMessage(_localizations.bronzeCup),
           );
           await prefs.setBool('bronze_kupa_unlocked_$_currentUserId', true);
-          // Supabase'e kaydet
-          try {
-            await _supabaseService.unlockAchievement(_currentUserId, 'bronze_kupa');
-          } catch (e) {
-            debugPrint('Error saving bronze achievement to Supabase: $e');
-          }
+          await _publishTrophyIfSharing('bronze_kupa');
         }
       }
       
@@ -763,12 +752,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             _localizations.getCupUnlockedMessage(_localizations.silverCup),
           );
           await prefs.setBool('silver_kupa_unlocked_$_currentUserId', true);
-          // Supabase'e kaydet
-          try {
-            await _supabaseService.unlockAchievement(_currentUserId, 'silver_kupa');
-          } catch (e) {
-            debugPrint('Error saving silver achievement to Supabase: $e');
-          }
+          await _publishTrophyIfSharing('silver_kupa');
         }
       }
       
@@ -782,12 +766,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             _localizations.getCupUnlockedMessage(_localizations.goldCup),
           );
           await prefs.setBool('gold_kupa_unlocked_$_currentUserId', true);
-          // Supabase'e kaydet
-          try {
-            await _supabaseService.unlockAchievement(_currentUserId, 'gold_kupa');
-          } catch (e) {
-            debugPrint('Error saving gold achievement to Supabase: $e');
-          }
+          await _publishTrophyIfSharing('gold_kupa');
         }
       }
       
@@ -801,12 +780,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             _localizations.getCupUnlockedMessage(_localizations.diamondCup),
           );
           await prefs.setBool('diamond_kupa_unlocked_$_currentUserId', true);
-          // Supabase'e kaydet
-          try {
-            await _supabaseService.unlockAchievement(_currentUserId, 'diamond_kupa');
-          } catch (e) {
-            debugPrint('Error saving diamond achievement to Supabase: $e');
-          }
+          await _publishTrophyIfSharing('diamond_kupa');
         }
       }
       
@@ -820,12 +794,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             _localizations.getCupUnlockedMessage(_localizations.platinumCup),
           );
           await prefs.setBool('platinum_kupa_unlocked_$_currentUserId', true);
-          // Supabase'e kaydet
-          try {
-            await _supabaseService.unlockAchievement(_currentUserId, 'platinum_kupa');
-          } catch (e) {
-            debugPrint('Error saving platinum achievement to Supabase: $e');
-          }
+          await _publishTrophyIfSharing('platinum_kupa');
         }
       }
       
@@ -843,12 +812,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             _localizations.dailyWarriorDescription,
           );
           await prefs.setBool('daily_warrior_unlocked_$_currentUserId', true);
-          // Supabase'e kaydet
-          try {
-            await _supabaseService.unlockAchievement(_currentUserId, 'daily_warrior');
-          } catch (e) {
-            debugPrint('Error saving daily warrior achievement to Supabase: $e');
-          }
+          await _publishTrophyIfSharing('daily_warrior');
         }
       }
 
@@ -883,6 +847,38 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     setState(() {
       _unlockedCups = unlockedCups;
       _highestCup = highestCup;
+    });
+  }
+
+  Future<void> _publishTrophyIfSharing(String achievementId) async {
+    final sharing = await _settingsService.getShowInLeaderboard();
+    if (!sharing) return;
+    try {
+      await _supabaseService.unlockAchievement(_currentUserId, achievementId);
+    } catch (e) {
+      debugPrint('Error saving $achievementId achievement to Supabase: $e');
+    }
+  }
+
+  bool get _isCatTheme => _currentTheme.id == 'cat';
+
+  String _ofTargetLabel() {
+    return DynamicLocalizationHelper.getText({
+      'tr': 'hedef $_target',
+      'en': 'of $_target',
+      'ar': 'من $_target',
+      'id': 'dari $_target',
+      'ur': '$_target میں سے',
+      'bn': '$_target এর মধ্যে',
+      'ms': 'daripada $_target',
+      'fa': 'از $_target',
+      'fr': 'sur $_target',
+      'zh': '/ $_target',
+      'ja': '/ $_target',
+      'ru': 'из $_target',
+      'de': 'von $_target',
+      'sw': 'kati ya $_target',
+      'ha': 'cikin $_target',
     });
   }
 
@@ -1219,43 +1215,43 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    final progress = _counter / _target;
+    final progress = _target == 0 ? 0.0 : _counter / _target;
     String zikrText = _selectedZikr?.getNameForLanguage('ar') ?? 'سُبْحَانَ اللّٰهِ';
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: _currentTheme.primaryColor,
+      backgroundColor: _currentTheme.backgroundColor,
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: _buildBackgroundDecoration(context),
         child: Stack(
           children: [
-            Column(
-              children: [
-                Expanded(
-                  child: SafeArea(
-                    child: Column(
-                      children: [
-                        const SizedBox(height: 20),
-                        _buildHeader(),
-                        const SizedBox(height: 30),
-                        _buildCounterDisplay(),
-                        const SizedBox(height: 20),
-                        _buildProgressBar(progress),
-                        const SizedBox(height: 15),
-                        _buildTargetInfo(),
-                        const Spacer(),
-                        _buildZikrButton(zikrText),
-                        const Spacer(),
-                        _buildBottomControls(),
-                        const SizedBox(height: 20),
-                      ],
+            SafeArea(
+              child: Column(
+                children: [
+                  const SizedBox(height: 8),
+                  _buildHeader(),
+                  const SizedBox(height: 18),
+                  _buildCounterDisplay(),
+                  const SizedBox(height: 8),
+                  Text(
+                    _ofTargetLabel(),
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: _currentTheme.textColor.withValues(alpha: 0.62),
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  _buildTargetInfo(),
+                  const Spacer(),
+                  _buildZikrButton(zikrText, progress),
+                  const Spacer(),
+                  _buildBottomControls(),
+                  const SizedBox(height: 12),
+                ],
+              ),
             ),
             if (_showConfetti)
               ConfettiAnimation(
@@ -1308,25 +1304,16 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                 children: [
                   // Avatar
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          _currentTheme.accentColor.withValues(alpha: 0.3),
-                          _currentTheme.accentColor.withValues(alpha: 0.1),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: _currentTheme.accentColor.withValues(alpha: 0.5),
-                        width: 2,
-                      ),
+                      color: _currentTheme.textColor.withValues(alpha: 0.08),
+                      shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Icons.person,
-                      color: _currentTheme.accentColor,
-                      size: 20,
+                      Icons.person_outline_rounded,
+                      color: _currentTheme.textColor.withValues(alpha: 0.85),
+                      size: 18,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1353,15 +1340,30 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                           children: [
                             // Kazanılmış kupaları göster (önbellekten; her dokunuşta yeniden okunmaz)
                             if (_unlockedCups['bronze_kupa'] == true)
-                              _buildHeaderTrophyIcon(TrophyAssets.bronze, '🥉'),
+                              _buildHeaderTrophyIcon(
+                                TrophyAssets.pathForCupId('bronze_kupa', catTheme: _isCatTheme),
+                                '🥉',
+                              ),
                             if (_unlockedCups['silver_kupa'] == true)
-                              _buildHeaderTrophyIcon(TrophyAssets.silver, '🥈'),
+                              _buildHeaderTrophyIcon(
+                                TrophyAssets.pathForCupId('silver_kupa', catTheme: _isCatTheme),
+                                '🥈',
+                              ),
                             if (_unlockedCups['gold_kupa'] == true)
-                              _buildHeaderTrophyIcon(TrophyAssets.gold, '🥇'),
+                              _buildHeaderTrophyIcon(
+                                TrophyAssets.pathForCupId('gold_kupa', catTheme: _isCatTheme),
+                                '🥇',
+                              ),
                             if (_unlockedCups['diamond_kupa'] == true)
-                              _buildHeaderTrophyIcon(TrophyAssets.diamond, '💎'),
+                              _buildHeaderTrophyIcon(
+                                TrophyAssets.pathForCupId('diamond_kupa', catTheme: _isCatTheme),
+                                '💎',
+                              ),
                             if (_unlockedCups['platinum_kupa'] == true)
-                              _buildHeaderTrophyIcon(TrophyAssets.platinum, '🏆'),
+                              _buildHeaderTrophyIcon(
+                                TrophyAssets.pathForCupId('platinum_kupa', catTheme: _isCatTheme),
+                                '🏆',
+                              ),
                             const SizedBox(width: 4),
                             Text(
                               _highestCup ?? DynamicLocalizationHelper.new_,
@@ -1414,19 +1416,16 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                   });
                 },
                 child: Container(
-                  padding: const EdgeInsets.all(10),
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
                     color: _currentTheme.textColor.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: _currentTheme.textColor.withValues(alpha: 0.25),
-                      width: 1.5,
-                    ),
+                    shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    Icons.settings_rounded,
-                    color: _currentTheme.textColor,
-                    size: 20,
+                    Icons.settings_outlined,
+                    color: _currentTheme.textColor.withValues(alpha: 0.9),
+                    size: 18,
                   ),
                 ),
               ),
@@ -1438,127 +1437,73 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   }
 
   Widget _buildCounterDisplay() {
-    return ScaleTransition(
+    final count = ScaleTransition(
       scale: _counterScaleAnimation,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 20),
-        decoration: BoxDecoration(
-          color: _currentTheme.textColor.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: _currentTheme.accentColor.withValues(alpha: 0.3),
-            width: 2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: _currentTheme.accentColor.withValues(alpha: 0.2),
-              blurRadius: 20,
-              spreadRadius: 2,
-            ),
-          ],
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            '$_counter',
-            style: TextStyle(
-              fontSize: 72 * _fontSize,
-              fontWeight: FontWeight.bold,
-              color: _currentTheme.accentColor,
-              letterSpacing: 2,
-            ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          '$_counter',
+          style: TextStyle(
+            fontSize: 88 * _fontSize,
+            fontWeight: FontWeight.w600,
+            color: _currentTheme.textColor,
+            height: 1,
+            letterSpacing: -1,
           ),
         ),
       ),
     );
-  }
 
-  Widget _buildProgressBar(double progress) {
+    if (!_isCatTheme) return count;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 40),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          height: 12,
-          decoration: BoxDecoration(
-            color: _currentTheme.textColor.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(10),
+      padding: const EdgeInsets.symmetric(horizontal: 28),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(child: count),
+          Image.asset(
+            TrophyAssets.catSitting,
+            height: 148,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
           ),
-          child: FractionallySizedBox(
-            widthFactor: progress.clamp(0.0, 1.0),
-            alignment: Alignment.centerLeft,
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: _currentTheme.goldGradient,
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                    color: _currentTheme.accentColor.withValues(alpha: 0.5),
-                    blurRadius: 10,
-                    spreadRadius: 1,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        ],
       ),
     );
   }
 
   Widget _buildTargetInfo() {
+    final zikrName = _selectedZikr != null
+        ? _getZikrName(_selectedZikr!)
+        : DefaultZikrs.zikrs.first.getNameForLanguage(_currentLanguage);
     return GestureDetector(
       onTap: _selectZikr,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        decoration: BoxDecoration(
-          color: _currentTheme.textColor.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: _currentTheme.accentColor.withValues(alpha: 0.3),
-            width: 1.5,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            zikrName,
+            style: TextStyle(
+              fontSize: 16 * _fontSize,
+              fontWeight: FontWeight.w600,
+              color: _currentTheme.textColor,
+            ),
+            textDirection: textDirectionForLanguage(_currentLanguage),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.menu_book_rounded,
-              color: _currentTheme.accentColor.withValues(alpha: 0.9),
-              size: 20,
+          Text(
+            '  ·  ${_localizations.target} $_target',
+            style: TextStyle(
+              fontSize: 15 * _fontSize,
+              color: _currentTheme.textColor.withValues(alpha: 0.62),
             ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _selectedZikr != null
-                      ? _getZikrName(_selectedZikr!)
-                      : DefaultZikrs.zikrs.first.getNameForLanguage(_currentLanguage),
-                  style: TextStyle(
-                    fontSize: 14 * _fontSize,
-                    fontWeight: FontWeight.w600,
-                    color: _currentTheme.textColor,
-                  ),
-                  textDirection: textDirectionForLanguage(_currentLanguage),
-                ),
-                Text(
-                  '${_localizations.target}: $_target',
-                  style: TextStyle(
-                    fontSize: 12 * _fontSize,
-                    color: _currentTheme.textColor.withValues(alpha: 0.75),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(width: 8),
-            Icon(
-              Icons.arrow_drop_down_rounded,
-              color: _currentTheme.accentColor.withValues(alpha: 0.9),
-              size: 24,
-            ),
-          ],
-        ),
+          ),
+          Icon(
+            Icons.expand_more_rounded,
+            color: _currentTheme.textColor.withValues(alpha: 0.55),
+            size: 20,
+          ),
+        ],
       ),
     );
   }
@@ -1566,151 +1511,99 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   // Tema/dil/font boyutu değişmediği sürece aynı TextStyle'ı yeniden kullanır
   // (her dokunuşta GoogleFonts çağrısı ile yeni obje oluşturmayı önler).
   TextStyle _getZikrButtonTextStyle() {
-    final key = '$_currentLanguage-${_currentTheme.accentColor.toARGB32()}-$_fontSize';
+    final key = '$_currentLanguage-${_currentTheme.textColor.toARGB32()}-$_fontSize';
     final cached = _zikrButtonTextStyle;
     if (cached != null && _zikrButtonStyleKey == key) {
       return cached;
     }
-    final shadow = [
-      Shadow(
-        color: _currentTheme.accentColor.withValues(alpha: 0.8),
-        blurRadius: 10,
-        offset: const Offset(0, 0),
-      ),
-    ];
+    final phraseColor = _currentTheme.textColor;
     final style = isRtlLanguage(_currentLanguage)
         ? GoogleFonts.notoNaskhArabic(
-            fontSize: 24 * _fontSize,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-            shadows: shadow,
+            fontSize: 26 * _fontSize,
+            fontWeight: FontWeight.w600,
+            color: phraseColor,
           )
         : GoogleFonts.notoSans(
             fontSize: 24 * _fontSize,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-            shadows: shadow,
+            fontWeight: FontWeight.w600,
+            color: phraseColor,
           );
     _zikrButtonStyleKey = key;
     _zikrButtonTextStyle = style;
     return style;
   }
 
-  Widget _buildZikrButton(String zikrText) {
-    return Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.center,
-      children: [
-        // Neon efekt katmanı
-        AnimatedBuilder(
-          animation: _neonPulseAnimation,
-          builder: (context, child) {
-            return Container(
-              width: 220,
-              height: 220,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    _currentTheme.accentColor.withValues(alpha: _neonPulseAnimation.value * 0.3),
-                    _currentTheme.accentColor.withValues(alpha: _neonPulseAnimation.value * 0.1),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-        
-        // Ana buton
-        Semantics(
-          label: _localizations.incrementCounter,
-          child: GestureDetector(
-            onTap: _incrementCounter,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: _currentTheme.buttonGradient,
-                boxShadow: [
-                  // Ana gölge
-                  BoxShadow(
-                    color: _currentTheme.primaryColor.withValues(alpha: 0.5),
-                    blurRadius: 30,
-                    spreadRadius: 5,
-                  ),
-                  // Neon efekt 1 - Dış halka (animasyonlu)
-                  BoxShadow(
-                    color: _currentTheme.accentColor.withValues(alpha: 0.6),
-                    blurRadius: 50,
-                    spreadRadius: 3,
-                  ),
-                  // Neon efekt 2 - İç parıltı (animasyonlu)
-                  BoxShadow(
-                    color: _currentTheme.accentColor.withValues(alpha: 0.4),
-                    blurRadius: 25,
-                    spreadRadius: 2,
-                  ),
-                  // Neon efekt 3 - Merkez ışıltı (animasyonlu)
-                  BoxShadow(
-                    color: _currentTheme.accentColor.withValues(alpha: 0.8),
-                    blurRadius: 15,
-                    spreadRadius: 1,
-                  ),
-                  // Ekstra neon halka (animasyonlu)
-                  BoxShadow(
-                    color: _currentTheme.accentColor.withValues(alpha: 0.3),
-                    blurRadius: 60,
-                    spreadRadius: 4,
-                  ),
-                ],
-              ),
-              child: Center(
-                child: Text(
-                  zikrText,
-                  style: _getZikrButtonTextStyle(),
-                  textAlign: TextAlign.center,
-                  textDirection: TextDirection.rtl,
-                ),
+  Widget _buildZikrButton(String zikrText, double progress) {
+    final ringColor = _currentTheme.goldGradient.colors.first;
+    return ScaleTransition(
+      scale: _buttonScaleAnimation,
+      child: SizedBox(
+        width: 248,
+        height: 248,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            CustomPaint(
+              size: const Size(236, 236),
+              painter: ProgressRingPainter(
+                progress: progress,
+                trackColor: _currentTheme.textColor.withValues(alpha: 0.12),
+                progressColor: ringColor,
+                strokeWidth: 5,
               ),
             ),
-          ),
-        ),
-        
-        Positioned(
-          bottom: -10,
-          right: -10,
-          child: Semantics(
-            label: _localizations.resetCounter,
-            child: GestureDetector(
-              onTap: _resetCounter,
-              child: Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFE74C3C), Color(0xFFC0392B)],
+            Semantics(
+              label: _localizations.incrementCounter,
+              child: GestureDetector(
+                onTap: _incrementCounter,
+                child: Container(
+                  width: 204,
+                  height: 204,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _currentTheme.textColor.withValues(alpha: 0.04),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFE74C3C).withValues(alpha: 0.5),
-                      blurRadius: 15,
-                      spreadRadius: 2,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      child: Text(
+                        zikrText,
+                        style: _getZikrButtonTextStyle(),
+                        textAlign: TextAlign.center,
+                        textDirection: TextDirection.rtl,
+                      ),
                     ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.refresh_rounded,
-                  color: Colors.white,
-                  size: 28,
+                  ),
                 ),
               ),
             ),
-          ),
+            Positioned(
+              bottom: 8,
+              right: 8,
+              child: Semantics(
+                label: _localizations.resetCounter,
+                child: GestureDetector(
+                  onTap: _resetCounter,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _currentTheme.textColor.withValues(alpha: 0.10),
+                    ),
+                    child: Icon(
+                      Icons.refresh_rounded,
+                      color: _currentTheme.textColor.withValues(alpha: 0.7),
+                      size: 18,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -1737,7 +1630,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             },
             size: 48,
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 28),
           _buildControlButton(
             icon: Icons.leaderboard_rounded,
             isActive: true,
@@ -1755,9 +1648,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             },
             size: 48,
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 28),
           _buildControlButton(
-            icon: Icons.emoji_events_rounded,
+            icon: Icons.emoji_events_outlined,
             isActive: true,
             onTap: () {
               _pushWithNeonPause(
@@ -1767,7 +1660,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                     themeConfig: _currentTheme,
                     localizations: _localizations,
                     currentUserId: _currentUserId,
-                    currentZikrCount: _counter, // Mevcut zikir sayısını geç
+                    currentZikrCount: 0,
                   ),
                 ),
               );
@@ -1787,25 +1680,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   }) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: SizedBox(
         width: size,
         height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isActive
-              ? _currentTheme.accentColor.withValues(alpha: 0.2)
-              : Colors.white.withValues(alpha: 0.1),
-          border: Border.all(
-            color: isActive
-                ? _currentTheme.accentColor.withValues(alpha: 0.5)
-                : Colors.white.withValues(alpha: 0.3),
-            width: 2,
-          ),
-        ),
         child: Icon(
           icon,
-          color: isActive ? _currentTheme.accentColor : Colors.white70,
-          size: size * 0.5,
+          color: _currentTheme.textColor.withValues(alpha: 0.72),
+          size: 26,
         ),
       ),
     );

@@ -5,6 +5,7 @@ import '../models/theme_model.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 import '../utils/trophy_assets.dart';
+import '../utils/trophy_lifetime.dart';
 
 class KupaScreenNew extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -59,9 +60,9 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
   Future<void> _refreshData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final totalZikrs = widget.currentZikrCount > 0
-          ? widget.currentZikrCount
-          : prefs.getInt('total_zikrs_${widget.currentUserId}') ?? 0;
+      final totalZikrs = TrophyLifetime.resolve(
+        prefs.getInt('total_zikrs_${widget.currentUserId}'),
+      );
 
       // Daha önce kazanılmış kupaları yükle (bildirim sadece yeni kazanılanlarda gösterilsin)
       final previouslyUnlocked = {
@@ -83,7 +84,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
           {
             'id': 'bronze_kupa',
             'name': _getKupaName('bronze'),
-            'trophyAsset': TrophyAssets.bronze,
+            'trophyAsset': TrophyAssets.pathForCupId('bronze_kupa', catTheme: widget.themeConfig.id == 'cat'),
             'icon': '🥉',
             'requirement': 100,
             'description': _getKupaDescription('bronze'),
@@ -93,7 +94,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
           {
             'id': 'silver_kupa',
             'name': _getKupaName('silver'),
-            'trophyAsset': TrophyAssets.silver,
+            'trophyAsset': TrophyAssets.pathForCupId('silver_kupa', catTheme: widget.themeConfig.id == 'cat'),
             'icon': '🥈',
             'requirement': 500,
             'description': _getKupaDescription('silver'),
@@ -103,7 +104,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
           {
             'id': 'gold_kupa',
             'name': _getKupaName('gold'),
-            'trophyAsset': TrophyAssets.gold,
+            'trophyAsset': TrophyAssets.pathForCupId('gold_kupa', catTheme: widget.themeConfig.id == 'cat'),
             'icon': '🥇',
             'requirement': 1000,
             'description': _getKupaDescription('gold'),
@@ -113,7 +114,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
           {
             'id': 'diamond_kupa',
             'name': _getKupaName('diamond'),
-            'trophyAsset': TrophyAssets.diamond,
+            'trophyAsset': TrophyAssets.pathForCupId('diamond_kupa', catTheme: widget.themeConfig.id == 'cat'),
             'icon': '💎',
             'requirement': 5000,
             'description': _getKupaDescription('diamond'),
@@ -123,7 +124,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
           {
             'id': 'platinum_kupa',
             'name': _getKupaName('platinum'),
-            'trophyAsset': TrophyAssets.platinum,
+            'trophyAsset': TrophyAssets.pathForCupId('platinum_kupa', catTheme: widget.themeConfig.id == 'cat'),
             'icon': '🏆',
             'requirement': 10000,
             'description': _getKupaDescription('platinum'),
@@ -365,11 +366,22 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
 
   Future<void> _persistUnlockedCups(SharedPreferences prefs) async {
     final uid = widget.currentUserId;
-    await prefs.setBool('bronze_kupa_unlocked_$uid', _unlockedCups['bronze_kupa'] ?? false);
-    await prefs.setBool('silver_kupa_unlocked_$uid', _unlockedCups['silver_kupa'] ?? false);
-    await prefs.setBool('gold_kupa_unlocked_$uid', _unlockedCups['gold_kupa'] ?? false);
-    await prefs.setBool('diamond_kupa_unlocked_$uid', _unlockedCups['diamond_kupa'] ?? false);
-    await prefs.setBool('platinum_kupa_unlocked_$uid', _unlockedCups['platinum_kupa'] ?? false);
+    // Never write false here: a stale screen must not lock cups already earned.
+    if (_unlockedCups['bronze_kupa'] == true || _totalZikrs >= 100) {
+      await prefs.setBool('bronze_kupa_unlocked_$uid', true);
+    }
+    if (_unlockedCups['silver_kupa'] == true || _totalZikrs >= 500) {
+      await prefs.setBool('silver_kupa_unlocked_$uid', true);
+    }
+    if (_unlockedCups['gold_kupa'] == true || _totalZikrs >= 1000) {
+      await prefs.setBool('gold_kupa_unlocked_$uid', true);
+    }
+    if (_unlockedCups['diamond_kupa'] == true || _totalZikrs >= 5000) {
+      await prefs.setBool('diamond_kupa_unlocked_$uid', true);
+    }
+    if (_unlockedCups['platinum_kupa'] == true || _totalZikrs >= 10000) {
+      await prefs.setBool('platinum_kupa_unlocked_$uid', true);
+    }
   }
 
   void _showCupUnlockedNotification(Map<String, dynamic> cup) {
@@ -404,9 +416,9 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
   Future<void> _loadZikrCount() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final totalZikrs = widget.currentZikrCount > 0 
-          ? widget.currentZikrCount 
-          : prefs.getInt('total_zikrs_${widget.currentUserId}') ?? 0;
+      final totalZikrs = TrophyLifetime.resolve(
+        prefs.getInt('total_zikrs_${widget.currentUserId}'),
+      );
       
       setState(() {
         _totalZikrs = totalZikrs;
@@ -416,7 +428,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
       _allCups = [
         {
           'id': 'bronze_kupa',
-          'trophyAsset': TrophyAssets.bronze,
+          'trophyAsset': TrophyAssets.pathForCupId('bronze_kupa', catTheme: widget.themeConfig.id == 'cat'),
           'name': DynamicLocalizationHelper.getText({
             'tr': 'Bronz Kupa',
             'en': 'Bronze Trophy',
@@ -458,7 +470,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
         },
         {
           'id': 'silver_kupa',
-          'trophyAsset': TrophyAssets.silver,
+          'trophyAsset': TrophyAssets.pathForCupId('silver_kupa', catTheme: widget.themeConfig.id == 'cat'),
           'name': DynamicLocalizationHelper.getText({
             'tr': 'Gümüş Kupa',
             'en': 'Silver Trophy',
@@ -500,7 +512,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
         },
         {
           'id': 'gold_kupa',
-          'trophyAsset': TrophyAssets.gold,
+          'trophyAsset': TrophyAssets.pathForCupId('gold_kupa', catTheme: widget.themeConfig.id == 'cat'),
           'name': DynamicLocalizationHelper.getText({
             'tr': 'Altın Kupa',
             'en': 'Gold Trophy',
@@ -542,7 +554,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
         },
         {
           'id': 'diamond_kupa',
-          'trophyAsset': TrophyAssets.diamond,
+          'trophyAsset': TrophyAssets.pathForCupId('diamond_kupa', catTheme: widget.themeConfig.id == 'cat'),
           'name': DynamicLocalizationHelper.getText({
             'tr': 'Elmas Kupa',
             'en': 'Diamond Trophy',
@@ -584,7 +596,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
         },
         {
           'id': 'platinum_kupa',
-          'trophyAsset': TrophyAssets.platinum,
+          'trophyAsset': TrophyAssets.pathForCupId('platinum_kupa', catTheme: widget.themeConfig.id == 'cat'),
           'name': DynamicLocalizationHelper.getText({
             'tr': 'Platin Kupa',
             'en': 'Platinum Trophy',
@@ -682,7 +694,8 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
                   ),
                 ),
               )
-            : SingleChildScrollView(
+            : SafeArea(
+                child: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -722,6 +735,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
                     _buildCupsGrid(),
                   ],
                 ),
+              ),
               ),
       ),
     );
@@ -968,7 +982,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               _buildCupIconBadge(
-                trophyAsset: cup['trophyAsset'] as String? ?? TrophyAssets.pathForCupId(cup['id'] as String),
+                trophyAsset: cup['trophyAsset'] as String? ?? TrophyAssets.pathForCupId(cup['id'] as String, catTheme: widget.themeConfig.id == 'cat'),
                 fallbackEmoji: cup['icon'] as String,
                 tierColor: cup['color'] as Color,
                 unlocked: isUnlocked,
