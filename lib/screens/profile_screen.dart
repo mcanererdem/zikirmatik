@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:permission_handler/permission_handler.dart';
-import 'package:app_settings/app_settings.dart';
+import 'package:image_picker_android/image_picker_android.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:io';
@@ -242,20 +242,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  void _enableAndroidPhotoPicker() {
+    final ImagePickerPlatform platform = ImagePickerPlatform.instance;
+    if (platform is ImagePickerAndroid) {
+      platform.useAndroidPhotoPicker = true;
+    }
+  }
+
   Future<void> _pickAndUploadAvatar() async {
     try {
-      // İzin kontrolü yap
-      final hasPermission = await _checkImagePermission();
-      if (!hasPermission) {
-        _showPermissionDialog();
-        return;
-      }
-      
       setState(() => _isLoading = true);
       
       debugPrint('📸 Avatar selection starting...');
       
-      // Image picker'ı çalıştır
+      // System photo picker grants access to the chosen image only.
+      _enableAndroidPhotoPicker();
       final ImagePicker picker = ImagePicker();
       final XFile? image = await picker.pickImage(
         source: ImageSource.gallery,
@@ -420,92 +421,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  void _showPermissionDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: widget.themeConfig.primaryColor,
-        title: Text(
-          DynamicLocalizationHelper.getText({
-            'tr': 'Galeri İzni Gerekli',
-            'en': 'Gallery Permission Required',
-            'ar': 'يلزم إذن المعرض',
-            'id': 'Izin Galeri Diperlukan',
-            'ur': 'گیلری اجازت درکار ہے',
-            'bn': 'গ্যালারির অনুমতি প্রয়োজন',
-            'ms': 'Kebenaran Galeri Diperlukan',
-            'fa': 'اجازه دسترسی به گالری لازم است',
-            'fr': 'Autorisation de la galerie requise',
-            'zh': '需要相册权限',
-            'ja': 'ギャラリーの権限が必要です',
-            'ru': 'Требуется разрешение на галерею',
-            'de': 'Galerieberechtigung erforderlich',
-            'sw': 'Ruhusa ya Matunzio inahitajika',
-            'ha': 'Ana bukatar izinin Gallery',
-          }),
-          style: GoogleFonts.notoSans(
-            color: widget.themeConfig.textColor,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: Text(
-          DynamicLocalizationHelper.getText({
-            'tr': 'Profil fotoğrafı seçmek için galeri erişim izni gereklidir. Lütfen izni verin.',
-            'en': 'Gallery access permission is required to select a profile photo. Please allow it.',
-            'ar': 'يلزم إذن الوصول للمعرض لاختيار صورة الملف الشخصي. يُرجى السماح بذلك.',
-            'id': 'Izin akses galeri diperlukan untuk memilih foto profil. Silakan izinkan.',
-            'ur': 'پروفائل فوٹو منتخب کرنے کے لیے گیلری رسائی کی اجازت ضروری ہے۔ براہ کرم اجازت دیں۔',
-            'bn': 'প্রোফাইল ছবি নির্বাচন করতে গ্যালারির অ্যাক্সেস অনুমতি প্রয়োজন। অনুগ্রহ করে অনুমতি দিন।',
-            'ms': 'Kebenaran akses galeri diperlukan untuk memilih foto profil. Sila benarkan.',
-            'fa': 'برای انتخاب عکس پروفایل، اجازه دسترسی به گالری لازم است. لطفا اجازه دهید.',
-            'fr': "L'autorisation d'accès à la galerie est requise pour sélectionner une photo de profil. Veuillez l'autoriser.",
-            'zh': '选择头像需要允许访问相册。请允许。',
-            'ja': 'プロフィール画像を選択するには、ギャラリーへのアクセス権限が必要です。許可してください。',
-            'ru': 'Чтобы выбрать фото профиля, требуется разрешение на доступ к галерее. Пожалуйста, разрешите.',
-            'de': 'Zum Auswählen eines Profilfotos ist die Berechtigung für den Galeriezugriff erforderlich. Bitte erlauben.',
-            'sw': 'Ruhusa ya kufikia matunzio inahitajika kuchagua picha ya wasifu. Tafadhali ruhusu.',
-            'ha': 'Ana bukatar izinin shiga Gallery don zabar hoton martaba. Don Allah ka ba da izini.',
-          }),
-          style: GoogleFonts.notoSans(
-            color: widget.themeConfig.textColor,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              DynamicLocalizationHelper.cancel,
-              style: GoogleFonts.notoSans(
-                color: widget.themeConfig.textColor.withValues(alpha: 0.7),
-              ),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(context);
-              // İzin isteğini tekrar gönder
-              final status = await Permission.photos.request();
-              if (status.isGranted) {
-                // İzin verildi, tekrar deneyin
-                _pickAndUploadAvatar();
-              } else if (status.isPermanentlyDenied) {
-                // Kalıcı olarak reddedildi, ayarlara yönlendir
-                _openAppSettings();
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: widget.themeConfig.accentColor,
-            ),
-            child: Text(
-              DynamicLocalizationHelper.allow,
-              style: GoogleFonts.notoSans(color: Colors.white),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// Bulut yükleme başarısız olunca seçilen fotoğrafı uygulama dizinine kopyalar ve ekranda gösterir.
   Future<void> _saveAvatarLocally(XFile image) async {
     try {
@@ -634,40 +549,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
     }
     return null;
-  }
-
-  Future<bool> _checkImagePermission() async {
-    try {
-      // Android 13+ için yeni izin sistemi
-      if (Theme.of(context).platform == TargetPlatform.android) {
-        // Önce medya izinlerini kontrol et
-        var photosStatus = await Permission.photos.request();
-        var storageStatus = await Permission.storage.request();
-        
-        debugPrint('📸 Permission check - Photos: $photosStatus, Storage: $storageStatus');
-        
-        if (photosStatus.isGranted || storageStatus.isGranted) {
-          return true;
-        } else if (photosStatus.isPermanentlyDenied || storageStatus.isPermanentlyDenied) {
-          // İzin kalıcı olarak reddedildi, ayarlara yönlendir
-          return false;
-        } else {
-          // İzin reddedildi, tekrar iste
-          photosStatus = await Permission.photos.request();
-          storageStatus = await Permission.storage.request();
-          return photosStatus.isGranted || storageStatus.isGranted;
-        }
-      }
-      return true;
-    } catch (e) {
-      debugPrint('📸 Permission check error: $e');
-      return false;
-    }
-  }
-
-  void _openAppSettings() {
-    // Ayarlara yönlendirme
-    AppSettings.openAppSettings(type: AppSettingsType.settings);
   }
 
   Future<void> _updateUserProfile(String avatarUrl) async {
