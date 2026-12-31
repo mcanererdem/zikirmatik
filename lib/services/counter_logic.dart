@@ -34,6 +34,7 @@ class CounterLogic {
       final todayCount = await _settingsService.getDailyCount(today);
 
       futures.add(_settingsService.saveDailyCount(today, todayCount + 1));
+      futures.add(_settingsService.incrementHourlyCount(today));
       futures.add(_settingsService.incrementWeeklyCount());
       futures.add(_settingsService.incrementMonthlyCount());
       futures.add(_settingsService.incrementTotalCount(1));

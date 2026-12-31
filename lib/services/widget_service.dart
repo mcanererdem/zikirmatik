@@ -77,6 +77,7 @@ class WidgetService {
           final now = DateTime.now();
           final currentDaily = await settingsService.getDailyCount(now);
           await settingsService.saveDailyCount(now, currentDaily + delta);
+          await settingsService.incrementHourlyCount(now, delta);
           await settingsService.incrementTotalCount(delta);
         }
         await settingsService.saveCurrentCount(widgetCount);
