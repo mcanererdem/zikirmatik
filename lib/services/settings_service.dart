@@ -2,6 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../models/zikr_model.dart';
 import '../models/goal_model.dart';
+import '../utils/daily_count_keys.dart';
 import 'package:flutter/material.dart';
 
 class SettingsService {
@@ -147,8 +148,22 @@ class SettingsService {
 
   Future<int> getDailyCount(DateTime date) async {
     final prefs = await SharedPreferences.getInstance();
-    final key = '$_dailyCountKey${date.year}_${date.month}_${date.day}';
-    return prefs.getInt(key) ?? 0;
+    final canonicalKey = DailyCountKeys.canonicalKey(date);
+    final canonical = prefs.getInt(canonicalKey);
+    if (canonical != null) return canonical;
+
+    // Older builds stored `daily_count_YYYY_M_D_<userId>`. Counting must
+    // continue from that value so the next tap does not rewrite today as 1.
+    var legacy = 0;
+    var foundLegacy = false;
+    final legacyPrefix = '${canonicalKey}_';
+    for (final key in prefs.getKeys()) {
+      if (!key.startsWith(legacyPrefix)) continue;
+      foundLegacy = true;
+      final value = prefs.getInt(key) ?? 0;
+      if (value > legacy) legacy = value;
+    }
+    return foundLegacy ? legacy : 0;
   }
 
   static String _weekStartKey(DateTime date) {
