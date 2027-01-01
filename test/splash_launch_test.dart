@@ -112,6 +112,14 @@ void main() {
       File('lib/ui/launch_moon.dart').readAsStringSync().contains('PathOperation.difference'),
       isTrue,
     );
+    expect(
+      File('lib/ui/launch_moon.dart').readAsStringSync().contains('width: 216'),
+      isTrue,
+    );
+    expect(
+      File('lib/ui/launch_moon.dart').readAsStringSync().contains('canvas.drawCircle(outerCenter'),
+      isFalse,
+    );
     expect(File('assets/fonts/NotoSansArabic-Bold.ttf').existsSync(), isTrue);
     expect(LaunchBrand.rightsText, 'All rights reserved');
     expect(LaunchBrand.moon, const Color(0xFFF7F4EE));

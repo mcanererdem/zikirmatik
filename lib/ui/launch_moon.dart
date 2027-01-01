@@ -15,8 +15,8 @@ class LaunchMoon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 188,
-      height: 188,
+      width: 216,
+      height: 216,
       child: CustomPaint(
         painter: _LaunchMoonPainter(
           phase: phase.clamp(0.0, 1.0),
@@ -49,26 +49,24 @@ class _LaunchMoonPainter extends CustomPainter {
     );
     final biteCenter = Offset.lerp(startBite, settledBite, phase)!;
 
-    // Earlier splash glow: soft gold halo, wide blur, slight spread.
+    final outer = Path()
+      ..addOval(Rect.fromCircle(center: outerCenter, radius: outerRadius));
+    final Path moonPath;
+    if (phase <= 0.001) {
+      moonPath = outer;
+    } else {
+      final bite = Path()
+        ..addOval(Rect.fromCircle(center: biteCenter, radius: biteRadius));
+      moonPath = Path.combine(PathOperation.difference, outer, bite);
+    }
+
+    // Glow follows the moon silhouette so the crescent opening stays clear.
     final glowPaint = Paint()
       ..color = LaunchBrand.glow.withValues(alpha: glow)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 28);
-    canvas.drawCircle(outerCenter, outerRadius + 6, glowPaint);
+    canvas.drawPath(moonPath, glowPaint);
 
-    final moonPaint = Paint()..color = LaunchBrand.moon;
-    final outer = Path()
-      ..addOval(Rect.fromCircle(center: outerCenter, radius: outerRadius));
-    if (phase <= 0.001) {
-      canvas.drawPath(outer, moonPaint);
-      return;
-    }
-
-    final bite = Path()
-      ..addOval(Rect.fromCircle(center: biteCenter, radius: biteRadius));
-    canvas.drawPath(
-      Path.combine(PathOperation.difference, outer, bite),
-      moonPaint,
-    );
+    canvas.drawPath(moonPath, Paint()..color = LaunchBrand.moon);
   }
 
   @override

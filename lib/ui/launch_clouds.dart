@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'launch_brand.dart';
 
-/// Tall cumulus banks. The moon rises in the gap between them.
+/// Soft, numerous cumulus. The moon rises in the gap between them.
 class LaunchClouds extends StatelessWidget {
   final double rise;
 
@@ -36,32 +36,38 @@ class _LaunchCloudPainter extends CustomPainter {
         end: Alignment.bottomCenter,
         colors: [
           LaunchBrand.background.withValues(alpha: 0),
-          LaunchBrand.cloudDeep.withValues(alpha: 0.28),
-          LaunchBrand.cloudDeep.withValues(alpha: 0.55),
+          LaunchBrand.cloudDeep.withValues(alpha: 0.10),
+          LaunchBrand.cloudDeep.withValues(alpha: 0.22),
         ],
-      ).createShader(Rect.fromLTWH(0, h * 0.38, w, h * 0.62));
+      ).createShader(Rect.fromLTWH(0, h * 0.36, w, h * 0.64));
 
-    // Distant smaller, still rounded, clouds higher in the sky.
-    _cumulus(canvas, Offset(w * 0.08, h * 0.34 + lift * 0.3), w * 0.34, h * 0.16,
-        LaunchBrand.cloudMid.withValues(alpha: 0.55), LaunchBrand.cloudLight.withValues(alpha: 0.35));
-    _cumulus(canvas, Offset(w * 0.62, h * 0.32 + lift * 0.3), w * 0.36, h * 0.17,
-        LaunchBrand.cloudMid.withValues(alpha: 0.50), LaunchBrand.cloudLight.withValues(alpha: 0.32));
+    final clouds = <_CloudSpec>[
+      _CloudSpec(Offset(w * 0.02, h * 0.22 + lift * 0.2), w * 0.38, h * 0.16, 0.28, 0.16),
+      _CloudSpec(Offset(w * 0.58, h * 0.20 + lift * 0.2), w * 0.40, h * 0.17, 0.26, 0.15),
+      _CloudSpec(Offset(w * 0.28, h * 0.30 + lift * 0.25), w * 0.34, h * 0.15, 0.24, 0.14),
+      _CloudSpec(Offset(-w * 0.10, h * 0.36 + lift * 0.5), w * 0.62, h * 0.26, 0.36, 0.18),
+      _CloudSpec(Offset(w * 0.52, h * 0.38 + lift * 0.45), w * 0.64, h * 0.28, 0.34, 0.17),
+      _CloudSpec(Offset(w * 0.18, h * 0.46 + lift * 0.3), w * 0.46, h * 0.22, 0.30, 0.15),
+      _CloudSpec(Offset(-w * 0.14, h * 0.54), w * 0.72, h * 0.32, 0.40, 0.18),
+      _CloudSpec(Offset(w * 0.46, h * 0.56), w * 0.74, h * 0.34, 0.38, 0.17),
+      _CloudSpec(Offset(w * 0.08, h * 0.66), w * 0.58, h * 0.28, 0.36, 0.16),
+      _CloudSpec(Offset(w * 0.40, h * 0.70), w * 0.70, h * 0.30, 0.34, 0.15),
+      _CloudSpec(Offset(-w * 0.06, h * 0.78), w * 0.78, h * 0.28, 0.38, 0.14),
+      _CloudSpec(Offset(w * 0.36, h * 0.82), w * 0.76, h * 0.26, 0.36, 0.13),
+    ];
 
-    // Mid banks, left and right of the moon.
-    _cumulus(canvas, Offset(-w * 0.08, h * 0.42 + lift), w * 0.58, h * 0.28,
-        LaunchBrand.cloudDeep.withValues(alpha: 0.82), LaunchBrand.cloudMid.withValues(alpha: 0.70));
-    _cumulus(canvas, Offset(w * 0.50, h * 0.44 + lift * 0.7), w * 0.60, h * 0.30,
-        LaunchBrand.cloudDeep.withValues(alpha: 0.78), LaunchBrand.cloudLight.withValues(alpha: 0.42));
+    for (final cloud in clouds) {
+      _cumulus(
+        canvas,
+        cloud.origin,
+        cloud.width,
+        cloud.height,
+        LaunchBrand.cloudMid.withValues(alpha: cloud.bodyAlpha),
+        LaunchBrand.cloudLight.withValues(alpha: cloud.lightAlpha),
+      );
+    }
 
-    // Foreground masses with height, not a flat horizon.
-    _cumulus(canvas, Offset(-w * 0.12, h * 0.58), w * 0.70, h * 0.36,
-        LaunchBrand.cloudDeep.withValues(alpha: 0.92), LaunchBrand.cloudMid.withValues(alpha: 0.78));
-    _cumulus(canvas, Offset(w * 0.42, h * 0.60), w * 0.74, h * 0.38,
-        LaunchBrand.cloudDeep.withValues(alpha: 0.90), LaunchBrand.cloudLight.withValues(alpha: 0.48));
-    _cumulus(canvas, Offset(w * 0.10, h * 0.72), w * 0.84, h * 0.34,
-        LaunchBrand.cloudDeep.withValues(alpha: 0.96), LaunchBrand.cloudMid.withValues(alpha: 0.62));
-
-    canvas.drawRect(Rect.fromLTWH(0, h * 0.38, w, h * 0.62), mist);
+    canvas.drawRect(Rect.fromLTWH(0, h * 0.36, w, h * 0.64), mist);
   }
 
   void _cumulus(
@@ -75,13 +81,14 @@ class _LaunchCloudPainter extends CustomPainter {
     final bodyPaint = Paint()..color = body;
     final lightPaint = Paint()..color = highlight;
     final puffs = <(double, double, double, double)>[
-      (0.18, 0.62, 0.42, 0.58),
-      (0.38, 0.40, 0.50, 0.72),
-      (0.58, 0.28, 0.46, 0.70),
-      (0.76, 0.48, 0.40, 0.60),
-      (0.48, 0.58, 0.62, 0.55),
-      (0.30, 0.52, 0.36, 0.48),
-      (0.66, 0.56, 0.38, 0.50),
+      (0.16, 0.58, 0.40, 0.62),
+      (0.34, 0.36, 0.48, 0.74),
+      (0.54, 0.26, 0.46, 0.72),
+      (0.74, 0.44, 0.40, 0.64),
+      (0.46, 0.54, 0.58, 0.58),
+      (0.26, 0.48, 0.34, 0.50),
+      (0.64, 0.52, 0.36, 0.52),
+      (0.50, 0.40, 0.32, 0.46),
     ];
 
     final bodyPath = Path();
@@ -95,14 +102,10 @@ class _LaunchCloudPainter extends CustomPainter {
       ));
       lightPath.addOval(Rect.fromCenter(
         center: center + Offset(-width * 0.03, -height * 0.08),
-        width: width * puff.$3 * 0.72,
-        height: height * puff.$4 * 0.62,
+        width: width * puff.$3 * 0.70,
+        height: height * puff.$4 * 0.58,
       ));
     }
-    bodyPath.addRRect(RRect.fromRectAndRadius(
-      Rect.fromLTWH(origin.dx, origin.dy + height * 0.58, width, height * 0.70),
-      const Radius.circular(28),
-    ));
     canvas.drawPath(bodyPath, bodyPaint);
     canvas.drawPath(lightPath, lightPaint);
   }
@@ -111,4 +114,20 @@ class _LaunchCloudPainter extends CustomPainter {
   bool shouldRepaint(covariant _LaunchCloudPainter oldDelegate) {
     return oldDelegate.rise != rise;
   }
+}
+
+class _CloudSpec {
+  final Offset origin;
+  final double width;
+  final double height;
+  final double bodyAlpha;
+  final double lightAlpha;
+
+  const _CloudSpec(
+    this.origin,
+    this.width,
+    this.height,
+    this.bodyAlpha,
+    this.lightAlpha,
+  );
 }
