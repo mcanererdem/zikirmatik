@@ -57,9 +57,9 @@ abstract final class ThemeAtmosphere {
   static double overlayOpacity(ThemeConfig theme) {
     switch (theme.id) {
       case 'ocean_blue':
-        return 0.42;
+        return 0.34;
       case 'emerald_green':
-        return 0.38;
+        return 0.32;
       case 'rose_pink':
         return 0.40;
       case 'cat':
@@ -247,8 +247,6 @@ class _HeaderMotifPainter extends CustomPainter {
       final x = size.width * (i + 1) / (count + 1);
       switch (theme.id) {
         case 'ocean_blue':
-          _star(canvas, Offset(x, midY), 4.2, fill);
-          break;
         case 'emerald_green':
         case 'rose_pink':
           _flower(canvas, Offset(x, midY), 4.5, fill, soft);
@@ -258,25 +256,6 @@ class _HeaderMotifPainter extends CustomPainter {
           break;
       }
     }
-  }
-
-  void _star(Canvas canvas, Offset c, double r, Paint paint) {
-    final path = Path();
-    for (var i = 0; i < 10; i++) {
-      final ang = -math.pi / 2 + i * math.pi / 5;
-      final rad = i.isEven ? r : r * 0.42;
-      final p = Offset(
-        c.dx + rad * math.cos(ang),
-        c.dy + rad * math.sin(ang),
-      );
-      if (i == 0) {
-        path.moveTo(p.dx, p.dy);
-      } else {
-        path.lineTo(p.dx, p.dy);
-      }
-    }
-    path.close();
-    canvas.drawPath(path, paint);
   }
 
   void _flower(Canvas canvas, Offset c, double r, Paint petal, Paint center) {

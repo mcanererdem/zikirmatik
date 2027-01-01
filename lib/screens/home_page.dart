@@ -61,14 +61,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   final double _fontSize = 1.0; // Sabit font boyutu
 
   late AnimationController _buttonAnimationController;
-  late AnimationController _counterAnimationController;
   late AnimationController _neonAnimationController;
   late AnimationController _catCelebrateController;
   // Batch sync için timer
   Timer? _batchSyncTimer;
   Timer? _catSleepTimer;
   late Animation<double> _buttonScaleAnimation;
-  late Animation<double> _counterScaleAnimation;
   late Animation<double> _catHopAnimation;
 
   final SettingsService _settingsService = SettingsService();
@@ -146,18 +144,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     _buttonScaleAnimation = Tween<double>(begin: 1.0, end: 0.95).animate(
       CurvedAnimation(
         parent: _buttonAnimationController,
-        curve: Curves.easeInOut,
-      ),
-    );
-
-    _counterAnimationController = AnimationController(
-      duration: const Duration(milliseconds: 50),
-      vsync: this,
-    );
-    
-    _counterScaleAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
-      CurvedAnimation(
-        parent: _counterAnimationController,
         curve: Curves.easeInOut,
       ),
     );
@@ -328,7 +314,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _buttonAnimationController.dispose();
-    _counterAnimationController.dispose();
     _neonAnimationController.dispose();
     _catCelebrateController.dispose();
     _catSleepTimer?.cancel();
@@ -417,28 +402,24 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     switch (speed) {
       case 0: // Kapalı
         _buttonAnimationController.duration = const Duration(milliseconds: 0);
-        _counterAnimationController.duration = const Duration(milliseconds: 0);
         _catCelebrateController.duration = const Duration(milliseconds: 0);
         _neonAnimationController.duration = const Duration(milliseconds: 0);
         _neonAnimationController.stop();
         break;
       case 1: // Yavaş
         _buttonAnimationController.duration = const Duration(milliseconds: 200);
-        _counterAnimationController.duration = const Duration(milliseconds: 150);
         _catCelebrateController.duration = const Duration(milliseconds: 900);
         _neonAnimationController.duration = const Duration(milliseconds: 2500);
         _neonAnimationController.repeat(reverse: true);
         break;
       case 2: // Normal
         _buttonAnimationController.duration = const Duration(milliseconds: 100);
-        _counterAnimationController.duration = const Duration(milliseconds: 80);
         _catCelebrateController.duration = const Duration(milliseconds: 700);
         _neonAnimationController.duration = const Duration(milliseconds: 1500);
         _neonAnimationController.repeat(reverse: true);
         break;
       case 3: // Hızlı
         _buttonAnimationController.duration = const Duration(milliseconds: 50);
-        _counterAnimationController.duration = const Duration(milliseconds: 30);
         _catCelebrateController.duration = const Duration(milliseconds: 420);
         _neonAnimationController.duration = const Duration(milliseconds: 800);
         _neonAnimationController.repeat(reverse: true);
@@ -454,7 +435,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     _buttonAnimationController.forward().then((_) {
       _buttonAnimationController.reverse();
     });
-    _counterAnimationController.forward().then((_) => _counterAnimationController.reverse());
     if (_isSoundOn) _audioManager.playClick();
     if (_isVibrationOn) _feedbackManager.vibrateLight();
 
@@ -1528,6 +1508,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   }
 
   Widget _buildCounterDisplay() {
+    // The count stays still on every theme. Digits are not scaled or moved.
     final countText = FittedBox(
       fit: BoxFit.scaleDown,
       child: Text(
@@ -1538,13 +1519,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         ),
       ),
     );
-    // Cat theme keeps the number still. Other themes may pulse the count.
-    final count = _isCatTheme
-        ? countText
-        : ScaleTransition(
-            scale: _counterScaleAnimation,
-            child: countText,
-          );
+    final count = SizedBox(
+      height: 96 * _fontSize,
+      child: Center(child: countText),
+    );
 
     if (!_isCatTheme) return count;
 

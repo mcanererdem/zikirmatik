@@ -94,7 +94,7 @@ void main() {
     expect(File('assets/fonts/Quicksand-Variable.ttf').existsSync(), isTrue);
   });
 
-  test('counter style stays Noto Sans and the cat count stays still', () {
+  test('counter style stays Noto Sans and the count stays still on every theme', () {
     final cat = AppThemes.getTheme('cat');
     final style = ThemeAtmosphere.counterStyle(cat, size: 88);
     expect(style.fontFamily, 'Noto Sans');
@@ -109,7 +109,9 @@ void main() {
       home.indexOf('Widget _buildCounterDisplay()'),
       home.indexOf('Widget _buildCounterDisplay()') + 1800,
     );
-    expect(body.contains('_isCatTheme\n        ? countText'), isTrue);
+    expect(body.contains('ScaleTransition'), isFalse);
+    expect(body.contains('_counterScaleAnimation'), isFalse);
+    expect(home.contains('_counterAnimationController'), isFalse);
     expect(body.contains('height: 112'), isTrue);
     expect(body.contains('ThemeAtmosphere.counterStyle'), isTrue);
   });
