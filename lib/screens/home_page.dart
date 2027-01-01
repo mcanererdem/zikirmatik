@@ -56,15 +56,19 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   bool _isConfettiOn = true;
   bool _isReminderEnabled = false;
   bool _showConfetti = false;
+  bool _catAwake = false;
   final double _fontSize = 1.0; // Sabit font boyutu
 
   late AnimationController _buttonAnimationController;
   late AnimationController _counterAnimationController;
   late AnimationController _neonAnimationController;
+  late AnimationController _catCelebrateController;
   // Batch sync için timer
   Timer? _batchSyncTimer;
+  Timer? _catSleepTimer;
   late Animation<double> _buttonScaleAnimation;
   late Animation<double> _counterScaleAnimation;
+  late Animation<double> _catHopAnimation;
 
   final SettingsService _settingsService = SettingsService();
   final CounterLogic _counterLogic = CounterLogic();
@@ -182,6 +186,17 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         parent: _counterAnimationController,
         curve: Curves.easeInOut,
       ),
+    );
+
+    _catCelebrateController = AnimationController(
+      duration: const Duration(milliseconds: 700),
+      vsync: this,
+    );
+    _catHopAnimation = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween<double>(begin: 0, end: -8), weight: 45),
+      TweenSequenceItem(tween: Tween<double>(begin: -8, end: 0), weight: 55),
+    ]).animate(
+      CurvedAnimation(parent: _catCelebrateController, curve: Curves.easeOut),
     );
 
     _neonAnimationController = AnimationController(
@@ -341,6 +356,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     _buttonAnimationController.dispose();
     _counterAnimationController.dispose();
     _neonAnimationController.dispose();
+    _catCelebrateController.dispose();
+    _catSleepTimer?.cancel();
     _ttsService.dispose();
     
     // Batch sync'i durdur
@@ -427,24 +444,28 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       case 0: // Kapalı
         _buttonAnimationController.duration = const Duration(milliseconds: 0);
         _counterAnimationController.duration = const Duration(milliseconds: 0);
+        _catCelebrateController.duration = const Duration(milliseconds: 0);
         _neonAnimationController.duration = const Duration(milliseconds: 0);
         _neonAnimationController.stop();
         break;
       case 1: // Yavaş
         _buttonAnimationController.duration = const Duration(milliseconds: 200);
         _counterAnimationController.duration = const Duration(milliseconds: 150);
+        _catCelebrateController.duration = const Duration(milliseconds: 900);
         _neonAnimationController.duration = const Duration(milliseconds: 2500);
         _neonAnimationController.repeat(reverse: true);
         break;
       case 2: // Normal
         _buttonAnimationController.duration = const Duration(milliseconds: 100);
         _counterAnimationController.duration = const Duration(milliseconds: 80);
+        _catCelebrateController.duration = const Duration(milliseconds: 700);
         _neonAnimationController.duration = const Duration(milliseconds: 1500);
         _neonAnimationController.repeat(reverse: true);
         break;
       case 3: // Hızlı
         _buttonAnimationController.duration = const Duration(milliseconds: 50);
         _counterAnimationController.duration = const Duration(milliseconds: 30);
+        _catCelebrateController.duration = const Duration(milliseconds: 420);
         _neonAnimationController.duration = const Duration(milliseconds: 800);
         _neonAnimationController.repeat(reverse: true);
         break;
@@ -515,6 +536,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     await _checkAndUnlockAchievements();
 
     if (CountCycle.completedRound(count: _counter, sessionTarget: _target)) {
+      _wakeCatForTarget();
       _showSuccessAnimation();
     }
   }
@@ -555,14 +577,18 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                         children: [
                           Text(
                             _localizations.goalCompleted,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
+                              color: _homeSnackForeground,
                             ),
                           ),
                           Text(
                             '$typeLabel: ${goal.targetCount}',
-                            style: const TextStyle(fontSize: 14),
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: _homeSnackForeground.withValues(alpha: 0.86),
+                            ),
                           ),
                         ],
                       ),
@@ -584,9 +610,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                         const SizedBox(width: 8),
                         Text(
                           '${streakInfo['streak']} ${_localizations.translate('streak_continues') ?? 'streak'}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
+                            color: _homeSnackForeground,
                           ),
                         ),
                         if (streakInfo['isNewBest'] == true) ...[
@@ -600,7 +627,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
               ],
             ),
           ),
-          backgroundColor: Colors.green.shade700,
+          backgroundColor: _homeSnackBackground,
           duration: const Duration(seconds: 3),
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.all(16),
@@ -609,6 +636,26 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
           ),
         ),
       ).closed.then((_) => DialogManager.onSnackbarHidden());
+    });
+  }
+
+  Color get _homeSnackBackground => _currentTheme.primaryColor;
+
+  Color get _homeSnackForeground =>
+      _homeSnackBackground.computeLuminance() > 0.45
+          ? _currentTheme.textColor
+          : Colors.white;
+
+  void _wakeCatForTarget() {
+    if (!_isCatTheme || !mounted) return;
+    _catSleepTimer?.cancel();
+    setState(() => _catAwake = true);
+    if (_catCelebrateController.duration != Duration.zero) {
+      _catCelebrateController.forward(from: 0);
+    }
+    _catSleepTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (!mounted) return;
+      setState(() => _catAwake = false);
     });
   }
 
@@ -911,22 +958,22 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
-                  color: Colors.white,
+                  color: _homeSnackForeground,
                 ),
               ),
               Text(
                 message,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
-                  color: Colors.white70,
+                  color: _homeSnackForeground.withValues(alpha: 0.82),
                 ),
               ),
             ],
           ),
-          backgroundColor: Colors.green.shade700,
+          backgroundColor: _homeSnackBackground,
           duration: const Duration(seconds: 3),
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.all(16),
@@ -1506,22 +1553,26 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   }
 
   Widget _buildCounterDisplay() {
-    final count = ScaleTransition(
-      scale: _counterScaleAnimation,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          '$_counter',
-          style: TextStyle(
-            fontSize: 88 * _fontSize,
-            fontWeight: FontWeight.w600,
-            color: _currentTheme.textColor,
-            height: 1,
-            letterSpacing: -1,
-          ),
+    final countText = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        '$_counter',
+        style: TextStyle(
+          fontSize: 88 * _fontSize,
+          fontWeight: FontWeight.w600,
+          color: _currentTheme.textColor,
+          height: 1,
+          letterSpacing: -1,
         ),
       ),
     );
+    // Cat theme keeps the number still. Other themes may pulse the count.
+    final count = _isCatTheme
+        ? countText
+        : ScaleTransition(
+            scale: _counterScaleAnimation,
+            child: countText,
+          );
 
     if (!_isCatTheme) return count;
 
@@ -1531,11 +1582,24 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(child: count),
-          Image.asset(
-            TrophyAssets.catSitting,
-            height: 148,
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.medium,
+          AnimatedBuilder(
+            animation: _catHopAnimation,
+            builder: (context, child) {
+              return Transform.translate(
+                offset: Offset(0, _catAwake ? _catHopAnimation.value : 0),
+                child: child,
+              );
+            },
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: Image.asset(
+                _catAwake ? TrophyAssets.catAwake : TrophyAssets.catSitting,
+                key: ValueKey<bool>(_catAwake),
+                height: 112,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
           ),
         ],
       ),
