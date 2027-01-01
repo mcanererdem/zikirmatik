@@ -34,12 +34,12 @@ class SecureStorageService {
       final value = await _secure.read(key: key);
       if (value != null && value.isNotEmpty) {
         await _writeFallback(key, value);
-        return value;
       }
+      return value;
     } catch (e) {
       debugPrint('Secure storage read failed, using local fallback: $e');
+      return _readFallback(key);
     }
-    return _readFallback(key);
   }
 
   Future<void> write(String key, String value) async {
