@@ -88,7 +88,6 @@ class CounterLogic {
           );
           await _updateGoalProgressUnlocked(
             await _settingsService.getGoals(),
-            selectedZikrId,
             amount: delta,
           );
         }
@@ -192,21 +191,24 @@ class CounterLogic {
     List<Goal> goals,
     String? selectedZikrId,
   ) {
+    // Home and widget taps still pass the selected dhikr. Goal progress counts
+    // every dhikr, so this argument is unused here.
     return enqueueWrite(
-      () => _updateGoalProgressUnlocked(goals, selectedZikrId, amount: 1),
+      () => _updateGoalProgressUnlocked(goals, amount: 1),
     );
   }
 
   Future<Map<String, dynamic>> _updateGoalProgressUnlocked(
-    List<Goal> goals,
-    String? selectedZikrId, {
+    List<Goal> goals, {
     required int amount,
   }) async {
     // Disk is authoritative: overlapping taps can pass a stale in-memory list.
     final storedGoals = await _settingsService.getGoals();
     final latestGoals = storedGoals.isNotEmpty ? storedGoals : goals;
+    // Daily, weekly, and monthly goals count every dhikr tap. Binding progress
+    // to one zikr id left the written goal sitting still while the user counted.
     final applicableGoals = latestGoals
-        .where((g) => !g.isCompleted && !g.isExpired() && g.zikrId == selectedZikrId)
+        .where((g) => !g.isCompleted && !g.isExpired())
         .toList();
     final newProgressById = <String, int>{};
     final completedGoals = <Goal>[];

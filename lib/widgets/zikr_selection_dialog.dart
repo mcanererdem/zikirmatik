@@ -44,9 +44,10 @@ class ZikrSelectionDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 24),
       child: Container(
         constraints: const BoxConstraints(maxHeight: 600),
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(2, 16, 2, 16),
         decoration: CalmStyle.dialog(themeConfig),
         child: Column(
           mainAxisSize: MainAxisSize.min,

@@ -80,6 +80,35 @@ abstract final class CalmStyle {
       fontSize: size,
     );
   }
+
+  /// Floating toast that uses the current theme surface instead of a stock green.
+  static SnackBar snackBar(
+    ThemeConfig theme, {
+    required Widget content,
+    Duration duration = const Duration(seconds: 3),
+  }) {
+    return SnackBar(
+      backgroundColor: theme.backgroundColor,
+      behavior: SnackBarBehavior.floating,
+      elevation: 2,
+      duration: duration,
+      margin: const EdgeInsets.all(16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: border(theme)),
+      ),
+      content: DefaultTextStyle(
+        style: GoogleFonts.notoSans(
+          color: theme.textColor,
+          fontSize: 14,
+        ),
+        child: IconTheme(
+          data: IconThemeData(color: theme.textColor),
+          child: content,
+        ),
+      ),
+    );
+  }
 }
 
 class CalmPage extends StatelessWidget {
