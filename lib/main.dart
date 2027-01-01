@@ -7,13 +7,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'services/settings_service.dart';
 import 'services/notification_service.dart';
 import 'services/widget_service.dart';
 import 'services/counter_logic.dart';
 import 'screens/home_page.dart';
 import 'screens/splash_screen.dart';
-import 'models/theme_model.dart';
+import 'ui/launch_brand.dart';
 import 'utils/localizations.dart';
 import 'utils/dynamic_localization_helper.dart';
 import 'utils/initial_language.dart';
@@ -100,8 +101,19 @@ void main() {
     await DynamicLocalizationHelper.setLanguage(storedLanguage.trim());
   }
 
+  final resolvedLanguage = await settingsService.getLanguage();
+  final resolvedThemeMode = await settingsService.getThemeMode();
+  var resolvedVersion = '';
+  try {
+    resolvedVersion = (await PackageInfo.fromPlatform()).version;
+  } catch (_) {}
+
   // Run the app immediately to avoid delaying the first frame.
-  runApp(const MyApp());
+  runApp(MyApp(
+    initialLanguage: resolvedLanguage,
+    initialThemeMode: resolvedThemeMode,
+    initialVersion: resolvedVersion,
+  ));
 
   // Non-critical startup tasks run in background to reduce first-frame delay.
   unawaited(_postLaunchNotificationSetup(notificationService, settingsService));
@@ -151,48 +163,42 @@ Future<void> _postLaunchNotificationSetup(
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  final String initialLanguage;
+  final String initialThemeMode;
+  final String initialVersion;
+
+  const MyApp({
+    super.key,
+    required this.initialLanguage,
+    required this.initialThemeMode,
+    required this.initialVersion,
+  });
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
+ThemeMode _themeModeFromName(String mode) {
+  if (mode == 'light') return ThemeMode.light;
+  if (mode == 'dark') return ThemeMode.dark;
+  return ThemeMode.system;
+}
+
 class _MyAppState extends State<MyApp> {
-  ThemeMode _themeMode = ThemeMode.system;
-  String _currentLanguage = 'en';
-  late Future<void> _initialization;
+  late ThemeMode _themeMode;
+  late String _currentLanguage;
+  bool _showSplash = true;
 
   @override
   void initState() {
     super.initState();
-    _initialization = _initializeApp();
-    _loadThemeMode();
-    _loadLanguage();
+    _themeMode = _themeModeFromName(widget.initialThemeMode);
+    _currentLanguage = widget.initialLanguage;
     _syncWidgetCounter();
-  }
-
-  Future<void> _initializeApp() async {
-    // Gerekli başlangıç işlemleri
-    await Future.delayed(const Duration(milliseconds: 100));
-  }
-
-  Future<void> _loadThemeMode() async {
-    final settingsService = SettingsService();
-    final mode = await settingsService.getThemeMode();
-    setState(() {
-      _themeMode = mode == 'light' ? ThemeMode.light : mode == 'dark' ? ThemeMode.dark : ThemeMode.system;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future.delayed(LaunchBrand.hold);
+      if (mounted) setState(() => _showSplash = false);
     });
-  }
-
-  Future<void> _loadLanguage() async {
-    final settingsService = SettingsService();
-    final language = await settingsService.getLanguage();
-    setState(() {
-      _currentLanguage = language;
-    });
-    
-    // Dynamic localization helper'ı da güncelle
-    await DynamicLocalizationHelper.setLanguage(language);
   }
 
   // Sync app counter with widget counter on app start to reflect widget interactions
@@ -237,47 +243,34 @@ class _MyAppState extends State<MyApp> {
         // Ekranlar kendi tema rengini Scaffold.backgroundColor ile ayarlıyor;
         // varsayılan beyaz burada kalırsa sayfa geçiş animasyonu sırasında
         // kısa bir beyaz patlama (flash) oluyordu.
-        scaffoldBackgroundColor: const Color(0xFF0B1220),
-        canvasColor: const Color(0xFF0B1220),
+        scaffoldBackgroundColor: LaunchBrand.background,
+        canvasColor: LaunchBrand.background,
       ),
       darkTheme: ThemeData(
         brightness: Brightness.dark,
         primarySwatch: Colors.blue,
         textTheme: GoogleFonts.notoSansTextTheme(),
-        scaffoldBackgroundColor: const Color(0xFF0B1220),
-        canvasColor: const Color(0xFF0B1220),
+        scaffoldBackgroundColor: LaunchBrand.background,
+        canvasColor: LaunchBrand.background,
       ),
       themeMode: _themeMode,
-      home: FutureBuilder<void>(
-        future: _initialization,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            // Splash screen göster
-            const themeId = 'calm'; // Varsayılan tema
-            final themeConfig = AppThemes.getTheme(themeId);
-            
-            return SplashScreen(
-              themeConfig: themeConfig,
+      home: _showSplash
+          ? SplashScreen(
               localizations: localizations,
-            );
-          }
-          
-          // Ana sayfaya geç
-          return HomePage(
-            onThemeModeChanged: (mode) {
-              setState(() => _themeMode = mode);
-            },
-            onLanguageChanged: (language) {
-              setState(() {
-                _currentLanguage = language;
-              });
-              // Dynamic localization helper'ı güncelle
-              DynamicLocalizationHelper.setLanguage(language);
-              _rescheduleRemindersForLanguage();
-            },
-          );
-        },
-      ),
+              version: widget.initialVersion,
+            )
+          : HomePage(
+              onThemeModeChanged: (mode) {
+                setState(() => _themeMode = mode);
+              },
+              onLanguageChanged: (language) {
+                setState(() {
+                  _currentLanguage = language;
+                });
+                DynamicLocalizationHelper.setLanguage(language);
+                _rescheduleRemindersForLanguage();
+              },
+            ),
     );
   }
 }
