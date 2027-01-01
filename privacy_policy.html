@@ -27,11 +27,11 @@
         · <a href="https://mcanererdem.github.io/zikirmatik/terms">terms</a>
     </nav>
     <h1>Privacy Policy for Tasbih Counter</h1>
-    <p class="update-date"><strong>Last updated:</strong> December 31, 2026</p>
-    <p class="update-date"><strong>Effective date:</strong> December 31, 2026</p>
+    <p class="update-date"><strong>Last updated:</strong> January 1, 2027</p>
+    <p class="update-date"><strong>Effective date:</strong> January 1, 2027</p>
 
     <div class="important">
-        <strong>Summary:</strong> Tasbih Counter stores counting data on your device. Optional leaderboard and profile sync use Supabase. The app does not show ads, does not use AdMob, and does not request location.
+        <strong>Summary:</strong> Tasbih Counter stores counting data on your device. Cloud profile and leaderboard data are sent to Supabase only after you turn sharing on. The app does not show ads, does not use AdMob, and does not request location.
     </div>
 
     <h2>1. Introduction</h2>
@@ -41,7 +41,7 @@
     <h2>2. Information We Collect</h2>
 
     <h3>2.1 Information Stored Locally on Your Device</h3>
-    <p>Most of your data is stored locally on your device using SharedPreferences. The locally stored data includes:</p>
+    <p>Most of your data is stored locally on your device using SharedPreferences and secure storage. The locally stored data includes:</p>
     <ul>
         <li>Dhikr counter values and history</li>
         <li>Custom dhikr names and counts</li>
@@ -49,18 +49,21 @@
         <li>Statistics and progress data</li>
         <li>App settings and preferences (theme, language, sound, vibration)</li>
         <li>Streak and achievement data</li>
+        <li>An anonymous ID created on this phone. The app generates this ID on the phone and keeps it there. It is not a hardware device ID.</li>
+        <li>An optional local profile nickname, generated display name, and a profile photo saved in the app folder</li>
     </ul>
-    <p>Local counting works without sending this data to us. If you use optional cloud features, related statistics may also be stored in Supabase as described below.</p>
+    <p>The anonymous ID is created on the phone even when sharing stays off. Creating it on the phone does not send it to us. Local counting works without sending this data. Cloud profile and leaderboard data are sent only after you turn sharing on, as described below.</p>
 
     <h3>2.2 Cloud Data (Supabase)</h3>
-    <p>Optional leaderboard and profile sync use Supabase. Through Supabase we may store:</p>
+    <p>Leaderboard sharing is off until you turn it on in Settings and confirm. After you turn sharing on, the app may send the following to Supabase:</p>
     <ul>
-        <li>An anonymous, device-based user ID (no email, password, or phone number)</li>
-        <li>Optional profile fields such as username, display name, and avatar URL</li>
-        <li>Aggregate dhikr statistics used for leaderboards</li>
-        <li>Achievement information</li>
+        <li>The anonymous ID created on your phone, used as the cloud profile key (no email, password, or phone number)</li>
+        <li>A generated username and display name used on the leaderboard</li>
+        <li>Dhikr counts used for leaderboards, including all-time, daily, weekly, and monthly totals, and the last dhikr time</li>
+        <li>Unlocked trophy information</li>
+        <li>A profile photo and its public URL, only if you choose a photo from the gallery while sharing is on</li>
     </ul>
-    <p>We do not collect email addresses, phone numbers, or postal addresses for an account.</p>
+    <p>If you never turn sharing on, the app does not send this cloud profile or leaderboard data. A profile photo stays on the phone while sharing is off. We do not collect email addresses, phone numbers, or postal addresses for an account.</p>
 
     <h3>2.3 Information We Do NOT Collect</h3>
     <p>We do not collect, store, or transmit:</p>
@@ -73,7 +76,7 @@
 
     <h2>3. Third-Party Services</h2>
     <h3>3.1 Supabase</h3>
-    <p>Supabase is used only for optional cloud sync and leaderboard features. Data is sent over HTTPS and stored in a managed PostgreSQL database with Row Level Security enabled.</p>
+    <p>Supabase stores cloud profile and leaderboard data only after you turn sharing on. Opening the public leaderboard can still contact Supabase to show other people’s shared rows. Data is sent over HTTPS and stored in a managed PostgreSQL database with Row Level Security enabled.</p>
     <p><strong>Supabase privacy:</strong> <a href="https://supabase.com/privacy" target="_blank" rel="noopener">https://supabase.com/privacy</a></p>
     <p>The app does not use Google AdMob or any other advertising SDK.</p>
 
@@ -91,7 +94,7 @@
     <p>We take data security seriously:</p>
     <ul>
         <li>Local data is stored on your device using SharedPreferences</li>
-        <li>Optional cloud data is transmitted over HTTPS to Supabase</li>
+        <li>Cloud data sent after sharing is turned on is transmitted over HTTPS to Supabase</li>
         <li>No email/password user accounts are required</li>
     </ul>
     <p>However, please note that no method of electronic storage is 100% secure. While we strive to use commercially acceptable means to protect your data, we cannot guarantee its absolute security.</p>
@@ -110,19 +113,20 @@
     <ul>
         <li><strong>Access:</strong> Local data is accessible within the app</li>
         <li><strong>Export:</strong> You can export your local data at any time</li>
-        <li><strong>Delete:</strong> You can delete local data by uninstalling the app, clearing app data, or using in-app reset actions</li>
-        <li><strong>Cloud records:</strong> Contact us if you want cloud records tied to your anonymous ID removed</li>
+        <li><strong>Delete local data:</strong> You can delete local data by uninstalling the app, clearing app data, or using in-app reset actions</li>
+        <li><strong>Delete the cloud profile:</strong> In the app, open Profile and use Delete Account. You can also email <a href="mailto:tasbih.counter.zikirmatik@gmail.com">tasbih.counter.zikirmatik@gmail.com</a> and ask us to remove cloud records tied to your anonymous ID</li>
+        <li><strong>Turning sharing off is not full deletion:</strong> Turning sharing off hides you from the leaderboard. The cloud profile row, trophies, and an uploaded photo can remain until the cloud profile is deleted</li>
     </ul>
 
     <h2>8. Data Retention</h2>
     <p>Your data is retained:</p>
     <ul>
-        <li><strong>On your device:</strong> Until you uninstall the app or clear app data</li>
-        <li><strong>In Supabase:</strong> Optional cloud records remain until they are deleted or the backend data is reset</li>
+        <li><strong>On your device:</strong> Until you uninstall the app, clear app data, or delete the account in the app</li>
+        <li><strong>In Supabase:</strong> Cloud records created after sharing is turned on remain until the cloud profile is deleted in the app, an email deletion request is completed, or the backend data is reset. Turning sharing off does not delete the cloud profile row, trophies, or an uploaded photo</li>
     </ul>
 
     <h2>9. International Data Transfers</h2>
-    <p>Local counting data stays on your device. Optional Supabase cloud features may store data in infrastructure operated by Supabase, which can involve processing outside your country. See the Supabase privacy policy for details.</p>
+    <p>Local counting data stays on your device. After you turn sharing on, Supabase cloud features may store data in infrastructure operated by Supabase, which can involve processing outside your country. See the Supabase privacy policy for details.</p>
 
     <h2>10. Changes to This Privacy Policy</h2>
     <p>We may update this Privacy Policy from time to time. Changes will be posted on this page with an updated "Last updated" date. We encourage you to review this Privacy Policy periodically.</p>
@@ -131,12 +135,12 @@
     <h2>11. Permissions Explained</h2>
     <p>The app may request the following Android permissions:</p>
     <ul>
-        <li><strong>INTERNET:</strong> Required for optional Supabase cloud sync and leaderboard features</li>
-        <li><strong>ACCESS_NETWORK_STATE:</strong> To check connectivity for those optional cloud features</li>
+        <li><strong>INTERNET:</strong> Used for cloud profile and leaderboard features after sharing is turned on, and to view the public leaderboard</li>
+        <li><strong>ACCESS_NETWORK_STATE:</strong> To check connectivity for those cloud features</li>
         <li><strong>VIBRATE:</strong> For haptic feedback when counting dhikr (can be disabled in settings)</li>
         <li><strong>POST_NOTIFICATIONS / RECEIVE_BOOT_COMPLETED / SCHEDULE_EXACT_ALARM:</strong> For optional reminder notifications</li>
-        <li><strong>Camera and photo access:</strong> Optional, if you choose a profile photo</li>
     </ul>
+    <p>If you choose a profile photo, the app opens the gallery picker. The app does not take a camera photo for the profile picture. The photo is uploaded only if sharing is on; otherwise it stays on the phone.</p>
     <p>The app does not request location permission.</p>
 
     <h2>12. Contact Us</h2>
