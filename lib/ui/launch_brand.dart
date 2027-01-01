@@ -17,11 +17,18 @@ class LaunchBrand {
   static const Color cloudDeep = Color(0xFF12354E);
   static const String markAsset = 'assets/icons/launch_mark.png';
 
-  /// Short enough to read, long enough for the greeting to land.
-  static const Duration hold = Duration(milliseconds: 800);
+  /// Moon widget size shared by the native still and the Flutter splash.
+  static const double moonSize = 216;
 
-  /// Full moon to crescent, rise, glow, and greeting fade finish inside the hold.
-  static const Duration motion = Duration(milliseconds: 720);
+  /// Start pose: the full moon sits a little low, then rises into place.
+  static const double startRise = 28;
+
+  /// Long enough for the rise, clouds, and crescent settle to be followed,
+  /// then a short rest so the greeting can be read.
+  static const Duration hold = Duration(milliseconds: 2400);
+
+  /// Full moon to crescent, rise, glow, and cloud lift.
+  static const Duration motion = Duration(milliseconds: 1800);
 
   /// The launch greeting stays Arabic in every language.
   static const String greetingText = 'السلام عليكم';

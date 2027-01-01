@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zikirmatik_app/screens/splash_screen.dart';
 import 'package:zikirmatik_app/ui/launch_brand.dart';
+import 'package:zikirmatik_app/ui/launch_moon.dart';
 import 'package:zikirmatik_app/utils/localizations.dart';
 import 'package:zikirmatik_app/utils/initial_language.dart';
 
@@ -17,7 +18,7 @@ void main() {
     expect(LaunchBrand.greetingText, 'السلام عليكم');
   });
 
-  test('native launch assets keep the crescent on the calm brand color', () {
+  test('native launch assets keep the full moon on the calm brand color', () {
     final v21 = File('android/app/src/main/res/drawable-v21/launch_background.xml')
         .readAsStringSync();
     final base = File('android/app/src/main/res/drawable/launch_background.xml')
@@ -25,10 +26,18 @@ void main() {
     expect(v21.contains('@drawable/splash_mark'), isTrue);
     expect(base.contains('@drawable/splash_mark'), isTrue);
     expect(v21.contains('@drawable/launch_greeting'), isTrue);
+    expect(v21.contains('@drawable/launch_clouds'), isTrue);
+    expect(base.contains('@drawable/launch_clouds'), isTrue);
+    expect(v21.contains('android:width="216dp"'), isTrue);
     expect(v21.contains('?android:colorBackground'), isFalse);
 
     expect(
       File('android/app/src/main/res/drawable-mdpi/launch_greeting.png')
+          .existsSync(),
+      isTrue,
+    );
+    expect(
+      File('android/app/src/main/res/drawable-nodpi/launch_clouds.png')
           .existsSync(),
       isTrue,
     );
@@ -73,26 +82,32 @@ void main() {
         .readAsStringSync();
     expect(v31.contains('windowSplashScreenAnimatedIcon'), isTrue);
     expect(v31.contains('@drawable/splash_icon'), isTrue);
+    expect(v31.contains('windowSplashScreenBrandingImage'), isFalse);
+
+    final splashMark = File(
+      'android/app/src/main/res/drawable-mdpi/splash_mark.png',
+    );
+    expect(_pngSize(splashMark.readAsBytesSync()), (216, 216));
 
     final launchImage = File(
       'ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage.png',
     );
     final bytes = launchImage.readAsBytesSync();
     expect(bytes.length, greaterThan(200));
-    final size = _pngSize(bytes);
-    expect(size.$1, greaterThan(1));
-    expect(size.$2, greaterThan(1));
+    expect(_pngSize(bytes), (216, 216));
 
     final storyboard =
         File('ios/Runner/Base.lproj/LaunchScreen.storyboard').readAsStringSync();
     expect(storyboard.contains('LaunchImage'), isTrue);
+    expect(storyboard.contains('LaunchClouds'), isTrue);
     expect(storyboard.contains('السلام عليكم'), isTrue);
     expect(storyboard.contains('Peace be upon you'), isFalse);
     expect(storyboard.contains('red="1" green="1" blue="1"'), isFalse);
     expect(storyboard.contains('0.10980392156862745'), isTrue);
+    expect(storyboard.contains('constant="216"'), isTrue);
   });
 
-  test('splash and main keep a short hold and the settle motion', () {
+  test('splash and main keep a readable hold and the settle motion', () {
     final splash = File('lib/screens/splash_screen.dart').readAsStringSync();
     final main = File('lib/main.dart').readAsStringSync();
     expect(splash.contains('v1.0.0'), isFalse);
@@ -125,8 +140,10 @@ void main() {
     expect(LaunchBrand.moon, const Color(0xFFF7F4EE));
     expect(main.contains('milliseconds: 100'), isFalse);
     expect(main.contains('LaunchBrand.hold'), isTrue);
-    expect(LaunchBrand.hold.inMilliseconds, 800);
+    expect(LaunchBrand.hold.inMilliseconds, 2400);
+    expect(LaunchBrand.motion.inMilliseconds, 1800);
     expect(LaunchBrand.motion.inMilliseconds, lessThan(LaunchBrand.hold.inMilliseconds));
+    expect(LaunchBrand.startRise, 28);
   });
 
   testWidgets('splash shows the Arabic greeting and the real version',
@@ -139,6 +156,15 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
+
+    expect(find.text('السلام عليكم'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('السلام عليكم')).style?.color,
+      LaunchBrand.greeting,
+    );
+    final startMoon = tester.getRect(find.byType(LaunchMoon));
+
     await tester.pump(LaunchBrand.motion);
 
     expect(find.text('السلام عليكم'), findsOneWidget);
@@ -162,9 +188,13 @@ void main() {
       lessThan(12),
     );
 
+    final settledMoon = tester.getRect(find.byType(LaunchMoon));
+    expect(startMoon.center.dy, greaterThan(settledMoon.center.dy + 20));
+
     await tester.pumpWidget(
       MaterialApp(
         home: SplashScreen(
+          key: const ValueKey('en-splash'),
           localizations: AppLocalizations('en'),
           version: '1.4.15',
         ),

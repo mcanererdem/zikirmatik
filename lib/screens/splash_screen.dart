@@ -23,10 +23,9 @@ class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _rise;
-  late final Animation<double> _grow;
   late final Animation<double> _glow;
   late final Animation<double> _phase;
-  late final Animation<double> _greetingFade;
+  late final Animation<double> _footerFade;
 
   @override
   void initState() {
@@ -37,18 +36,17 @@ class _SplashScreenState extends State<SplashScreen>
     );
     final settle = CurvedAnimation(
       parent: _controller,
-      curve: Curves.easeOutCubic,
+      curve: Curves.easeInOutCubic,
     );
-    _rise = Tween<double>(begin: 28, end: 0).animate(settle);
-    _grow = Tween<double>(begin: 0.92, end: 1).animate(settle);
+    _rise = Tween<double>(begin: LaunchBrand.startRise, end: 0).animate(settle);
     _glow = Tween<double>(begin: 0.12, end: 0.38).animate(settle);
     _phase = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.12, 0.88, curve: Curves.easeInOutCubic),
+      curve: const Interval(0.18, 0.94, curve: Curves.easeInOutCubic),
     );
-    _greetingFade = CurvedAnimation(
+    _footerFade = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.28, 1, curve: Curves.easeOut),
+      curve: const Interval(0.42, 1, curve: Curves.easeOut),
     );
     _controller.forward();
   }
@@ -67,93 +65,85 @@ class _SplashScreenState extends State<SplashScreen>
 
     return Scaffold(
       backgroundColor: LaunchBrand.background,
-      body: SafeArea(
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, child) {
-            final rise = reduceMotion ? 0.0 : _rise.value;
-            final grow = reduceMotion ? 1.0 : _grow.value;
-            final glow = reduceMotion ? 0.28 : _glow.value;
-            final phase = reduceMotion ? 1.0 : _phase.value;
-            final fade = reduceMotion ? 1.0 : _greetingFade.value;
+      body: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final rise = reduceMotion ? 0.0 : _rise.value;
+          final glow = reduceMotion ? 0.28 : _glow.value;
+          final phase = reduceMotion ? 1.0 : _phase.value;
+          final footerFade = reduceMotion ? 1.0 : _footerFade.value;
+          final cloudRise = reduceMotion
+              ? 0.0
+              : rise / LaunchBrand.startRise;
 
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: LaunchClouds(rise: reduceMotion ? 0 : rise / 28),
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: LaunchClouds(rise: cloudRise),
+              ),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Transform.translate(
+                        offset: Offset(0, rise),
+                        child: LaunchMoon(
+                          phase: phase,
+                          glow: glow,
+                        ),
+                      ),
+                      const SizedBox(height: 36),
+                      Text(
+                        widget.localizations.launchGreeting,
+                        textAlign: TextAlign.center,
+                        textDirection: TextDirection.rtl,
+                        style: const TextStyle(
+                          fontFamily: 'Noto Sans Arabic',
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                          color: LaunchBrand.greeting,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                Column(
-                  children: [
-                    Expanded(
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 32),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Transform.translate(
-                                offset: Offset(0, rise),
-                                child: Transform.scale(
-                                  scale: grow,
-                                  child: LaunchMoon(
-                                    phase: phase,
-                                    glow: glow,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 36),
-                              Opacity(
-                                opacity: fade,
-                                child: Text(
-                                  widget.localizations.launchGreeting,
-                                  textAlign: TextAlign.center,
-                                  textDirection: TextDirection.rtl,
-                                  style: const TextStyle(
-                                    fontFamily: 'Noto Sans Arabic',
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.w700,
-                                    color: LaunchBrand.greeting,
-                                    height: 1.3,
-                                  ),
-                                ),
-                              ),
-                            ],
+              ),
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Opacity(
+                  opacity: footerFade,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (versionLabel.isNotEmpty)
+                          Text(
+                            versionLabel,
+                            style: GoogleFonts.notoSans(
+                              fontSize: 11,
+                              color: LaunchBrand.version,
+                            ),
+                          ),
+                        const SizedBox(height: 4),
+                        Text(
+                          LaunchBrand.rightsText,
+                          style: GoogleFonts.notoSans(
+                            fontSize: 10,
+                            color: LaunchBrand.rights,
                           ),
                         ),
-                      ),
+                      ],
                     ),
-                    Opacity(
-                      opacity: fade,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                        child: Column(
-                          children: [
-                            if (versionLabel.isNotEmpty)
-                              Text(
-                                versionLabel,
-                                style: GoogleFonts.notoSans(
-                                  fontSize: 11,
-                                  color: LaunchBrand.version,
-                                ),
-                              ),
-                            const SizedBox(height: 4),
-                            Text(
-                              LaunchBrand.rightsText,
-                              style: GoogleFonts.notoSans(
-                                fontSize: 10,
-                                color: LaunchBrand.rights,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ],
-            );
-          },
-        ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
