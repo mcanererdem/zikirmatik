@@ -12,6 +12,7 @@ abstract final class TrophyAssets {
   static const String catDiamond = 'assets/generated/cat/charm_diamond.png';
   static const String catPlatinum = 'assets/generated/cat/charm_platinum.png';
   static const String catSitting = 'assets/generated/cat/cat_sitting.png';
+  static const String catAwake = 'assets/generated/cat/cat_awake.png';
 
   static String pathForCupId(String cupId, {bool catTheme = false}) {
     if (catTheme) {

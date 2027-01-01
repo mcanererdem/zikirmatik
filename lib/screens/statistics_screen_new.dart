@@ -33,6 +33,9 @@ class StatisticsScreenNew extends StatefulWidget {
 }
 
 class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
+  static _StatisticsSnapshot? _cachedSnapshot;
+  static String? _cachedUserId;
+
   int _totalZikrs = 0;
   // Streak sistemi kaldırıldı - kafa karıştırıcıydı
   int _currentStreak = 0; // Geriye dönük uyumluluk için
@@ -51,6 +54,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
   String _mostProductiveDay = '';
   String _mostProductiveHour = '';
   int _activeDaysCount = 0;
+  Map<DateTime, int>? _dailyCountsCache;
 
   String get _notAvailableText => widget.localizations.translate('statistics_no_data');
 
@@ -61,6 +65,10 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
   @override
   void initState() {
     super.initState();
+    if (_cachedSnapshot != null && _cachedUserId == widget.currentUserId) {
+      _applySnapshot(_cachedSnapshot!);
+      _isLoading = false;
+    }
     _loadStatistics();
   }
 
@@ -75,8 +83,26 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
     super.dispose();
   }
 
+  void _applySnapshot(_StatisticsSnapshot snapshot) {
+    _totalZikrs = snapshot.totalZikrs;
+    _currentStreak = snapshot.currentStreak;
+    _longestStreak = snapshot.longestStreak;
+    _lastZikrDate = snapshot.lastZikrDate;
+    _weeklyZikrs = snapshot.weeklyZikrs;
+    _monthlyZikrs = snapshot.monthlyZikrs;
+    _yearlyZikrs = snapshot.yearlyZikrs;
+    _dailyAverage = snapshot.dailyAverage;
+    _weeklyData = snapshot.weeklyData;
+    _monthlyData = snapshot.monthlyData;
+    _hourlyDistribution = snapshot.hourlyDistribution;
+    _mostProductiveDay = snapshot.mostProductiveDay;
+    _mostProductiveHour = snapshot.mostProductiveHour;
+    _activeDaysCount = snapshot.activeDaysCount;
+  }
+
   Future<void> _loadStatistics() async {
     try {
+      _dailyCountsCache = null;
       final prefs = await SharedPreferences.getInstance();
       final totalZikrs = prefs.getInt('total_zikrs_${widget.currentUserId}') ?? 0;
       final lastZikrDateStr = prefs.getString('last_zikr_date_${widget.currentUserId}');
@@ -111,21 +137,26 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
       final activeDaysCount = _calculateActiveDaysCount(prefs);
       
       if (!mounted) return;
+      final snapshot = _StatisticsSnapshot(
+        totalZikrs: totalZikrs,
+        currentStreak: currentStreak,
+        longestStreak: longestStreak,
+        lastZikrDate: lastZikrDate,
+        weeklyZikrs: weeklyZikrs,
+        monthlyZikrs: monthlyZikrs,
+        yearlyZikrs: yearlyZikrs,
+        dailyAverage: dailyAverage,
+        weeklyData: weeklyData,
+        monthlyData: monthlyData,
+        hourlyDistribution: hourlyDistribution,
+        mostProductiveDay: mostProductiveDay,
+        mostProductiveHour: mostProductiveHour,
+        activeDaysCount: activeDaysCount,
+      );
+      _cachedSnapshot = snapshot;
+      _cachedUserId = widget.currentUserId;
       setState(() {
-        _totalZikrs = totalZikrs;
-        _currentStreak = currentStreak;
-        _longestStreak = longestStreak;
-        _lastZikrDate = lastZikrDate;
-        _weeklyZikrs = weeklyZikrs;
-        _monthlyZikrs = monthlyZikrs;
-        _yearlyZikrs = yearlyZikrs;
-        _dailyAverage = dailyAverage;
-        _weeklyData = weeklyData;
-        _monthlyData = monthlyData;
-        _hourlyDistribution = hourlyDistribution;
-        _mostProductiveDay = mostProductiveDay;
-        _mostProductiveHour = mostProductiveHour;
-        _activeDaysCount = activeDaysCount;
+        _applySnapshot(snapshot);
         _isLoading = false;
       });
       
@@ -142,6 +173,8 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
 
   // Yeni yardımcı metodlar
   Map<DateTime, int> _dailyCountsByDate(SharedPreferences prefs) {
+    final cached = _dailyCountsCache;
+    if (cached != null) return cached;
     final canonical = <DateTime, int>{};
     final legacy = <DateTime, int>{};
     for (final key in prefs.getKeys()) {
@@ -157,6 +190,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
     for (final entry in legacy.entries) {
       canonical.putIfAbsent(entry.key, () => entry.value);
     }
+    _dailyCountsCache = canonical;
     return canonical;
   }
 
@@ -1159,4 +1193,38 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
     if (_totalZikrs >= 100) return 1;
     return 0;
   }
+}
+
+class _StatisticsSnapshot {
+  const _StatisticsSnapshot({
+    required this.totalZikrs,
+    required this.currentStreak,
+    required this.longestStreak,
+    required this.lastZikrDate,
+    required this.weeklyZikrs,
+    required this.monthlyZikrs,
+    required this.yearlyZikrs,
+    required this.dailyAverage,
+    required this.weeklyData,
+    required this.monthlyData,
+    required this.hourlyDistribution,
+    required this.mostProductiveDay,
+    required this.mostProductiveHour,
+    required this.activeDaysCount,
+  });
+
+  final int totalZikrs;
+  final int currentStreak;
+  final int longestStreak;
+  final DateTime? lastZikrDate;
+  final int weeklyZikrs;
+  final int monthlyZikrs;
+  final int yearlyZikrs;
+  final double dailyAverage;
+  final List<Map<String, dynamic>> weeklyData;
+  final List<Map<String, dynamic>> monthlyData;
+  final Map<String, int> hourlyDistribution;
+  final String mostProductiveDay;
+  final String mostProductiveHour;
+  final int activeDaysCount;
 }

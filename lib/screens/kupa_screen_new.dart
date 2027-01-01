@@ -27,6 +27,15 @@ class KupaScreenNew extends StatefulWidget {
 }
 
 class _KupaScreenNewState extends State<KupaScreenNew> {
+  static List<Map<String, dynamic>>? _cachedCups;
+  static Map<String, bool>? _cachedUnlocked;
+  static String? _cachedUserId;
+  static int? _cachedTotal;
+  static String _cachedNextName = '';
+  static int _cachedNextRequirement = 0;
+  static double _cachedProgress = 0;
+  static String _cachedLanguage = 'en';
+
   int _totalZikrs = 0;
   List<Map<String, dynamic>> _allCups = [];
   Map<String, bool> _unlockedCups = {};
@@ -42,10 +51,17 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
   @override
   void initState() {
     super.initState();
-    // Sayfa açıldığında hemen güncelle
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _refreshData();
-    });
+    if (_cachedCups != null && _cachedUserId == widget.currentUserId) {
+      _allCups = List<Map<String, dynamic>>.from(_cachedCups!);
+      _unlockedCups = Map<String, bool>.from(_cachedUnlocked ?? const {});
+      _totalZikrs = _cachedTotal ?? 0;
+      _nextCupName = _cachedNextName;
+      _nextCupRequirement = _cachedNextRequirement;
+      _progressToNextCup = _cachedProgress;
+      _currentLanguage = _cachedLanguage;
+      _isLoading = false;
+    }
+    _refreshData();
   }
 
   @override
@@ -158,6 +174,14 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
       _checkForNewUnlocks();
 
       if (!mounted) return;
+      _cachedCups = List<Map<String, dynamic>>.from(_allCups);
+      _cachedUnlocked = Map<String, bool>.from(_unlockedCups);
+      _cachedUserId = widget.currentUserId;
+      _cachedTotal = _totalZikrs;
+      _cachedNextName = _nextCupName;
+      _cachedNextRequirement = _nextCupRequirement;
+      _cachedProgress = _progressToNextCup;
+      _cachedLanguage = _currentLanguage;
       setState(() {
         _isLoading = false;
       });
