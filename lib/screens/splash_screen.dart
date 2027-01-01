@@ -22,11 +22,11 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _rise;
-  late final Animation<double> _grow;
+  late final Animation<double> _moonTravel;
+  late final Animation<double> _cloudDrift;
   late final Animation<double> _glow;
   late final Animation<double> _phase;
-  late final Animation<double> _greetingFade;
+  late final Animation<double> _footerFade;
 
   @override
   void initState() {
@@ -35,20 +35,23 @@ class _SplashScreenState extends State<SplashScreen>
       vsync: this,
       duration: LaunchBrand.motion,
     );
-    final settle = CurvedAnimation(
+    // Moon finishes its longer path before the clouds finish drifting.
+    _moonTravel = CurvedAnimation(
       parent: _controller,
-      curve: Curves.easeOutCubic,
+      curve: const Interval(0.0, 0.74, curve: Curves.easeInOutCubic),
     );
-    _rise = Tween<double>(begin: 28, end: 0).animate(settle);
-    _grow = Tween<double>(begin: 0.92, end: 1).animate(settle);
-    _glow = Tween<double>(begin: 0.12, end: 0.38).animate(settle);
+    _cloudDrift = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeInOutSine,
+    );
+    _glow = Tween<double>(begin: 0.12, end: 0.38).animate(_moonTravel);
     _phase = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.12, 0.88, curve: Curves.easeInOutCubic),
+      curve: const Interval(0.20, 0.74, curve: Curves.easeInOutCubic),
     );
-    _greetingFade = CurvedAnimation(
+    _footerFade = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.28, 1, curve: Curves.easeOut),
+      curve: const Interval(0.48, 1, curve: Curves.easeOut),
     );
     _controller.forward();
   }
@@ -67,66 +70,72 @@ class _SplashScreenState extends State<SplashScreen>
 
     return Scaffold(
       backgroundColor: LaunchBrand.background,
-      body: SafeArea(
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, child) {
-            final rise = reduceMotion ? 0.0 : _rise.value;
-            final grow = reduceMotion ? 1.0 : _grow.value;
-            final glow = reduceMotion ? 0.28 : _glow.value;
-            final phase = reduceMotion ? 1.0 : _phase.value;
-            final fade = reduceMotion ? 1.0 : _greetingFade.value;
+      body: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final moonT = reduceMotion ? 1.0 : _moonTravel.value;
+          final cloudDrift = reduceMotion ? 0.0 : _cloudDrift.value;
+          final glow = reduceMotion ? 0.28 : _glow.value;
+          final phase = reduceMotion ? 1.0 : _phase.value;
+          final footerFade = reduceMotion ? 1.0 : _footerFade.value;
 
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: LaunchClouds(rise: reduceMotion ? 0 : rise / 28),
-                ),
-                Column(
-                  children: [
-                    Expanded(
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 32),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Transform.translate(
-                                offset: Offset(0, rise),
-                                child: Transform.scale(
-                                  scale: grow,
-                                  child: LaunchMoon(
-                                    phase: phase,
-                                    glow: glow,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 36),
-                              Opacity(
-                                opacity: fade,
-                                child: Text(
-                                  widget.localizations.launchGreeting,
-                                  textAlign: TextAlign.center,
-                                  textDirection: TextDirection.rtl,
-                                  style: const TextStyle(
-                                    fontFamily: 'Noto Sans Arabic',
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.w700,
-                                    color: LaunchBrand.greeting,
-                                    height: 1.3,
-                                  ),
-                                ),
-                              ),
-                            ],
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              const moonSize = LaunchBrand.moonSize;
+              final start = Offset(
+                6,
+                constraints.maxHeight - moonSize - 18,
+              );
+              final end = Offset(
+                (constraints.maxWidth - moonSize) / 2,
+                constraints.maxHeight * 0.40 - moonSize / 2,
+              );
+              final moonOffset = Offset.lerp(start, end, moonT)!;
+
+              return Stack(
+                children: [
+                  Positioned.fill(
+                    child: LaunchClouds(drift: cloudDrift),
+                  ),
+                  Positioned(
+                    left: moonOffset.dx,
+                    top: moonOffset.dy,
+                    child: LaunchMoon(
+                      phase: phase,
+                      glow: glow,
+                    ),
+                  ),
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(32, 28, 32, 0),
+                        child: Text(
+                          widget.localizations.launchGreeting,
+                          textAlign: TextAlign.center,
+                          textDirection: TextDirection.rtl,
+                          style: const TextStyle(
+                            fontFamily: LaunchBrand.greetingFont,
+                            fontSize: 34,
+                            fontWeight: FontWeight.w700,
+                            color: LaunchBrand.greeting,
+                            height: 1.35,
                           ),
                         ),
                       ),
                     ),
-                    Opacity(
-                      opacity: fade,
+                  ),
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Opacity(
+                      opacity: footerFade,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             if (versionLabel.isNotEmpty)
                               Text(
@@ -148,12 +157,12 @@ class _SplashScreenState extends State<SplashScreen>
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ],
-            );
-          },
-        ),
+                  ),
+                ],
+              );
+            },
+          );
+        },
       ),
     );
   }

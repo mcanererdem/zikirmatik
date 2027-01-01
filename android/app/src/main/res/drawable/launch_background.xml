@@ -1,18 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/launch_bg" />
+    <item>
+        <bitmap
+            android:gravity="fill"
+            android:src="@drawable/launch_clouds" />
+    </item>
     <item
-        android:width="120dp"
-        android:height="120dp"
-        android:gravity="center"
-        android:bottom="36dp">
+        android:width="216dp"
+        android:height="216dp"
+        android:gravity="bottom|left"
+        android:left="6dp"
+        android:bottom="18dp">
         <bitmap
             android:gravity="center"
             android:src="@drawable/splash_mark" />
     </item>
     <item
-        android:gravity="center"
-        android:top="132dp">
+        android:gravity="top|center_horizontal"
+        android:top="52dp">
         <bitmap
             android:gravity="center"
             android:src="@drawable/launch_greeting" />

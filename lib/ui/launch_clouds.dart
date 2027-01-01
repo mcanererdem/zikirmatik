@@ -1,34 +1,34 @@
 import 'package:flutter/material.dart';
 import 'launch_brand.dart';
 
-/// Soft, numerous cumulus. The moon rises in the gap between them.
+/// Soft, numerous cumulus. Clouds drift left and right on their own.
 class LaunchClouds extends StatelessWidget {
-  final double rise;
+  final double drift;
 
   const LaunchClouds({
     super.key,
-    required this.rise,
+    required this.drift,
   });
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      painter: _LaunchCloudPainter(rise: rise),
+      painter: _LaunchCloudPainter(drift: drift),
       child: const SizedBox.expand(),
     );
   }
 }
 
 class _LaunchCloudPainter extends CustomPainter {
-  final double rise;
+  final double drift;
 
-  const _LaunchCloudPainter({required this.rise});
+  const _LaunchCloudPainter({required this.drift});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final lift = rise * 12;
     final w = size.width;
     final h = size.height;
+    final t = drift.clamp(0.0, 1.0);
 
     final mist = Paint()
       ..shader = LinearGradient(
@@ -42,24 +42,24 @@ class _LaunchCloudPainter extends CustomPainter {
       ).createShader(Rect.fromLTWH(0, h * 0.36, w, h * 0.64));
 
     final clouds = <_CloudSpec>[
-      _CloudSpec(Offset(w * 0.02, h * 0.22 + lift * 0.2), w * 0.38, h * 0.16, 0.28, 0.16),
-      _CloudSpec(Offset(w * 0.58, h * 0.20 + lift * 0.2), w * 0.40, h * 0.17, 0.26, 0.15),
-      _CloudSpec(Offset(w * 0.28, h * 0.30 + lift * 0.25), w * 0.34, h * 0.15, 0.24, 0.14),
-      _CloudSpec(Offset(-w * 0.10, h * 0.36 + lift * 0.5), w * 0.62, h * 0.26, 0.36, 0.18),
-      _CloudSpec(Offset(w * 0.52, h * 0.38 + lift * 0.45), w * 0.64, h * 0.28, 0.34, 0.17),
-      _CloudSpec(Offset(w * 0.18, h * 0.46 + lift * 0.3), w * 0.46, h * 0.22, 0.30, 0.15),
-      _CloudSpec(Offset(-w * 0.14, h * 0.54), w * 0.72, h * 0.32, 0.40, 0.18),
-      _CloudSpec(Offset(w * 0.46, h * 0.56), w * 0.74, h * 0.34, 0.38, 0.17),
-      _CloudSpec(Offset(w * 0.08, h * 0.66), w * 0.58, h * 0.28, 0.36, 0.16),
-      _CloudSpec(Offset(w * 0.40, h * 0.70), w * 0.70, h * 0.30, 0.34, 0.15),
-      _CloudSpec(Offset(-w * 0.06, h * 0.78), w * 0.78, h * 0.28, 0.38, 0.14),
-      _CloudSpec(Offset(w * 0.36, h * 0.82), w * 0.76, h * 0.26, 0.36, 0.13),
+      _CloudSpec(Offset(w * 0.02, h * 0.22), w * 0.38, h * 0.16, 0.28, 0.16, -18),
+      _CloudSpec(Offset(w * 0.58, h * 0.20), w * 0.40, h * 0.17, 0.26, 0.15, 16),
+      _CloudSpec(Offset(w * 0.28, h * 0.30), w * 0.34, h * 0.15, 0.24, 0.14, -12),
+      _CloudSpec(Offset(-w * 0.10, h * 0.36), w * 0.62, h * 0.26, 0.36, 0.18, 22),
+      _CloudSpec(Offset(w * 0.52, h * 0.38), w * 0.64, h * 0.28, 0.34, 0.17, -20),
+      _CloudSpec(Offset(w * 0.18, h * 0.46), w * 0.46, h * 0.22, 0.30, 0.15, 14),
+      _CloudSpec(Offset(-w * 0.14, h * 0.54), w * 0.72, h * 0.32, 0.40, 0.18, -16),
+      _CloudSpec(Offset(w * 0.46, h * 0.56), w * 0.74, h * 0.34, 0.38, 0.17, 18),
+      _CloudSpec(Offset(w * 0.08, h * 0.66), w * 0.58, h * 0.28, 0.36, 0.16, -14),
+      _CloudSpec(Offset(w * 0.40, h * 0.70), w * 0.70, h * 0.30, 0.34, 0.15, 12),
+      _CloudSpec(Offset(-w * 0.06, h * 0.78), w * 0.78, h * 0.28, 0.38, 0.14, 20),
+      _CloudSpec(Offset(w * 0.36, h * 0.82), w * 0.76, h * 0.26, 0.36, 0.13, -18),
     ];
 
     for (final cloud in clouds) {
       _cumulus(
         canvas,
-        cloud.origin,
+        cloud.origin + Offset(cloud.travel * t, 0),
         cloud.width,
         cloud.height,
         LaunchBrand.cloudMid.withValues(alpha: cloud.bodyAlpha),
@@ -112,7 +112,7 @@ class _LaunchCloudPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _LaunchCloudPainter oldDelegate) {
-    return oldDelegate.rise != rise;
+    return oldDelegate.drift != drift;
   }
 }
 
@@ -122,6 +122,7 @@ class _CloudSpec {
   final double height;
   final double bodyAlpha;
   final double lightAlpha;
+  final double travel;
 
   const _CloudSpec(
     this.origin,
@@ -129,5 +130,6 @@ class _CloudSpec {
     this.height,
     this.bodyAlpha,
     this.lightAlpha,
+    this.travel,
   );
 }
