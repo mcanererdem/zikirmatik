@@ -97,7 +97,20 @@ void main() {
     expect(splash.contains('launchGreeting'), isTrue);
     expect(splash.contains('LaunchBrand.motion'), isTrue);
     expect(splash.contains('Noto Sans Arabic'), isTrue);
+    expect(splash.contains('LaunchBrand.rightsText'), isTrue);
+    expect(splash.contains('LaunchMoon'), isTrue);
+    expect(splash.contains('LaunchClouds'), isTrue);
+    expect(
+      File('lib/ui/launch_moon.dart').readAsStringSync().contains('LaunchBrand.glow'),
+      isTrue,
+    );
+    expect(
+      File('lib/ui/launch_moon.dart').readAsStringSync().contains('PathOperation.difference'),
+      isTrue,
+    );
     expect(File('assets/fonts/NotoSansArabic-Bold.ttf').existsSync(), isTrue);
+    expect(LaunchBrand.rightsText, 'All rights reserved');
+    expect(LaunchBrand.moon, const Color(0xFFF7F4EE));
     expect(main.contains('milliseconds: 100'), isFalse);
     expect(main.contains('LaunchBrand.hold'), isTrue);
     expect(LaunchBrand.hold.inMilliseconds, 800);
@@ -119,8 +132,23 @@ void main() {
     expect(find.text('السلام عليكم'), findsOneWidget);
     expect(find.text('Selamün aleyküm'), findsNothing);
     expect(find.text('v1.4.15'), findsOneWidget);
+    expect(find.text('All rights reserved'), findsOneWidget);
     expect(find.text('v1.0.0'), findsNothing);
     expect(find.text('Yükleniyor...'), findsNothing);
+
+    final greetingY = tester.getCenter(find.text('السلام عليكم')).dy;
+    final versionY = tester.getCenter(find.text('v1.4.15')).dy;
+    final rightsY = tester.getCenter(find.text('All rights reserved')).dy;
+    expect(versionY, greaterThan(greetingY + 80));
+    expect(rightsY, greaterThan(versionY));
+    expect(
+      tester.widget<Text>(find.text('v1.4.15')).style?.fontSize,
+      lessThan(13),
+    );
+    expect(
+      tester.widget<Text>(find.text('All rights reserved')).style?.fontSize,
+      lessThan(12),
+    );
 
     await tester.pumpWidget(
       MaterialApp(
@@ -132,6 +160,7 @@ void main() {
     );
     await tester.pump(LaunchBrand.motion);
     expect(find.text('السلام عليكم'), findsOneWidget);
+    expect(find.text('All rights reserved'), findsOneWidget);
     expect(find.text('Peace be upon you'), findsNothing);
   });
 }
