@@ -189,11 +189,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   }
 
   Future<void> _generateUserId() async {
-    try {
-      _currentUserId = await WidgetService.ensureUserId();
-    } catch (e) {
-      debugPrint('Local user ID fallback after storage error: $e');
-    }
+    _currentUserId = await WidgetService.ensureUserId();
     debugPrint('👤 Local user ID ready: $_currentUserId');
   }
 

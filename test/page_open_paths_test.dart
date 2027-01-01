@@ -27,6 +27,15 @@ void main() {
     expect(body.contains('getCupLeaderboard'), isTrue);
   });
 
+  test('home still waits for the saved guest id before settings finish', () {
+    final source = File('lib/screens/home_page.dart').readAsStringSync();
+    final generate = source.indexOf('Future<void> _generateUserId()');
+    expect(generate, greaterThanOrEqualTo(0));
+    final body = source.substring(generate, generate + 220);
+    expect(body.contains('_currentUserId = await WidgetService.ensureUserId();'), isTrue);
+    expect(body.contains('millisecondsSinceEpoch'), isFalse);
+  });
+
   test('statistics loading still offers a back button', () {
     final source =
         File('lib/screens/statistics_screen_new.dart').readAsStringSync();
