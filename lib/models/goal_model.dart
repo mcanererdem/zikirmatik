@@ -84,3 +84,14 @@ class Goal {
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 }
+
+/// Replaces the active goal of the same type, keeping completed and other-period goals.
+List<Goal> upsertActiveGoal(List<Goal> goals, Goal next) {
+  return [
+    for (final goal in goals)
+      if (goal.id != next.id &&
+          !(goal.type == next.type && !goal.isCompleted && !goal.isExpired()))
+        goal,
+    next,
+  ];
+}

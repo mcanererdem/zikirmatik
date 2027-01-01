@@ -14,7 +14,10 @@ import '../utils/daily_warrior_trophy.dart';
 import '../utils/leaderboard_identity.dart';
 import '../utils/progress_share.dart';
 import '../models/user_profile_model.dart';
+import '../models/goal_model.dart';
+import '../models/zikr_model.dart';
 import '../screens/home_page.dart' as home;
+import '../widgets/goal_dialog.dart';
 import '../screens/about_screen_new.dart';
 import '../screens/support_screen_new.dart';
 import '../screens/import_export_screen.dart';
@@ -119,6 +122,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   cacheExtent: 200,
                   addRepaintBoundaries: true,
                   children: [
+                    RepaintBoundary(child: _buildGoalsSection()),
                     RepaintBoundary(child: _buildThemeSection()),
                     RepaintBoundary(child: _buildLanguageSection()),
                     RepaintBoundary(child: _buildNotificationSection()),
@@ -319,6 +323,86 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildGoalsSection() {
+    final localizations = AppLocalizations(_currentLanguage);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: CalmStyle.surface(_currentTheme),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: CalmStyle.border(_currentTheme)),
+      ),
+      child: InkWell(
+        key: const Key('settings-goals-entry'),
+        onTap: _openGoals,
+        borderRadius: BorderRadius.circular(12),
+        child: Row(
+          children: [
+            Icon(AppIcons.goals, color: _currentTheme.accentColor, size: 24),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    localizations.goals,
+                    style: GoogleFonts.notoSans(
+                      color: _currentTheme.textColor,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    localizations.feature_goals,
+                    style: GoogleFonts.notoSans(
+                      color: _currentTheme.textColor.withValues(alpha: 0.7),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              AppIcons.chevron,
+              color: _currentTheme.textColor.withValues(alpha: 0.6),
+              size: 16,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openGoals() async {
+    final goals = await _settingsService.getGoals();
+    final customZikrs = await _settingsService.getCustomZikrs();
+    final editedDefaultZikrs = await _settingsService.getEditedDefaultZikrs();
+    final defaultZikrs = [...DefaultZikrs.zikrs];
+    for (final edited in editedDefaultZikrs) {
+      final idx = defaultZikrs.indexWhere((z) => z.id == edited.id);
+      if (idx != -1) {
+        defaultZikrs[idx] = edited.copyWith(isEditable: true);
+      }
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => GoalDialog(
+        themeConfig: _currentTheme,
+        localizations: AppLocalizations(_currentLanguage),
+        currentGoals: goals,
+        availableZikrs: [...defaultZikrs, ...customZikrs],
+        currentLanguage: _currentLanguage,
+        onGoalSet: (goal) async {
+          await _settingsService.saveGoals(upsertActiveGoal(goals, goal));
+          widget.onSettingsChanged?.call();
+        },
       ),
     );
   }
