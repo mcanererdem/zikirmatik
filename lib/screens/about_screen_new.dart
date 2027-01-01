@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/theme_model.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
+import '../ui/theme_atmosphere.dart';
 
 class AboutScreenNew extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -24,32 +25,34 @@ class AboutScreenNew extends StatefulWidget {
 class _AboutScreenNewState extends State<AboutScreenNew> {
   @override
   Widget build(BuildContext context) {
+    final aboutTitle = DynamicLocalizationHelper.getText({
+      'tr': 'Hakkımızda',
+      'en': 'About',
+      'ar': 'حول التطبيق',
+      'id': 'Tentang',
+      'ur': 'ہمارے بارے میں',
+      'bn': 'অ্যাপ সম্পর্কে',
+      'ms': 'Perihal',
+      'fa': 'درباره برنامه',
+      'fr': 'À propos',
+      'zh': '关于',
+      'ja': 'このアプリについて',
+      'ru': 'О приложении',
+      'de': 'Über die App',
+      'sw': 'Kuhusu',
+      'ha': 'Game da app',
+    });
     return Scaffold(
       backgroundColor: widget.themeConfig.backgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
-          DynamicLocalizationHelper.getText({
-            'tr': 'Hakkımızda',
-            'en': 'About',
-            'ar': 'حول التطبيق',
-            'id': 'Tentang',
-            'ur': 'ہمارے بارے میں',
-            'bn': 'অ্যাপ সম্পর্কে',
-            'ms': 'Perihal',
-            'fa': 'درباره برنامه',
-            'fr': 'À propos',
-            'zh': '关于',
-            'ja': 'このアプリについて',
-            'ru': 'О приложении',
-            'de': 'Über die App',
-            'sw': 'Kuhusu',
-            'ha': 'Game da app',
-          }),
-          style: GoogleFonts.notoSans(
-            color: widget.themeConfig.textColor,
-            fontWeight: FontWeight.bold,
+          aboutTitle,
+          style: ThemeAtmosphere.titleStyle(
+            widget.themeConfig,
+            weight: FontWeight.w700,
+            text: aboutTitle,
           ),
         ),
         leading: IconButton(
@@ -59,11 +62,13 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
             color: widget.themeConfig.textColor,
           ),
         ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(22),
+          child: ThemeHeaderMotif(theme: widget.themeConfig),
+        ),
       ),
       body: Container(
-        decoration: BoxDecoration(
-          gradient: widget.themeConfig.backgroundGradient,
-        ),
+        decoration: ThemeAtmosphere.decoration(widget.themeConfig, context),
         child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(

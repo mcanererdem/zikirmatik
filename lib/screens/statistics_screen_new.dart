@@ -16,6 +16,7 @@ import '../utils/weekly_chart_scale.dart';
 import '../utils/export_display_name.dart';
 import '../ui/app_icons.dart';
 import '../ui/calm_style.dart';
+import '../ui/theme_atmosphere.dart';
 
 class StatisticsScreenNew extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -508,9 +509,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Container(
-        decoration: BoxDecoration(
-          gradient: widget.themeConfig.backgroundGradient,
-        ),
+        decoration: ThemeAtmosphere.decoration(widget.themeConfig, context),
         child: _isLoading
             ? SafeArea(
                 child: Column(
@@ -559,10 +558,11 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
                         const SizedBox(width: 10),
                         Text(
                           _getStatisticsTitle(),
-                          style: GoogleFonts.notoSans(
-                            color: widget.themeConfig.textColor,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
+                          style: ThemeAtmosphere.titleStyle(
+                            widget.themeConfig,
+                            size: 24,
+                            weight: FontWeight.w700,
+                            text: _getStatisticsTitle(),
                           ),
                         ),
                         const Spacer(),
@@ -575,6 +575,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
                         ),
                       ],
                     ),
+                    ThemeHeaderMotif(theme: widget.themeConfig),
                     
                     const SizedBox(height: 20),
                     

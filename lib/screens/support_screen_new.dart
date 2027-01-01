@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/theme_model.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
+import '../ui/theme_atmosphere.dart';
 
 class SupportScreenNew extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -34,9 +35,10 @@ class _SupportScreenNewState extends State<SupportScreenNew> {
         iconTheme: IconThemeData(color: widget.themeConfig.textColor),
         title: Text(
           widget.localizations.translate('contact'),
-          style: GoogleFonts.notoSans(
-            color: widget.themeConfig.textColor,
-            fontWeight: FontWeight.bold,
+          style: ThemeAtmosphere.titleStyle(
+            widget.themeConfig,
+            weight: FontWeight.w700,
+            text: widget.localizations.translate('contact'),
           ),
         ),
         leading: IconButton(
@@ -46,11 +48,13 @@ class _SupportScreenNewState extends State<SupportScreenNew> {
             color: widget.themeConfig.textColor,
           ),
         ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(22),
+          child: ThemeHeaderMotif(theme: widget.themeConfig),
+        ),
       ),
       body: Container(
-        decoration: BoxDecoration(
-          gradient: widget.themeConfig.backgroundGradient,
-        ),
+        decoration: ThemeAtmosphere.decoration(widget.themeConfig, context),
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(

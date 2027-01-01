@@ -13,6 +13,7 @@ import '../utils/language_utils.dart';
 import '../utils/trophy_assets.dart';
 import '../widgets/progress_ring.dart';
 import '../ui/app_icons.dart';
+import '../ui/theme_atmosphere.dart';
 import '../services/settings_service.dart';
 import '../services/audio_manager.dart';
 import '../services/counter_logic.dart';
@@ -107,36 +108,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     if (identical(_cachedBackgroundTheme, _currentTheme) && _cachedBackgroundDecoration != null) {
       return _cachedBackgroundDecoration!;
     }
-    final isLightTheme = _currentTheme.textColor.computeLuminance() < 0.5;
-    final generatedAsset = isLightTheme
-        ? 'assets/generated/backgrounds/app_bg_light.png'
-        : 'assets/generated/backgrounds/app_bg_dark.png';
-    final fallbackAsset = isLightTheme
-        ? 'assets/backgrounds/light_bg.png'
-        : 'assets/backgrounds/dark_bg.png';
-
-    // Theme'in opsiyonel asset override'ı varsa onu, yoksa generated default'ı kullanalım.
-    final themeAsset = isLightTheme
-        ? _currentTheme.lightBackgroundAsset
-        : _currentTheme.darkBackgroundAsset;
-    final asset = themeAsset ?? generatedAsset ?? fallbackAsset;
-    final usePhotoBackground =
-        _currentTheme.id != 'calm' && _currentTheme.id != 'cat';
-
-    // Arka plan görselleri kaynakta çok yüksek çözünürlükte (ör. 1376x3072, 7MB);
-    // tam çözünürlükte decode etmek her tema/mod değişiminde UI thread'i donduruyordu.
-    // Ekran genişliğine göre decode boyutunu sınırla.
-    final screenWidthPx = (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context)).round();
-    final decoration = BoxDecoration(
-      gradient: _currentTheme.backgroundGradient,
-      image: usePhotoBackground
-          ? DecorationImage(
-              image: ResizeImage(AssetImage(asset), width: screenWidthPx),
-              fit: BoxFit.cover,
-              opacity: 0.18,
-            )
-          : null,
-    );
+    // Plain themes stay a clean gradient. Motif and cute themes lay a quiet
+    // overlay behind the count; Graphite never picks up a pattern.
+    final decoration = ThemeAtmosphere.decoration(_currentTheme, context);
     _cachedBackgroundTheme = _currentTheme;
     _cachedBackgroundDecoration = decoration;
     return decoration;
@@ -1346,7 +1320,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                 children: [
                   const SizedBox(height: 8),
                   _buildHeader(),
-                  const SizedBox(height: 18),
+                  ThemeHeaderMotif(theme: _currentTheme),
+                  const SizedBox(height: 10),
                   _buildCounterDisplay(),
                   const SizedBox(height: 8),
                   Text(
@@ -1442,12 +1417,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                       children: [
                         Text(
                           _getProfileDisplayName(),
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: _currentTheme.textColor,
-                            letterSpacing: 0.5,
-                          ),
+                          style: ThemeAtmosphere.titleStyle(
+                            _currentTheme,
+                            size: 16,
+                            weight: FontWeight.w700,
+                            text: _getProfileDisplayName(),
+                          ).copyWith(letterSpacing: 0.5),
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
@@ -1557,12 +1532,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       fit: BoxFit.scaleDown,
       child: Text(
         '$_counter',
-        style: TextStyle(
-          fontSize: 88 * _fontSize,
-          fontWeight: FontWeight.w600,
-          color: _currentTheme.textColor,
-          height: 1,
-          letterSpacing: -1,
+        style: ThemeAtmosphere.counterStyle(
+          _currentTheme,
+          size: 88 * _fontSize,
         ),
       ),
     );

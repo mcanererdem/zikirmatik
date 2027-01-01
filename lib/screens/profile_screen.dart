@@ -17,6 +17,7 @@ import '../services/supabase_service.dart';
 import '../services/notification_service.dart';
 import '../services/secure_storage_service.dart';
 import '../utils/leaderboard_identity.dart';
+import '../ui/theme_atmosphere.dart';
 
 class ProfileScreen extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -1839,19 +1840,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         title: Text(
           widget.localizations.profile,
-          style: GoogleFonts.notoSans(
-            color: widget.themeConfig.textColor,
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
+          style: ThemeAtmosphere.titleStyle(
+            widget.themeConfig,
+            size: 22,
+            weight: FontWeight.w700,
+            text: widget.localizations.profile,
           ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(22),
+          child: ThemeHeaderMotif(theme: widget.themeConfig),
         ),
       ),
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: widget.themeConfig.backgroundGradient,
-        ),
+        decoration: ThemeAtmosphere.decoration(widget.themeConfig, context),
         child: _isLoading
           ? Center(
               child: CircularProgressIndicator(
