@@ -20,15 +20,15 @@ class LaunchBrand {
   /// Moon widget size shared by the native still and the Flutter splash.
   static const double moonSize = 216;
 
-  /// Start pose: the full moon sits a little low, then rises into place.
-  static const double startRise = 28;
+  /// Greeting face for the launch screen. Amiri is a literary naskh.
+  static const String greetingFont = 'Amiri';
 
-  /// Long enough for the rise, clouds, and crescent settle to be followed,
+  /// Long enough for the longer moon path, cloud drift, and crescent settle,
   /// then a short rest so the greeting can be read.
-  static const Duration hold = Duration(milliseconds: 2400);
+  static const Duration hold = Duration(milliseconds: 4500);
 
-  /// Full moon to crescent, rise, glow, and cloud lift.
-  static const Duration motion = Duration(milliseconds: 1800);
+  /// Full moon to crescent, rise from the bottom-left, and cloud drift.
+  static const Duration motion = Duration(milliseconds: 3600);
 
   /// The launch greeting stays Arabic in every language.
   static const String greetingText = 'السلام عليكم';

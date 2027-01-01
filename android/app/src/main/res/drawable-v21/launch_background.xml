@@ -9,15 +9,16 @@
     <item
         android:width="216dp"
         android:height="216dp"
-        android:gravity="center"
-        android:bottom="14dp">
+        android:gravity="bottom|left"
+        android:left="6dp"
+        android:bottom="18dp">
         <bitmap
             android:gravity="center"
             android:src="@drawable/splash_mark" />
     </item>
     <item
-        android:gravity="center"
-        android:top="252dp">
+        android:gravity="top|center_horizontal"
+        android:top="52dp">
         <bitmap
             android:gravity="center"
             android:src="@drawable/launch_greeting" />

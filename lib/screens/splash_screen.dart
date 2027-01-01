@@ -22,7 +22,8 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _rise;
+  late final Animation<double> _moonTravel;
+  late final Animation<double> _cloudDrift;
   late final Animation<double> _glow;
   late final Animation<double> _phase;
   late final Animation<double> _footerFade;
@@ -34,19 +35,23 @@ class _SplashScreenState extends State<SplashScreen>
       vsync: this,
       duration: LaunchBrand.motion,
     );
-    final settle = CurvedAnimation(
+    // Moon finishes its longer path before the clouds finish drifting.
+    _moonTravel = CurvedAnimation(
       parent: _controller,
-      curve: Curves.easeInOutCubic,
+      curve: const Interval(0.0, 0.74, curve: Curves.easeInOutCubic),
     );
-    _rise = Tween<double>(begin: LaunchBrand.startRise, end: 0).animate(settle);
-    _glow = Tween<double>(begin: 0.12, end: 0.38).animate(settle);
+    _cloudDrift = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeInOutSine,
+    );
+    _glow = Tween<double>(begin: 0.12, end: 0.38).animate(_moonTravel);
     _phase = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.18, 0.94, curve: Curves.easeInOutCubic),
+      curve: const Interval(0.20, 0.74, curve: Curves.easeInOutCubic),
     );
     _footerFade = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.42, 1, curve: Curves.easeOut),
+      curve: const Interval(0.48, 1, curve: Curves.easeOut),
     );
     _controller.forward();
   }
@@ -68,80 +73,94 @@ class _SplashScreenState extends State<SplashScreen>
       body: AnimatedBuilder(
         animation: _controller,
         builder: (context, child) {
-          final rise = reduceMotion ? 0.0 : _rise.value;
+          final moonT = reduceMotion ? 1.0 : _moonTravel.value;
+          final cloudDrift = reduceMotion ? 0.0 : _cloudDrift.value;
           final glow = reduceMotion ? 0.28 : _glow.value;
           final phase = reduceMotion ? 1.0 : _phase.value;
           final footerFade = reduceMotion ? 1.0 : _footerFade.value;
-          final cloudRise = reduceMotion
-              ? 0.0
-              : rise / LaunchBrand.startRise;
 
-          return Stack(
-            children: [
-              Positioned.fill(
-                child: LaunchClouds(rise: cloudRise),
-              ),
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Transform.translate(
-                        offset: Offset(0, rise),
-                        child: LaunchMoon(
-                          phase: phase,
-                          glow: glow,
-                        ),
-                      ),
-                      const SizedBox(height: 36),
-                      Text(
-                        widget.localizations.launchGreeting,
-                        textAlign: TextAlign.center,
-                        textDirection: TextDirection.rtl,
-                        style: const TextStyle(
-                          fontFamily: 'Noto Sans Arabic',
-                          fontSize: 26,
-                          fontWeight: FontWeight.w700,
-                          color: LaunchBrand.greeting,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              const moonSize = LaunchBrand.moonSize;
+              final start = Offset(
+                6,
+                constraints.maxHeight - moonSize - 18,
+              );
+              final end = Offset(
+                (constraints.maxWidth - moonSize) / 2,
+                constraints.maxHeight * 0.40 - moonSize / 2,
+              );
+              final moonOffset = Offset.lerp(start, end, moonT)!;
+
+              return Stack(
+                children: [
+                  Positioned.fill(
+                    child: LaunchClouds(drift: cloudDrift),
                   ),
-                ),
-              ),
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: Opacity(
-                  opacity: footerFade,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (versionLabel.isNotEmpty)
-                          Text(
-                            versionLabel,
-                            style: GoogleFonts.notoSans(
-                              fontSize: 11,
-                              color: LaunchBrand.version,
-                            ),
-                          ),
-                        const SizedBox(height: 4),
-                        Text(
-                          LaunchBrand.rightsText,
-                          style: GoogleFonts.notoSans(
-                            fontSize: 10,
-                            color: LaunchBrand.rights,
-                          ),
-                        ),
-                      ],
+                  Positioned(
+                    left: moonOffset.dx,
+                    top: moonOffset.dy,
+                    child: LaunchMoon(
+                      phase: phase,
+                      glow: glow,
                     ),
                   ),
-                ),
-              ),
-            ],
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(32, 28, 32, 0),
+                        child: Text(
+                          widget.localizations.launchGreeting,
+                          textAlign: TextAlign.center,
+                          textDirection: TextDirection.rtl,
+                          style: const TextStyle(
+                            fontFamily: LaunchBrand.greetingFont,
+                            fontSize: 34,
+                            fontWeight: FontWeight.w700,
+                            color: LaunchBrand.greeting,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Opacity(
+                      opacity: footerFade,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (versionLabel.isNotEmpty)
+                              Text(
+                                versionLabel,
+                                style: GoogleFonts.notoSans(
+                                  fontSize: 11,
+                                  color: LaunchBrand.version,
+                                ),
+                              ),
+                            const SizedBox(height: 4),
+                            Text(
+                              LaunchBrand.rightsText,
+                              style: GoogleFonts.notoSans(
+                                fontSize: 10,
+                                color: LaunchBrand.rights,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           );
         },
       ),

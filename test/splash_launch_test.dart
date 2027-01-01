@@ -29,6 +29,8 @@ void main() {
     expect(v21.contains('@drawable/launch_clouds'), isTrue);
     expect(base.contains('@drawable/launch_clouds'), isTrue);
     expect(v21.contains('android:width="216dp"'), isTrue);
+    expect(v21.contains('android:gravity="bottom|left"'), isTrue);
+    expect(v21.contains('android:gravity="top|center_horizontal"'), isTrue);
     expect(v21.contains('?android:colorBackground'), isFalse);
 
     expect(
@@ -100,11 +102,17 @@ void main() {
         File('ios/Runner/Base.lproj/LaunchScreen.storyboard').readAsStringSync();
     expect(storyboard.contains('LaunchImage'), isTrue);
     expect(storyboard.contains('LaunchClouds'), isTrue);
+    expect(storyboard.contains('LaunchGreeting'), isTrue);
     expect(storyboard.contains('السلام عليكم'), isTrue);
     expect(storyboard.contains('Peace be upon you'), isFalse);
     expect(storyboard.contains('red="1" green="1" blue="1"'), isFalse);
     expect(storyboard.contains('0.10980392156862745'), isTrue);
     expect(storyboard.contains('constant="216"'), isTrue);
+    expect(
+      File('ios/Runner/Assets.xcassets/LaunchGreeting.imageset/LaunchGreeting.png')
+          .existsSync(),
+      isTrue,
+    );
   });
 
   test('splash and main keep a readable hold and the settle motion', () {
@@ -115,7 +123,7 @@ void main() {
     expect(splash.contains('Zikir Huzuru'), isFalse);
     expect(splash.contains('launchGreeting'), isTrue);
     expect(splash.contains('LaunchBrand.motion'), isTrue);
-    expect(splash.contains('Noto Sans Arabic'), isTrue);
+    expect(splash.contains('LaunchBrand.greetingFont'), isTrue);
     expect(splash.contains('LaunchBrand.rightsText'), isTrue);
     expect(splash.contains('LaunchMoon'), isTrue);
     expect(splash.contains('LaunchClouds'), isTrue);
@@ -135,19 +143,25 @@ void main() {
       File('lib/ui/launch_moon.dart').readAsStringSync().contains('canvas.drawCircle(outerCenter'),
       isFalse,
     );
+    expect(File('assets/fonts/Amiri-Bold.ttf').existsSync(), isTrue);
     expect(File('assets/fonts/NotoSansArabic-Bold.ttf').existsSync(), isTrue);
+    expect(LaunchBrand.greetingFont, 'Amiri');
     expect(LaunchBrand.rightsText, 'All rights reserved');
     expect(LaunchBrand.moon, const Color(0xFFF7F4EE));
     expect(main.contains('milliseconds: 100'), isFalse);
     expect(main.contains('LaunchBrand.hold'), isTrue);
-    expect(LaunchBrand.hold.inMilliseconds, 2400);
-    expect(LaunchBrand.motion.inMilliseconds, 1800);
+    expect(LaunchBrand.hold.inMilliseconds, 4500);
+    expect(LaunchBrand.motion.inMilliseconds, 3600);
     expect(LaunchBrand.motion.inMilliseconds, lessThan(LaunchBrand.hold.inMilliseconds));
-    expect(LaunchBrand.startRise, 28);
   });
 
   testWidgets('splash shows the Arabic greeting and the real version',
       (tester) async {
+    tester.view.physicalSize = const Size(1179, 2556);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       MaterialApp(
         home: SplashScreen(
@@ -163,7 +177,15 @@ void main() {
       tester.widget<Text>(find.text('السلام عليكم')).style?.color,
       LaunchBrand.greeting,
     );
+    expect(
+      tester.widget<Text>(find.text('السلام عليكم')).style?.fontFamily,
+      'Amiri',
+    );
     final startMoon = tester.getRect(find.byType(LaunchMoon));
+    final greetingY = tester.getCenter(find.text('السلام عليكم')).dy;
+    expect(greetingY, lessThan(120));
+    expect(startMoon.left, lessThan(24));
+    expect(startMoon.bottom, greaterThan(780));
 
     await tester.pump(LaunchBrand.motion);
 
@@ -174,7 +196,6 @@ void main() {
     expect(find.text('v1.0.0'), findsNothing);
     expect(find.text('Yükleniyor...'), findsNothing);
 
-    final greetingY = tester.getCenter(find.text('السلام عليكم')).dy;
     final versionY = tester.getCenter(find.text('v1.4.15')).dy;
     final rightsY = tester.getCenter(find.text('All rights reserved')).dy;
     expect(versionY, greaterThan(greetingY + 80));
@@ -189,7 +210,9 @@ void main() {
     );
 
     final settledMoon = tester.getRect(find.byType(LaunchMoon));
-    expect(startMoon.center.dy, greaterThan(settledMoon.center.dy + 20));
+    expect(startMoon.center.dy, greaterThan(settledMoon.center.dy + 180));
+    expect(settledMoon.center.dx, greaterThan(startMoon.center.dx + 80));
+    expect(settledMoon.center.dy, lessThan(852 * 0.42));
 
     await tester.pumpWidget(
       MaterialApp(
