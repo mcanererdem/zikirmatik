@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../models/theme_model.dart';
+import '../ui/launch_brand.dart';
+import '../ui/launch_clouds.dart';
+import '../ui/launch_moon.dart';
 import '../utils/localizations.dart';
-import 'home_page.dart';
 
 class SplashScreen extends StatefulWidget {
-  final ThemeConfig themeConfig;
   final AppLocalizations localizations;
+  final String version;
 
   const SplashScreen({
     super.key,
-    required this.themeConfig,
     required this.localizations,
+    required this.version,
   });
 
   @override
@@ -19,263 +20,139 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with TickerProviderStateMixin {
-  late AnimationController _logoController;
-  late AnimationController _textController;
-  late AnimationController _progressController;
-  
-  late Animation<double> _logoAnimation;
-  late Animation<double> _textAnimation;
-  late Animation<double> _progressAnimation;
-  
-  late Animation<Color> _colorAnimation;
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _rise;
+  late final Animation<double> _grow;
+  late final Animation<double> _glow;
+  late final Animation<double> _phase;
+  late final Animation<double> _greetingFade;
 
   @override
   void initState() {
     super.initState();
-    
-    _logoController = AnimationController(
-      duration: const Duration(milliseconds: 1500),
+    _controller = AnimationController(
       vsync: this,
+      duration: LaunchBrand.motion,
     );
-    
-    _textController = AnimationController(
-      duration: const Duration(milliseconds: 1000),
-      vsync: this,
+    final settle = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
     );
-    
-    _progressController = AnimationController(
-      duration: const Duration(milliseconds: 2000),
-      vsync: this,
+    _rise = Tween<double>(begin: 28, end: 0).animate(settle);
+    _grow = Tween<double>(begin: 0.92, end: 1).animate(settle);
+    _glow = Tween<double>(begin: 0.12, end: 0.38).animate(settle);
+    _phase = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.12, 0.88, curve: Curves.easeInOutCubic),
     );
-
-    _logoAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _logoController,
-      curve: Curves.elasticOut,
-    ));
-
-    _textAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _textController,
-      curve: Curves.easeOutBack,
-    ));
-
-    _progressAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _progressController,
-      curve: Curves.easeInOut,
-    ));
-
-    _colorAnimation = Tween<Color>(
-      begin: widget.themeConfig.accentColor.withValues(alpha: 0.3),
-      end: widget.themeConfig.accentColor,
-    ).animate(_progressController);
-
-    _startAnimations();
-  }
-
-  void _startAnimations() async {
-    if (!mounted) return;
-    _logoController.forward();
-
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (!mounted) return;
-    _textController.forward();
-
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (!mounted) return;
-    _progressController.forward();
-
-    await Future.delayed(const Duration(milliseconds: 3000));
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) => 
-            const HomePage(),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            return FadeTransition(
-              opacity: animation,
-              child: child,
-            );
-          },
-          transitionDuration: const Duration(milliseconds: 800),
-        ),
-      );
+    _greetingFade = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.28, 1, curve: Curves.easeOut),
+    );
+    _controller.forward();
   }
 
   @override
   void dispose() {
-    _logoController.dispose();
-    _textController.dispose();
-    _progressController.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final versionLabel =
+        widget.version.trim().isEmpty ? '' : 'v${widget.version}';
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
     return Scaffold(
-      backgroundColor: widget.themeConfig.primaryColor,
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: widget.themeConfig.backgroundGradient,
-        ),
-        child: SafeArea(
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+      backgroundColor: LaunchBrand.background,
+      body: SafeArea(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) {
+            final rise = reduceMotion ? 0.0 : _rise.value;
+            final grow = reduceMotion ? 1.0 : _grow.value;
+            final glow = reduceMotion ? 0.28 : _glow.value;
+            final phase = reduceMotion ? 1.0 : _phase.value;
+            final fade = reduceMotion ? 1.0 : _greetingFade.value;
+
+            return Stack(
               children: [
-                // Logo ve İkon
-                AnimatedBuilder(
-                  animation: _logoAnimation,
-                  builder: (context, child) {
-                    return Transform.scale(
-                      scale: _logoAnimation.value,
-                      child: Container(
-                        width: 120,
-                        height: 120,
-                        decoration: BoxDecoration(
-                          gradient: widget.themeConfig.goldGradient,
-                          borderRadius: BorderRadius.circular(30),
-                          boxShadow: [
-                            BoxShadow(
-                              color: widget.themeConfig.accentColor.withValues(alpha: 0.3),
-                              blurRadius: 20,
-                              spreadRadius: 5,
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.auto_awesome_rounded,
-                          size: 60,
-                          color: Colors.white,
-                        ),
-                      ),
-                    );
-                  },
+                Positioned.fill(
+                  child: LaunchClouds(rise: reduceMotion ? 0 : rise / 28),
                 ),
-                
-                const SizedBox(height: 40),
-                
-                // Uygulama Adı
-                AnimatedBuilder(
-                  animation: _textAnimation,
-                  builder: (context, child) {
-                    return Opacity(
-                      opacity: _textAnimation.value,
-                      child: Transform.translate(
-                        offset: Offset(0, 20 * (1 - _textAnimation.value)),
-                        child: Column(
-                          children: [
-                            Text(
-                              'Zikirmatik',
-                              style: GoogleFonts.notoSans(
-                                fontSize: 36,
-                                fontWeight: FontWeight.bold,
-                                color: widget.themeConfig.textColor,
-                                shadows: [
-                                  Shadow(
-                                    color: widget.themeConfig.accentColor.withValues(alpha: 0.5),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 2),
+                Column(
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Transform.translate(
+                                offset: Offset(0, rise),
+                                child: Transform.scale(
+                                  scale: grow,
+                                  child: LaunchMoon(
+                                    phase: phase,
+                                    glow: glow,
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Zikir Huzuru',
-                              style: GoogleFonts.notoSans(
-                                fontSize: 16,
-                                color: widget.themeConfig.textColor.withValues(alpha: 0.7),
-                                fontStyle: FontStyle.italic,
+                              const SizedBox(height: 36),
+                              Opacity(
+                                opacity: fade,
+                                child: Text(
+                                  widget.localizations.launchGreeting,
+                                  textAlign: TextAlign.center,
+                                  textDirection: TextDirection.rtl,
+                                  style: const TextStyle(
+                                    fontFamily: 'Noto Sans Arabic',
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w700,
+                                    color: LaunchBrand.greeting,
+                                    height: 1.3,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                
-                const SizedBox(height: 60),
-                
-                // Loading Progress
-                AnimatedBuilder(
-                  animation: _progressAnimation,
-                  builder: (context, child) {
-                    return Container(
-                      width: 200,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: widget.themeConfig.textColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                      child: FractionallySizedBox(
-                        alignment: Alignment.centerLeft,
-                        widthFactor: _progressAnimation.value,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                _colorAnimation.value ?? widget.themeConfig.accentColor,
-                                widget.themeConfig.accentColor,
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(2),
+                            ],
                           ),
                         ),
                       ),
-                    );
-                  },
-                ),
-                
-                const SizedBox(height: 20),
-                
-                // Loading Text
-                AnimatedBuilder(
-                  animation: _progressAnimation,
-                  builder: (context, child) {
-                    return Opacity(
-                      opacity: _progressAnimation.value,
-                      child: Text(
-                        'Yükleniyor...',
-                        style: GoogleFonts.notoSans(
-                          fontSize: 14,
-                          color: widget.themeConfig.textColor.withValues(alpha: 0.6),
+                    ),
+                    Opacity(
+                      opacity: fade,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                        child: Column(
+                          children: [
+                            if (versionLabel.isNotEmpty)
+                              Text(
+                                versionLabel,
+                                style: GoogleFonts.notoSans(
+                                  fontSize: 11,
+                                  color: LaunchBrand.version,
+                                ),
+                              ),
+                            const SizedBox(height: 4),
+                            Text(
+                              LaunchBrand.rightsText,
+                              style: GoogleFonts.notoSans(
+                                fontSize: 10,
+                                color: LaunchBrand.rights,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    );
-                  },
-                ),
-                
-                const SizedBox(height: 60),
-                
-                // Versiyon Bilgisi
-                AnimatedBuilder(
-                  animation: _textAnimation,
-                  builder: (context, child) {
-                    return Opacity(
-                      opacity: _textAnimation.value * 0.7,
-                      child: Text(
-                        'v1.0.0',
-                        style: GoogleFonts.notoSans(
-                          fontSize: 12,
-                          color: widget.themeConfig.textColor.withValues(alpha: 0.4),
-                        ),
-                      ),
-                    );
-                  },
+                    ),
+                  ],
                 ),
               ],
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

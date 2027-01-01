@@ -51,10 +51,17 @@ flutter:
     - family: Noto Sans
       fonts:
         - asset: assets/fonts/NotoSans-Variable.ttf
+    - family: Noto Sans Arabic
+      fonts:
+        - asset: assets/fonts/NotoSansArabic-Regular.ttf
+        - asset: assets/fonts/NotoSansArabic-Bold.ttf
+          weight: 700
 
   assets:
     - assets/sounds/click.mp3
     - assets/icons/white_misbah.png
+    - assets/icons/launch_mark.png
+    - assets/icons/app_icon_new.png
     - assets/backgrounds/
     - assets/generated/backgrounds/
     - assets/generated/illustrations/
@@ -66,5 +73,5 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/icons/app_icon_new.png"
-  adaptive_icon_background: "#0B3A8C"
-  adaptive_icon_foreground: "assets/icons/app_icon_new.png"
+  adaptive_icon_background: "#10243A"
+  adaptive_icon_foreground: "assets/icons/app_icon_foreground.png"
