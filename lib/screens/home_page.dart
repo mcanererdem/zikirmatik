@@ -208,8 +208,15 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
   Future<void> _loadSettings() async {
     debugPrint('🔄 Loading settings...');
+    try {
     await _generateUserId();
-    await WidgetService.syncWidgetCounter();
+    // Widget sync is best-effort. A missing plugin or a thrown channel error
+    // must not abort the rest of settings load (count, theme, language).
+    try {
+      await WidgetService.syncWidgetCounter();
+    } catch (e) {
+      debugPrint('Widget counter sync skipped during settings load: $e');
+    }
 
     // Goals sırayla okunmalı (cleanExpiredGoals'tan önce), ama diğer
     // bağımsız okumalarla paralel çalışabilir.
@@ -320,6 +327,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
     // Batch sync'i başlat
     _startBatchSync();
+    } catch (e) {
+      debugPrint('Settings load failed: $e');
+    }
   }
 
   Future<void> _initializeTts() async {
@@ -393,7 +403,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   void didChangeAppLifecycleState(AppLifecycleState state) async {
     if (state == AppLifecycleState.resumed) {
       // Apply widget taps before painting so the home counter matches storage.
-      await WidgetService.syncWidgetCounter();
+      try {
+        await WidgetService.syncWidgetCounter();
+      } catch (e) {
+        debugPrint('Widget counter sync skipped on resume: $e');
+      }
       final savedCount = await _settingsService.getCurrentCount();
       final goals = await _settingsService.getGoals();
       if (!mounted) return;
@@ -409,7 +423,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       _updateAnimationSpeed(animationSpeed);
     } else if (state == AppLifecycleState.paused) {
       // Apply widget taps first so a later widget refresh cannot overwrite them.
-      await WidgetService.syncWidgetCounter();
+      try {
+        await WidgetService.syncWidgetCounter();
+      } catch (e) {
+        debugPrint('Widget counter sync skipped on pause: $e');
+      }
     }
   }
 

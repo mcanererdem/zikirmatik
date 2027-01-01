@@ -303,8 +303,9 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
               ),
             ),
             
-            // Content (mevcut kaydırma alanı)
-            Expanded(
+            // Content stays as tall as its children; long reminder lists scroll.
+            Flexible(
+              fit: FlexFit.loose,
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
@@ -799,9 +800,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
                 fontWeight: FontWeight.w600,
                 color: isSecondary
                     ? widget.themeConfig.textColor
-                    : (widget.themeConfig.buttonGradient.colors.first.computeLuminance() > 0.55
-                        ? widget.themeConfig.textColor
-                        : Colors.white),
+                    : CalmStyle.onButton(widget.themeConfig),
               ),
             ),
           ),

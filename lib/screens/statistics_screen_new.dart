@@ -11,6 +11,7 @@ import '../models/theme_model.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 import '../utils/daily_count_keys.dart';
+import '../utils/weekly_chart_scale.dart';
 import '../ui/app_icons.dart';
 import '../ui/calm_style.dart';
 
@@ -189,19 +190,19 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
 
   List<Map<String, dynamic>> _generateWeeklyData(SharedPreferences prefs) {
     final now = DateTime.now();
+    final counts = _dailyCountsByDate(prefs);
     final weekData = <Map<String, dynamic>>[];
-    
+
     for (int i = 6; i >= 0; i--) {
       final date = now.subtract(Duration(days: i));
-      final key = 'daily_count_${date.year}_${date.month}_${date.day}';
-      final zikrs = prefs.getInt(key) ?? 0;
+      final day = DateTime(date.year, date.month, date.day);
       weekData.add({
         'day': _getDayName(date.weekday),
-        'date': date,
-        'zikrs': zikrs,
+        'date': day,
+        'zikrs': counts[day] ?? 0,
       });
     }
-    
+
     return weekData;
   }
 
@@ -826,10 +827,10 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
   }
 
   Widget _buildWeeklyChart() {
-    final maxZikrs = _weeklyData.fold<int>(0, (max, item) {
-      final v = item['zikrs'] as int? ?? 0;
-      return v > max ? v : max;
-    });
+    final counts = _weeklyData
+        .map((item) => (item['zikrs'] as int?) ?? 0)
+        .toList(growable: false);
+    final maxZikrs = WeeklyChartScale.maxCount(counts);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: CalmStyle.card(widget.themeConfig),
@@ -863,64 +864,83 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
           const SizedBox(height: 20),
           SizedBox(
             height: 150,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: _weeklyData.length,
-              itemBuilder: (context, index) {
-                final data = _weeklyData[index];
-                return Container(
-                  width: 60,
-                  margin: const EdgeInsets.only(right: 10),
-                  child: Column(
-                    children: [
-                      Text(
-                        data['day'],
-                        style: GoogleFonts.notoSans(
-                          color: widget.themeConfig.textColor.withValues(alpha: 0.7),
-                          fontSize: 12,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        height: 80,
-                        width: 40,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var index = 0; index < _weeklyData.length; index++)
+                  Expanded(
+                    child: _buildWeeklyBar(
+                      data: _weeklyData[index],
+                      maxZikrs: maxZikrs,
+                      index: index,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWeeklyBar({
+    required Map<String, dynamic> data,
+    required int maxZikrs,
+    required int index,
+  }) {
+    final count = (data['zikrs'] as int?) ?? 0;
+    final fill = WeeklyChartScale.fillFactor(count: count, maxCount: maxZikrs);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Column(
+        children: [
+          Text(
+            '${data['day']}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.notoSans(
+              color: widget.themeConfig.textColor.withValues(alpha: 0.7),
+              fontSize: 11,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: SizedBox(
+                key: Key('weekly-bar-track-$index'),
+                width: 28,
+                height: 80,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: widget.themeConfig.textColor.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: FractionallySizedBox(
+                      key: Key('weekly-bar-fill-$index'),
+                      heightFactor: fill,
+                      widthFactor: 1,
+                      child: DecoratedBox(
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              widget.themeConfig.accentColor,
-                              widget.themeConfig.accentColor.withValues(alpha: 0.7),
-                            ],
-                          ),
+                          color: widget.themeConfig.accentColor,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Align(
-                          alignment: Alignment.bottomCenter,
-                          child: FractionallySizedBox(
-                            heightFactor: maxZikrs <= 0
-                                ? 0.0
-                                : ((data['zikrs'] as int?) ?? 0) / maxZikrs,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: widget.themeConfig.accentColor.withValues(alpha: 0.8),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                          ),
-                        ),
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        '${data['zikrs']}',
-                        style: GoogleFonts.notoSans(
-                          color: widget.themeConfig.textColor,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                );
-              },
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '$count',
+            style: GoogleFonts.notoSans(
+              color: widget.themeConfig.textColor,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
             ),
           ),
         ],
@@ -1096,13 +1116,16 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            title,
-            style: GoogleFonts.notoSans(
-              color: widget.themeConfig.textColor.withValues(alpha: 0.7),
-              fontSize: 14,
+          Expanded(
+            child: Text(
+              title,
+              style: GoogleFonts.notoSans(
+                color: widget.themeConfig.textColor.withValues(alpha: 0.7),
+                fontSize: 14,
+              ),
             ),
           ),
+          const SizedBox(width: 8),
           Text(
             value,
             style: GoogleFonts.notoSans(

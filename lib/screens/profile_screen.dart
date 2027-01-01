@@ -1825,8 +1825,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             color: widget.themeConfig.textColor,
           ),
         ),
+        title: Text(
+          widget.localizations.profile,
+          style: GoogleFonts.notoSans(
+            color: widget.themeConfig.textColor,
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
       ),
       body: Container(
+        width: double.infinity,
+        height: double.infinity,
         decoration: BoxDecoration(
           gradient: widget.themeConfig.backgroundGradient,
         ),
