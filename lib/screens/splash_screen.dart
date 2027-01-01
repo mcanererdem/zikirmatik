@@ -41,7 +41,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
     _rise = Tween<double>(begin: 28, end: 0).animate(settle);
     _grow = Tween<double>(begin: 0.92, end: 1).animate(settle);
-    _glow = Tween<double>(begin: 0.16, end: 0.55).animate(settle);
+    _glow = Tween<double>(begin: 0.12, end: 0.38).animate(settle);
     _phase = CurvedAnimation(
       parent: _controller,
       curve: const Interval(0.12, 0.88, curve: Curves.easeInOutCubic),
@@ -73,7 +73,7 @@ class _SplashScreenState extends State<SplashScreen>
           builder: (context, child) {
             final rise = reduceMotion ? 0.0 : _rise.value;
             final grow = reduceMotion ? 1.0 : _grow.value;
-            final glow = reduceMotion ? 0.42 : _glow.value;
+            final glow = reduceMotion ? 0.28 : _glow.value;
             final phase = reduceMotion ? 1.0 : _phase.value;
             final fade = reduceMotion ? 1.0 : _greetingFade.value;
 

@@ -64,7 +64,10 @@ void main() {
 
     final colors =
         File('android/app/src/main/res/values/colors.xml').readAsStringSync();
-    expect(colors.contains('#10243A'), isTrue);
+    expect(colors.contains('#1C4286'), isTrue);
+    expect(LaunchBrand.background, const Color(0xFF1C4286));
+    expect(LaunchBrand.greeting, const Color(0xFFEBD3A2));
+    expect(LaunchBrand.glow, const Color(0xFFE2B540));
 
     final v31 = File('android/app/src/main/res/values-v31/styles.xml')
         .readAsStringSync();
@@ -86,6 +89,7 @@ void main() {
     expect(storyboard.contains('السلام عليكم'), isTrue);
     expect(storyboard.contains('Peace be upon you'), isFalse);
     expect(storyboard.contains('red="1" green="1" blue="1"'), isFalse);
+    expect(storyboard.contains('0.10980392156862745'), isTrue);
   });
 
   test('splash and main keep a short hold and the settle motion', () {

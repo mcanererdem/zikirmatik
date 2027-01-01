@@ -15,8 +15,8 @@ class LaunchMoon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 120,
-      height: 120,
+      width: 188,
+      height: 188,
       child: CustomPaint(
         painter: _LaunchMoonPainter(
           phase: phase.clamp(0.0, 1.0),
@@ -43,17 +43,17 @@ class _LaunchMoonPainter extends CustomPainter {
     final outerRadius = 272.0 * scale;
     final settledBite = Offset(573.7 * scale, 488.9 * scale);
     final biteRadius = 218.4 * scale;
-    // Start with the bite fully outside the disk, then slide it into the crescent.
     final startBite = Offset(
       outerCenter.dx + outerRadius + biteRadius + 8,
       settledBite.dy,
     );
     final biteCenter = Offset.lerp(startBite, settledBite, phase)!;
 
+    // Earlier splash glow: soft gold halo, wide blur, slight spread.
     final glowPaint = Paint()
       ..color = LaunchBrand.glow.withValues(alpha: glow)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16);
-    canvas.drawCircle(outerCenter, outerRadius * 1.05, glowPaint);
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 28);
+    canvas.drawCircle(outerCenter, outerRadius + 6, glowPaint);
 
     final moonPaint = Paint()..color = LaunchBrand.moon;
     final outer = Path()
