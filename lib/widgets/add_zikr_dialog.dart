@@ -5,6 +5,7 @@ import '../models/theme_model.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 import '../utils/language_utils.dart';
+import '../utils/zikr_count_limit.dart';
 
 class AddZikrDialog extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -25,7 +26,6 @@ class AddZikrDialog extends StatefulWidget {
 }
 
 class _AddZikrDialogState extends State<AddZikrDialog> {
-  static const int _maxZikrCount = 100000;
   static const int _maxTextLength = 80;
   final _primaryController = TextEditingController();
   final _secondaryController = TextEditingController();
@@ -158,7 +158,7 @@ class _AddZikrDialogState extends State<AddZikrDialog> {
     }
 
     final count = int.tryParse(_countController.text);
-    if (count == null || count <= 0 || count > _maxZikrCount) {
+    if (!ZikrCountLimit.isValid(count)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -195,7 +195,7 @@ class _AddZikrDialogState extends State<AddZikrDialog> {
         widget.currentLanguage: primaryText,
         'ar': nameAr,
       },
-      defaultCount: count,
+      defaultCount: count!,
       isCustom: true,
       isEditable: true,
     );
@@ -222,31 +222,47 @@ class _AddZikrDialogState extends State<AddZikrDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          gradient: widget.themeConfig.backgroundGradient,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: widget.themeConfig.primaryColor.withValues(alpha: 0.4),
-              blurRadius: 15,
-              spreadRadius: 1,
-              offset: const Offset(0, 4),
-            ),
-          ],
-          border: Border.all(
-            color: widget.themeConfig.accentColor.withValues(alpha: 0.3),
-            width: 2,
+    final media = MediaQuery.of(context);
+    final keyboardInset = media.viewInsets.bottom;
+    final maxHeight = media.size.height - keyboardInset - 48;
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(bottom: keyboardInset),
+      child: Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        child: Container(
+          constraints: BoxConstraints(
+            maxHeight: maxHeight.clamp(240.0, media.size.height),
           ),
-        ),
-        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            gradient: widget.themeConfig.backgroundGradient,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: widget.themeConfig.primaryColor.withValues(alpha: 0.4),
+                blurRadius: 15,
+                spreadRadius: 1,
+                offset: const Offset(0, 4),
+              ),
+            ],
+            border: Border.all(
+              color: widget.themeConfig.accentColor.withValues(alpha: 0.3),
+              width: 2,
+            ),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
               // Header
               Row(
                 children: [
@@ -306,15 +322,16 @@ class _AddZikrDialogState extends State<AddZikrDialog> {
                 label: widget.localizations.defaultCount,
                 hint: '100',
                 keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(6),
-                ],
+                inputFormatters: ZikrCountLimit.inputFormatters(),
+              ),
+                    ],
+                  ),
+                ),
               ),
 
               const SizedBox(height: 24),
 
-              // Action Buttons
+              // Action Buttons stay above the keyboard.
               Row(
                 children: [
                   Expanded(

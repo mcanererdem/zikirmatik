@@ -6,6 +6,7 @@ import '../models/theme_model.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 import '../utils/language_utils.dart';
+import '../utils/zikr_count_limit.dart';
 
 class EditZikrDialog extends StatefulWidget {
   final ZikrModel zikr;
@@ -28,7 +29,6 @@ class EditZikrDialog extends StatefulWidget {
 }
 
 class _EditZikrDialogState extends State<EditZikrDialog> {
-  static const int _maxZikrCount = 100000;
   static const int _maxTextLength = 80;
   late TextEditingController _primaryController;
   late TextEditingController _secondaryController;
@@ -125,10 +125,20 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
+    final media = MediaQuery.of(context);
+    final keyboardInset = media.viewInsets.bottom;
+    final maxHeight = media.size.height - keyboardInset - 48;
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(bottom: keyboardInset),
+      child: Dialog(
       backgroundColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: Container(
+        constraints: BoxConstraints(
+          maxHeight: maxHeight.clamp(240.0, media.size.height),
+        ),
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           gradient: widget.themeConfig.backgroundGradient,
@@ -138,10 +148,14 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
             width: 1.5,
           ),
         ),
-        child: SingleChildScrollView(
-          child: Column(
+        child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
               Text(
                 _title,
                 style: GoogleFonts.notoSans(
@@ -192,10 +206,11 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
                 hint: '33',
                 textDirection: TextDirection.ltr,
                 keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(6),
-                ],
+                inputFormatters: ZikrCountLimit.inputFormatters(),
+              ),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: 22),
               Row(
@@ -345,7 +360,7 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
     }
     
     final count = int.tryParse(countText);
-    if (count == null || count <= 0 || count > _maxZikrCount) {
+    if (!ZikrCountLimit.isValid(count)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(widget.localizations.translate('zikr_count_range_error')),
@@ -379,7 +394,7 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
         widget.currentLanguage: primary,
         if (widget.currentLanguage != 'ar') 'ar': secondary,
       },
-      defaultCount: count,
+      defaultCount: count!,
     );
     
     widget.onZikrUpdated(updatedZikr);

@@ -7,7 +7,8 @@ abstract final class AppIcons {
   static const IconData settings = Icons.tune_rounded;
   static const IconData profile = Icons.person_outline_rounded;
   static const IconData statistics = Icons.bar_chart_rounded;
-  static const IconData leaderboard = Icons.leaderboard_rounded;
+  // Material's leaderboard glyph is another bar chart, so it reads as statistics.
+  static const IconData leaderboard = Icons.format_list_numbered_rounded;
   static const IconData trophies = Icons.emoji_events_rounded;
   static const IconData goals = Icons.flag_outlined;
   static const IconData refresh = Icons.refresh_rounded;

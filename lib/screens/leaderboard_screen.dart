@@ -233,12 +233,23 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
         _globalLeaderboardFetchAt == null ||
         _leaderboardCache.isEmpty ||
         cacheStale;
-    if (shouldFetch) {
-      await _maybeSyncCloudBeforeLoad();
-      await _fetchAndCacheAllDatasets();
-      if (!_fetchFailed) {
-        _globalLeaderboardFetchAt = DateTime.now();
-      }
+    // Later opens already have a fresh in-memory board. First open used to wait
+    // for every period fetch before leaving the spinner.
+    if (!shouldFetch) {
+      await _showSelectedFromCache();
+      return;
+    }
+
+    if (_leaderboardCache.isNotEmpty) {
+      await _showSelectedFromCache();
+    } else {
+      await _loadLocalLeaderboard();
+    }
+
+    await _maybeSyncCloudBeforeLoad();
+    await _fetchAndCacheAllDatasets();
+    if (!_fetchFailed) {
+      _globalLeaderboardFetchAt = DateTime.now();
     }
     await _showSelectedFromCache();
   }

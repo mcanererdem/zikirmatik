@@ -30,6 +30,8 @@ import '../widgets/goal_dialog.dart';
 import '../widgets/confetti_animation.dart';
 import '../utils/dialog_manager.dart';
 import '../utils/daily_count_keys.dart';
+import '../utils/count_cycle.dart';
+import '../utils/zikr_count_limit.dart';
 import '../screens/statistics_screen_new.dart';
 import '../screens/kupa_screen_new.dart';
 import '../screens/leaderboard_screen.dart';
@@ -271,19 +273,16 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       }
     }
 
-    ZikrModel selectedZikr;
+    ZikrModel selectedZikr = _defaultZikrs[0];
     if (selectedZikrId != null) {
-      selectedZikr = _defaultZikrs.firstWhere(
-        (z) => z.id == selectedZikrId,
-        orElse: () => _customZikrs.firstWhere(
-          (z) => z.id == selectedZikrId,
-          orElse: () => _defaultZikrs[0],
-        ),
-      );
-    } else {
-      selectedZikr = _defaultZikrs[0];
+      for (final zikr in [..._defaultZikrs, ...customZikrs]) {
+        if (zikr.id == selectedZikrId) {
+          selectedZikr = zikr;
+          break;
+        }
+      }
     }
-    final persistedTarget = await _resolveTargetForZikr(selectedZikr.id);
+    final persistedTarget = await _resolveTargetForZikr(selectedZikr);
 
     setState(() {
       // Sistem / sadece koyu moda göre tema seçimi
@@ -515,7 +514,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     // Kupa kontrolü
     await _checkAndUnlockAchievements();
 
-    if (_counter == _target) {
+    if (CountCycle.completedRound(count: _counter, sessionTarget: _target)) {
       _showSuccessAnimation();
     }
   }
@@ -874,23 +873,29 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
   bool get _isCatTheme => _currentTheme.id == 'cat';
 
+  int get _displayedTarget => CountCycle.displayedTarget(
+        count: _counter,
+        sessionTarget: _target,
+      );
+
   String _ofTargetLabel() {
+    final shown = _displayedTarget;
     return DynamicLocalizationHelper.getText({
-      'tr': 'hedef $_target',
-      'en': 'of $_target',
-      'ar': 'من $_target',
-      'id': 'dari $_target',
-      'ur': '$_target میں سے',
-      'bn': '$_target এর মধ্যে',
-      'ms': 'daripada $_target',
-      'fa': 'از $_target',
-      'fr': 'sur $_target',
-      'zh': '/ $_target',
-      'ja': '/ $_target',
-      'ru': 'из $_target',
-      'de': 'von $_target',
-      'sw': 'kati ya $_target',
-      'ha': 'cikin $_target',
+      'tr': 'hedef $shown',
+      'en': 'of $shown',
+      'ar': 'من $shown',
+      'id': 'dari $shown',
+      'ur': '$shown میں سے',
+      'bn': '$shown এর মধ্যে',
+      'ms': 'daripada $shown',
+      'fa': 'از $shown',
+      'fr': 'sur $shown',
+      'zh': '/ $shown',
+      'ja': '/ $shown',
+      'ru': 'из $shown',
+      'de': 'von $shown',
+      'sw': 'kati ya $shown',
+      'ha': 'cikin $shown',
     });
   }
 
@@ -950,10 +955,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     );
   }
 
-  Future<int> _resolveTargetForZikr(String zikrId) async {
-    final savedTarget = await _settingsService.getZikrTarget(zikrId);
+  Future<int> _resolveTargetForZikr(ZikrModel zikr) async {
+    final savedTarget = await _settingsService.getZikrTarget(zikr.id);
     if (savedTarget != null && savedTarget > 0) {
-      return savedTarget;
+      return ZikrCountLimit.clamp(savedTarget, fallback: zikr.defaultCount);
+    }
+    if (zikr.defaultCount > 0) {
+      return ZikrCountLimit.clamp(zikr.defaultCount);
     }
     return 33;
   }
@@ -1004,7 +1012,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
   void _selectZikr() {
     final allZikrs = [..._defaultZikrs, ..._customZikrs];
-    Future.wait(allZikrs.map((z) => _resolveTargetForZikr(z.id))).then((targets) {
+    Future.wait(allZikrs.map(_resolveTargetForZikr)).then((targets) {
       if (!mounted) return;
       final targetMap = <String, int>{};
       for (int i = 0; i < allZikrs.length; i++) {
@@ -1019,7 +1027,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         currentLanguage: _currentLanguage,
         zikrTargets: targetMap,
         onZikrSelected: (zikr) async {
-          final resolvedTarget = await _resolveTargetForZikr(zikr.id);
+          final resolvedTarget = await _resolveTargetForZikr(zikr);
           if (!mounted) return;
           final zikrChanged = zikr.id != _selectedZikr?.id;
           setState(() {
@@ -1068,11 +1076,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
               unawaited(_settingsService.saveEditedDefaultZikrs(_defaultZikrs));
             }
           }
-          unawaited(_settingsService.saveZikrTarget(updated.id, updated.defaultCount));
+          final usableTarget = ZikrCountLimit.clamp(updated.defaultCount);
+          unawaited(_settingsService.saveZikrTarget(updated.id, usableTarget));
           setState(() {
             if (_selectedZikr?.id == updated.id) {
               _selectedZikr = updated;
-              _target = updated.defaultCount;
+              _target = usableTarget;
             }
           });
         },
@@ -1087,11 +1096,20 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         themeConfig: _currentTheme,
         localizations: _localizations,
         currentLanguage: _currentLanguage,
-        onZikrAdded: (zikr) {
+        onZikrAdded: (zikr) async {
+          final usable = zikr.copyWith(
+            defaultCount: ZikrCountLimit.clamp(zikr.defaultCount),
+          );
           setState(() {
-            _customZikrs.add(zikr);
+            _customZikrs.add(usable);
+            _selectedZikr = usable;
+            _target = usable.defaultCount;
+            _counter = 0;
           });
-          _settingsService.saveCustomZikrs(_customZikrs);
+          await _settingsService.saveCustomZikrs(_customZikrs);
+          await _settingsService.saveZikrTarget(usable.id, usable.defaultCount);
+          await _settingsService.saveSelectedZikr(usable.id);
+          await _counterLogic.resetCounter();
         },
       ),
     );
@@ -1122,7 +1140,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
           TextButton(
             onPressed: () async {
               final nextSelected = _defaultZikrs[0];
-              final nextTarget = await _resolveTargetForZikr(nextSelected.id);
+              final nextTarget = await _resolveTargetForZikr(nextSelected);
               if (!mounted) return;
               setState(() {
                 _customZikrs.removeWhere((z) => z.id == zikr.id);
@@ -1261,7 +1279,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
   @override
   Widget build(BuildContext context) {
-    final progress = _target == 0 ? 0.0 : _counter / _target;
+    final progress = CountCycle.progress(
+      count: _counter,
+      sessionTarget: _target,
+    );
     String zikrText = _selectedZikr?.getNameForLanguage('ar') ?? 'سُبْحَانَ اللّٰهِ';
 
     return Scaffold(
@@ -1543,13 +1564,44 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         onTap: _openGoals,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14 * _fontSize,
-              fontWeight: FontWeight.w500,
-              color: _currentTheme.textColor.withValues(alpha: 0.62),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width - 48,
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: _currentTheme.textColor.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: _currentTheme.textColor.withValues(alpha: 0.14),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Icon(
+                            AppIcons.goals,
+                            size: 14,
+                            color: _currentTheme.textColor.withValues(alpha: 0.7),
+                          ),
+                        ),
+                        TextSpan(text: '  $label'),
+                      ],
+                    ),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14 * _fontSize,
+                      fontWeight: FontWeight.w600,
+                      color: _currentTheme.textColor.withValues(alpha: 0.78),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -1699,6 +1751,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         children: [
           _buildControlButton(
             icon: AppIcons.statistics,
+            label: DynamicLocalizationHelper.statistics,
             isActive: true,
             onTap: () {
               _pushWithNeonPause(
@@ -1717,6 +1770,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
           const SizedBox(width: 28),
           _buildControlButton(
             icon: AppIcons.leaderboard,
+            label: DynamicLocalizationHelper.leaderboard,
             isActive: true,
             onTap: () {
               _pushWithNeonPause(
@@ -1735,6 +1789,23 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
           const SizedBox(width: 28),
           _buildControlButton(
             icon: AppIcons.trophies,
+            label: DynamicLocalizationHelper.getText({
+              'tr': 'Kupalar',
+              'en': 'Trophies',
+              'ar': 'الكؤوس',
+              'id': 'Piala',
+              'ur': 'ٹرافیاں',
+              'bn': 'ট্রফি',
+              'ms': 'Piala',
+              'fa': 'جام‌ها',
+              'fr': 'Trophées',
+              'zh': '奖杯',
+              'ja': 'トロフィー',
+              'ru': 'Трофеи',
+              'de': 'Trophäen',
+              'sw': 'Tuzo',
+              'ha': 'Kofuna',
+            }),
             isActive: true,
             onTap: () {
               _pushWithNeonPause(
@@ -1758,19 +1829,24 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
   Widget _buildControlButton({
     required IconData icon,
+    required String label,
     required bool isActive,
     required VoidCallback onTap,
     required double size,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: Icon(
-          icon,
-          color: _currentTheme.textColor.withValues(alpha: 0.72),
-          size: 26,
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Icon(
+            icon,
+            color: _currentTheme.textColor.withValues(alpha: 0.78),
+            size: 26,
+          ),
         ),
       ),
     );
