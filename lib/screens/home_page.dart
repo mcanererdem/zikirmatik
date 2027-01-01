@@ -189,7 +189,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   }
 
   Future<void> _generateUserId() async {
-    _currentUserId = await WidgetService.ensureUserId();
+    try {
+      _currentUserId = await WidgetService.ensureUserId();
+    } catch (e) {
+      debugPrint('Local user ID fallback after storage error: $e');
+    }
     debugPrint('👤 Local user ID ready: $_currentUserId');
   }
 
@@ -940,6 +944,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         assetPath,
         width: 16,
         height: 16,
+        cacheWidth: 32,
+        cacheHeight: 32,
         fit: BoxFit.contain,
         errorBuilder: (context, error, stackTrace) {
           return Text(fallbackEmoji, style: const TextStyle(fontSize: 14));

@@ -72,14 +72,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _loadSettings() async {
-    final prefs = await SharedPreferences.getInstance();
-    final vibration = await _settingsService.getVibration();
-    final sound = await _settingsService.getSound();
-    final confetti = await _settingsService.getConfetti();
-    final ttsEnabled = await _settingsService.getTtsEnabled();
-    final reminderEnabled = await _settingsService.getReminderEnabled();
-    final currentLanguage = await _settingsService.getLanguage();
-    final themeMode = await _settingsService.getThemeMode();
+    final results = await Future.wait<dynamic>([
+      _settingsService.getVibration(),
+      _settingsService.getSound(),
+      _settingsService.getConfetti(),
+      _settingsService.getTtsEnabled(),
+      _settingsService.getReminderEnabled(),
+      _settingsService.getLanguage(),
+      _settingsService.getThemeMode(),
+      _settingsService.getShowInLeaderboard(),
+    ]);
+    final vibration = results[0] as bool;
+    final sound = results[1] as bool;
+    final confetti = results[2] as bool;
+    final ttsEnabled = results[3] as bool;
+    final reminderEnabled = results[4] as bool;
+    final currentLanguage = results[5] as String;
+    final themeMode = results[6] as String;
+    final showInLeaderboard = results[7] as bool;
 
     // Tema modu: theme_mode kaydına göre (Dark seçili kalır)
     final isSystemDark = WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
@@ -88,8 +98,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // Dynamic localization helper'ı güncelle
     await DynamicLocalizationHelper.setLanguage(currentLanguage);
 
-    final showInLeaderboard = await _settingsService.getShowInLeaderboard();
-
+    if (!mounted) return;
     setState(() {
       _isVibrationOn = vibration;
       _isSoundOn = sound;

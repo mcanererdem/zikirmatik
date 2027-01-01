@@ -80,7 +80,10 @@ class WidgetService {
   /// Created on first read so widget taps before the home screen still land
   /// on `total_zikrs_<userId>`.
   static Future<String> ensureUserId() {
-    return _userIdFuture ??= _ensureUserId();
+    return _userIdFuture ??= _ensureUserId().catchError((Object error, StackTrace stack) {
+      _userIdFuture = null;
+      Error.throwWithStackTrace(error, stack);
+    });
   }
 
   static Future<String> _ensureUserId() async {
@@ -89,7 +92,11 @@ class WidgetService {
       return savedUserId;
     }
     final userId = SupabaseService().generateUserId();
-    await SecureStorageService.instance.write('user_id_secure', userId);
+    try {
+      await SecureStorageService.instance.write('user_id_secure', userId);
+    } catch (e) {
+      debugPrint('Could not persist local user id: $e');
+    }
     return userId;
   }
 
