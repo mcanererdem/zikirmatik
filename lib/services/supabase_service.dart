@@ -441,8 +441,7 @@ class SupabaseService {
       }).toList();
     } catch (e) {
       debugPrint('Error getting daily leaderboard: $e');
-      if (_isNetworkError(e)) rethrow;
-      return [];
+      rethrow;
     }
   }
 
@@ -475,8 +474,7 @@ class SupabaseService {
       }).toList();
     } catch (e) {
       debugPrint('Error getting weekly leaderboard: $e');
-      if (_isNetworkError(e)) rethrow;
-      return [];
+      rethrow;
     }
   }
 
@@ -509,8 +507,7 @@ class SupabaseService {
       }).toList();
     } catch (e) {
       debugPrint('Error getting monthly leaderboard: $e');
-      if (_isNetworkError(e)) rethrow;
-      return [];
+      rethrow;
     }
   }
 
@@ -538,7 +535,7 @@ class SupabaseService {
       return await getDailyLeaderboard(limit: limit);
     } catch (e) {
       debugPrint('Error getting leaderboard: $e');
-      return [];
+      rethrow;
     }
   }
 
@@ -553,17 +550,6 @@ class SupabaseService {
         debugPrint('Leaderboard: Oturum kapatıldı, istek anon ile gidecek (tüm kullanıcılar görünsün).');
       }
     } catch (_) {}
-  }
-
-  static bool _isNetworkError(dynamic e) {
-    final s = e.toString().toLowerCase();
-    return s.contains('socketexception') ||
-        s.contains('host lookup') ||
-        s.contains('no address associated') ||
-        s.contains('connection') ||
-        s.contains('failed host lookup') ||
-        s.contains('connection refused') ||
-        s.contains('timed out');
   }
 
   /// Tüm zamanlar sıralaması: Önce RPC (tüm kullanıcılar), yoksa/hatada tablo SELECT
@@ -606,8 +592,7 @@ class SupabaseService {
         }).toList();
     } catch (e) {
       debugPrint('Error getting all-time leaderboard: $e');
-      if (_isNetworkError(e)) rethrow;
-      return [];
+      rethrow;
     }
   }
 
@@ -637,8 +622,7 @@ class SupabaseService {
           }).toList();
     } catch (e) {
       debugPrint('Error getting cup leaderboard: $e');
-      if (_isNetworkError(e)) rethrow;
-      return [];
+      rethrow;
     }
   }
 

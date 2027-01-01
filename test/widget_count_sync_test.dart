@@ -48,4 +48,49 @@ void main() {
       3,
     );
   });
+
+  test('widget reset then +1 keeps the post-reset session count', () {
+    expect(
+      WidgetCountSync.sessionCountAfterEvents(
+        appCount: 10,
+        widgetCount: 1,
+        pendingDelta: 1,
+        pendingReset: true,
+      ),
+      1,
+    );
+    expect(
+      WidgetCountSync.fallbackDelta(
+        appCount: 10,
+        widgetCount: 1,
+        pendingDelta: 1,
+        pendingReset: true,
+      ),
+      1,
+    );
+  });
+
+  test('widget +1 then reset leaves the session count at zero', () {
+    expect(
+      WidgetCountSync.sessionCountAfterEvents(
+        appCount: 10,
+        widgetCount: 0,
+        pendingDelta: 1,
+        pendingReset: true,
+      ),
+      0,
+    );
+  });
+
+  test('widget increments without reset add to the app session count', () {
+    expect(
+      WidgetCountSync.sessionCountAfterEvents(
+        appCount: 10,
+        widgetCount: 13,
+        pendingDelta: 3,
+        pendingReset: false,
+      ),
+      13,
+    );
+  });
 }

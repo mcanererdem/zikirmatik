@@ -10,6 +10,7 @@ import 'dart:convert';
 import '../models/theme_model.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
+import '../utils/activity_streak.dart';
 import '../utils/daily_count_keys.dart';
 import '../utils/weekly_chart_scale.dart';
 import '../ui/app_icons.dart';
@@ -84,21 +85,12 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
         lastZikrDate = DateTime.parse(lastZikrDateStr);
       }
       
-      // Gelişmiş streak hesaplaması
-      int currentStreak = 0;
-      int longestStreak = 0;
-      
-      if (lastZikrDate != null) {
-        final now = DateTime.now();
-        final difference = now.difference(lastZikrDate).inDays;
-        
-        if (difference <= 1) {
-          currentStreak = 1; // Bugün veya dün zikir çekilmiş
-        }
-        
-        // En uzun streak (basit hesaplama)
-        longestStreak = (totalZikrs / 100).floor(); // Her 100 zikirde 1 gün varsayımı
-      }
+      final dailyCounts = _dailyCountsByDate(prefs);
+      final currentStreak = ActivityStreak.current(
+        dailyCounts: dailyCounts,
+        today: DateTime.now(),
+      );
+      final longestStreak = ActivityStreak.longest(dailyCounts);
       
       // Haftalık ve aylık veriler (gerçek local sayaçlardan)
       final weeklyData = _generateWeeklyData(prefs);

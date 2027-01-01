@@ -64,7 +64,28 @@ void main() {
       expect(body.contains("row['daily_count']") ||
           body.contains("row['weekly_count']") ||
           body.contains("row['monthly_count']"), isTrue, reason: method);
+      expect(body.contains('rethrow'), isTrue, reason: method);
+      expect(
+        body.contains('if (_isNetworkError(e)) rethrow;'),
+        isFalse,
+        reason: method,
+      );
     }
+  });
+
+  test('failed leaderboard reads rethrow so the last board can stay', () {
+    final source = File('lib/services/supabase_service.dart').readAsStringSync();
+    for (final method in [
+      'getAllTimeLeaderboard',
+      'getCupLeaderboard',
+    ]) {
+      final start = source.indexOf('Future<List<Map<String, dynamic>>> $method');
+      expect(start, greaterThanOrEqualTo(0), reason: method);
+      final next = source.indexOf('Future<', start + 10);
+      final body = source.substring(start, next == -1 ? source.length : next);
+      expect(body.contains('rethrow'), isTrue, reason: method);
+    }
+    expect(LeaderboardCachePolicy.clearCacheBeforeRefresh, isFalse);
   });
 
   test('fifteen languages stay available, including Turkish', () {

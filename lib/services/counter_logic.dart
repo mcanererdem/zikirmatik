@@ -93,7 +93,14 @@ class CounterLogic {
           );
         }
         if (pendingReset) {
-          await _settingsService.saveCurrentCount(0);
+          await _settingsService.saveCurrentCount(
+            WidgetCountSync.sessionCountAfterEvents(
+              appCount: appCount,
+              widgetCount: widgetCount,
+              pendingDelta: pendingDelta,
+              pendingReset: true,
+            ),
+          );
         }
 
         final latestPending = await HomeWidget.getWidgetData<int>(

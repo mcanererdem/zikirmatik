@@ -83,6 +83,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   List<Goal> _goals = [];
   Map<String, dynamic>? _lastStreakInfo;
   bool _isTtsOn = false;
+  bool _settingsReady = false;
   final TtsService _ttsService = TtsService();
 
   // Kupa/rozet önbelleği: her dokunuşta FutureBuilder ile SharedPreferences okumamak için.
@@ -188,23 +189,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   }
 
   Future<void> _generateUserId() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedUserId = await _secureStorageService.readWithMigration(
-      secureKey: 'user_id_secure',
-      legacyPrefsKey: 'user_id',
-    );
-    
-    if (savedUserId != null && savedUserId.isNotEmpty) {
-      _currentUserId = savedUserId;
-      debugPrint('👤 Existing user ID loaded: $_currentUserId');
-    } else {
-      // Yeni kullanıcılar için tahmin edilmesi zor rastgele UUID kullan.
-      _currentUserId = _supabaseService.generateUserId();
-      
-      // Kaydet
-      await _secureStorageService.write('user_id_secure', _currentUserId);
-      debugPrint('🎲 New random user ID generated: $_currentUserId');
-    }
+    _currentUserId = await WidgetService.ensureUserId();
+    debugPrint('👤 Local user ID ready: $_currentUserId');
   }
 
   Future<void> _loadSettings() async {
@@ -319,6 +305,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       _updateAnimationSpeed(animationSpeed);
       _selectedZikr = selectedZikr;
       _target = persistedTarget;
+      _settingsReady = true;
     });
     
     debugPrint('✅ Settings loaded successfully');
@@ -330,6 +317,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     _startBatchSync();
     } catch (e) {
       debugPrint('Settings load failed: $e');
+      if (mounted) {
+        setState(() => _settingsReady = true);
+      }
     }
   }
 
@@ -463,6 +453,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   }
 
   void _incrementCounter() async {
+    if (!_settingsReady) return;
     setState(() => _counter++);
 
     // Dokunuşa anında tepki: animasyon/ses/titreşim, disk I/O'nun bitmesini beklemeden hemen tetiklenir.
@@ -707,6 +698,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   }
 
   void _resetCounter() async {
+    if (!_settingsReady) return;
     setState(() {
       _counter = 0;
       _showConfetti = false;
@@ -1027,13 +1019,21 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         onZikrSelected: (zikr) async {
           final resolvedTarget = await _resolveTargetForZikr(zikr.id);
           if (!mounted) return;
+          final zikrChanged = zikr.id != _selectedZikr?.id;
           setState(() {
             _selectedZikr = zikr;
             _target = resolvedTarget;
-            _counter = 0;
+            // A new dhikr starts a new session. Re-selecting the same one
+            // must keep the count already stored on the device.
+            if (zikrChanged) {
+              _counter = 0;
+            }
           });
+          if (zikrChanged) {
+            await _counterLogic.resetCounter();
+          }
           await _settingsService.saveSelectedZikr(zikr.id);
-          Navigator.pop(context);
+          if (mounted) Navigator.pop(context);
         },
         onEditZikr: _openEditZikrDialog,
         onAddCustomZikr: _addCustomZikr,

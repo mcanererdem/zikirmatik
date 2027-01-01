@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'settings_service.dart';
 import 'counter_logic.dart';
 import 'secure_storage_service.dart';
+import 'supabase_service.dart';
 import '../utils/localizations.dart';
 import 'dart:async';
 
@@ -73,11 +74,30 @@ class WidgetService {
     );
   }
 
+  static Future<String>? _userIdFuture;
+
+  /// Local guest id used by totals, trophies, and widget sync.
+  /// Created on first read so widget taps before the home screen still land
+  /// on `total_zikrs_<userId>`.
+  static Future<String> ensureUserId() {
+    return _userIdFuture ??= _ensureUserId();
+  }
+
+  static Future<String> _ensureUserId() async {
+    final savedUserId = await resolveUserId();
+    if (savedUserId != null && savedUserId.isNotEmpty) {
+      return savedUserId;
+    }
+    final userId = SupabaseService().generateUserId();
+    await SecureStorageService.instance.write('user_id_secure', userId);
+    return userId;
+  }
+
   // Sync app counter with widget counter on app start to reflect widget interactions
   static Future<int> syncWidgetCounter() async {
     try {
       final settingsService = SettingsService();
-      final userId = await resolveUserId();
+      final userId = await ensureUserId();
       final selectedZikrId = await settingsService.getSelectedZikr();
       return CounterLogic().applyPendingWidgetEvents(
         userId: userId,
