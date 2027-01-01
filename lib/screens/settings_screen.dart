@@ -10,7 +10,9 @@ import '../services/notification_service.dart';
 import '../services/supabase_service.dart';
 import '../services/tts_service.dart';
 import '../services/secure_storage_service.dart';
+import '../utils/daily_warrior_trophy.dart';
 import '../utils/leaderboard_identity.dart';
+import '../utils/progress_share.dart';
 import '../models/user_profile_model.dart';
 import '../screens/home_page.dart' as home;
 import '../screens/about_screen_new.dart';
@@ -1142,23 +1144,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     for (final key in ['bronze_kupa_unlocked', 'silver_kupa_unlocked', 'gold_kupa_unlocked', 'diamond_kupa_unlocked', 'platinum_kupa_unlocked']) {
       if (prefs.getBool('${key}_${widget.currentUserId}') ?? false) cups++;
     }
-    final msg = DynamicLocalizationHelper.getText({
-      'tr': '🏆 Başarı Açıldı!\n\n$cups kupa kazandım • $totalZikrs zikir\nZikirmatik ile zikir sayıyorum.',
-      'en': '🏆 Achievement Unlocked!\n\n$cups trophies earned • $totalZikrs dhikrs\nI count dhikr with Zikirmatik.',
-      'ar': '🏆 إنجاز جديد!\n\n$cups كؤوس • $totalZikrs ذكر\nأعدد الذكر مع Zikirmatik.',
-      'id': '🏆 Pencapaian Terbuka!\n\n$cups piala • $totalZikrs zikir\nSaya hitung zikir dengan Zikirmatik.',
-      'fr': '🏆 Succès débloqué!\n\n$cups trophées • $totalZikrs dhikrs\nJe compte le dhikr avec Zikirmatik.',
-      'zh': '🏆 成就达成！\n\n$cups 个奖杯 • $totalZikrs 赞念\n我用 Zikirmatik 数赞念。',
-      'ja': '🏆 実績解除！\n\n$cups 個のトロフィー • $totalZikrs ジクル\nZikirmatikでジクルを数えています。',
-      'ru': '🏆 Достижение разблокировано!\n\n$cups трофеев • $totalZikrs зикров\nСчитаю зикр в Zikirmatik.',
-      'de': '🏆 Erfolg freigeschaltet!\n\n$cups Trophäen • $totalZikrs Zikr\nIch zähle Dhikr mit Zikirmatik.',
-      'ur': '🏆 کامیابی کھل گئی!\n\n$cups ٹرافیاں • $totalZikrs ذکر\nمیں Zikirmatik سے ذکر گنتا ہوں۔',
-      'bn': '🏆 অর্জন আনলক!\n\n$cups ট্রফি • $totalZikrs জিকির\nআমি Zikirmatik দিয়ে জিকির গণনা করি।',
-      'ms': '🏆 Pencapaian Dibuka!\n\n$cups piala • $totalZikrs zikir\nSaya mengira zikir dengan Zikirmatik.',
-      'fa': '🏆 دستاورد باز شد!\n\n$cups جام • $totalZikrs ذکر\nمن با Zikirmatik ذکر می‌شمارم.',
-      'sw': '🏆 Mafanikio Yamefunguliwa!\n\n$cups tuzo • $totalZikrs dhikr\nNinahesabu dhikr kwa Zikirmatik.',
-      'ha': '🏆 An Buɗe Nasara!\n\n$cups kofuna • $totalZikrs zikiri\nIna ƙidaya zikiri da Zikirmatik.',
-});
+    final msg = ProgressShare.build(
+      language: _currentLanguage,
+      cups: cups,
+      totalZikrs: totalZikrs,
+      dailyWarriorUnlockedToday: DailyWarriorTrophy.isUnlockedToday(
+        prefs: prefs,
+        userId: widget.currentUserId,
+      ),
+    );
     await Share.share(msg);
   }
 
