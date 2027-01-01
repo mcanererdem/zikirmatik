@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/theme_model.dart';
+import '../ui/calm_style.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 
@@ -22,42 +23,12 @@ class SuccessDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: themeConfig.primaryColor,
+      backgroundColor: Colors.transparent,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: Container(
           padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            gradient: themeConfig.backgroundGradient,
-            color: themeConfig.primaryColor,
-            image: (() {
-              final isLightTheme =
-                  themeConfig.textColor.computeLuminance() < 0.5;
-              final asset = isLightTheme
-                  ? themeConfig.lightBackgroundAsset
-                  : themeConfig.darkBackgroundAsset;
-              return asset != null
-                  ? DecorationImage(
-                      image: AssetImage(asset),
-                      fit: BoxFit.cover,
-                      opacity: 0.12,
-                    )
-                  : null;
-            })(),
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color: themeConfig.accentColor.withValues(alpha: 0.3),
-                blurRadius: 20,
-                spreadRadius: 2,
-                offset: const Offset(0, 4),
-              ),
-            ],
-            border: Border.all(
-              color: themeConfig.accentColor.withValues(alpha: 0.3),
-              width: 2,
-            ),
-          ),
+          decoration: CalmStyle.dialog(themeConfig),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -204,6 +175,9 @@ class SuccessDialog extends StatelessWidget {
     required VoidCallback onPressed,
     required bool isPrimary,
   }) {
+    final labelColor = isPrimary
+        ? CalmStyle.onAccent(themeConfig)
+        : CalmStyle.onButton(themeConfig);
     return Semantics(
       button: true,
       label: label,
@@ -236,7 +210,7 @@ class SuccessDialog extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: themeConfig.textColor, size: 18),
+                  Icon(icon, color: labelColor, size: 18),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
@@ -244,7 +218,7 @@ class SuccessDialog extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: themeConfig.textColor,
+                        color: labelColor,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),

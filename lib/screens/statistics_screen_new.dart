@@ -13,6 +13,7 @@ import '../utils/dynamic_localization_helper.dart';
 import '../utils/activity_streak.dart';
 import '../utils/daily_count_keys.dart';
 import '../utils/weekly_chart_scale.dart';
+import '../utils/export_display_name.dart';
 import '../ui/app_icons.dart';
 import '../ui/calm_style.dart';
 
@@ -392,16 +393,20 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
 
       if (savedPath != null && savedPath.isNotEmpty) {
         if (!mounted) return;
+        final path = savedPath;
         final messenger = ScaffoldMessenger.of(context);
         messenger.showSnackBar(
-          SnackBar(
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 3),
+          CalmStyle.snackBar(
+            widget.themeConfig,
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(widget.localizations.translate('statistics_saved').replaceAll('{path}', savedPath)),
+                Text(
+                  widget.localizations
+                      .translate('statistics_saved')
+                      .replaceAll('{path}', exportDisplayName(path)),
+                ),
                 const SizedBox(height: 6),
                 Align(
                   alignment: Alignment.centerRight,
@@ -412,10 +417,10 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
                       TextButton(
                         onPressed: () {
                           messenger.removeCurrentSnackBar();
-                          _shareStats(savedPath!);
+                          _shareStats(path);
                         },
                         style: TextButton.styleFrom(
-                          foregroundColor: Colors.white,
+                          foregroundColor: widget.themeConfig.accentColor,
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                         ),
                         child: Text(widget.localizations.translate('share')),
@@ -423,7 +428,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
                       TextButton(
                         onPressed: () => messenger.removeCurrentSnackBar(),
                         style: TextButton.styleFrom(
-                          foregroundColor: Colors.white,
+                          foregroundColor: widget.themeConfig.textColor,
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                         ),
                         child: Text(DynamicLocalizationHelper.close),
@@ -437,64 +442,42 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
         );
       } else {
         if (!mounted) return;
-        final messenger = ScaffoldMessenger.of(context);
-        messenger.showSnackBar(
-          SnackBar(
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 3),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(widget.localizations.translate('statistics_save_failed')),
-                const SizedBox(height: 6),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => messenger.removeCurrentSnackBar(),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    child: Text(DynamicLocalizationHelper.close),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
+        _showExportMessage(widget.localizations.translate('statistics_save_failed'));
       }
     } catch (e) {
       debugPrint('Error exporting statistics: $e');
       if (mounted) {
-        final messenger = ScaffoldMessenger.of(context);
-        messenger.showSnackBar(
-          SnackBar(
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 3),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(widget.localizations.translate('statistics_save_failed')),
-                const SizedBox(height: 6),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => messenger.removeCurrentSnackBar(),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    child: Text(DynamicLocalizationHelper.close),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
+        _showExportMessage(widget.localizations.translate('statistics_save_failed'));
       }
     }
+  }
+
+  void _showExportMessage(String message) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      CalmStyle.snackBar(
+        widget.themeConfig,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(message),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => messenger.removeCurrentSnackBar(),
+                style: TextButton.styleFrom(
+                  foregroundColor: widget.themeConfig.textColor,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                child: Text(DynamicLocalizationHelper.close),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   String _formatStatsAsJson(Map<String, dynamic> stats) {
@@ -515,32 +498,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
     } catch (e) {
       debugPrint('Error sharing statistics: $e');
       if (mounted) {
-        final messenger = ScaffoldMessenger.of(context);
-        messenger.showSnackBar(
-          SnackBar(
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 3),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(widget.localizations.translate('share_failed')),
-                const SizedBox(height: 6),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => messenger.removeCurrentSnackBar(),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    child: Text(DynamicLocalizationHelper.close),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
+        _showExportMessage(widget.localizations.translate('share_failed'));
       }
     }
   }

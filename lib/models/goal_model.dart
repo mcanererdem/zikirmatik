@@ -85,6 +85,15 @@ class Goal {
   }
 }
 
+/// Latest unexpired goal of [type], preferring an open goal over a completed one.
+Goal? goalForType(List<Goal> goals, String type) {
+  final matches = goals.where((goal) => goal.type == type && !goal.isExpired()).toList();
+  if (matches.isEmpty) return null;
+  final active = matches.where((goal) => !goal.isCompleted).toList();
+  if (active.isNotEmpty) return active.last;
+  return matches.last;
+}
+
 /// Replaces the active goal of the same type, keeping completed and other-period goals.
 List<Goal> upsertActiveGoal(List<Goal> goals, Goal next) {
   return [

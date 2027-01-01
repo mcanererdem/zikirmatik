@@ -41,11 +41,8 @@ class _GoalDialogState extends State<GoalDialog> {
   }
 
   void _loadExistingGoal() {
-    final existingGoal = widget.currentGoals.firstWhere(
-      (g) => g.type == _selectedType && !g.isCompleted && !g.isExpired(),
-      orElse: () => Goal(id: '', type: '', targetCount: 0, startDate: DateTime.now()),
-    );
-    if (existingGoal.id.isNotEmpty) {
+    final existingGoal = goalForType(widget.currentGoals, _selectedType);
+    if (existingGoal != null) {
       _targetController.text = existingGoal.targetCount.toString();
       if (existingGoal.zikrId != null && widget.availableZikrs.isNotEmpty) {
         _selectedZikr = widget.availableZikrs.firstWhere(
@@ -53,6 +50,8 @@ class _GoalDialogState extends State<GoalDialog> {
           orElse: () => widget.availableZikrs[0],
         );
       }
+    } else {
+      _targetController.clear();
     }
   }
 
@@ -64,9 +63,10 @@ class _GoalDialogState extends State<GoalDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final activeGoals = widget.currentGoals
-        .where((g) => !g.isCompleted && !g.isExpired())
+    final visibleGoals = widget.currentGoals
+        .where((g) => !g.isExpired())
         .toList();
+    final selectedGoal = goalForType(widget.currentGoals, _selectedType);
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -89,14 +89,18 @@ class _GoalDialogState extends State<GoalDialog> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
-              if (activeGoals.isNotEmpty)
-                ...activeGoals.map((goal) => Padding(
+              if (visibleGoals.isNotEmpty)
+                ...visibleGoals.map((goal) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _buildGoalCard(goal),
                 )),
-              if (activeGoals.isNotEmpty) const SizedBox(height: 16),
+              if (visibleGoals.isNotEmpty) const SizedBox(height: 16),
               _buildTypeSelector(),
               const SizedBox(height: 16),
+              if (selectedGoal != null) ...[
+                _buildWrittenTarget(selectedGoal),
+                const SizedBox(height: 12),
+              ],
               if (widget.availableZikrs.isNotEmpty) ...[
                 _buildZikrSelector(),
                 const SizedBox(height: 16),
@@ -111,13 +115,44 @@ class _GoalDialogState extends State<GoalDialog> {
     );
   }
 
+  String _typeLabel(String type) {
+    if (type == 'daily') return widget.localizations.dailyGoal;
+    if (type == 'weekly') return widget.localizations.weeklyGoal;
+    return widget.localizations.monthlyGoal;
+  }
+
+  Widget _buildWrittenTarget(Goal goal) {
+    return Container(
+      key: const Key('goal-written-target'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: CalmStyle.card(widget.themeConfig, radius: 12),
+      child: Column(
+        children: [
+          Text(
+            _typeLabel(goal.type),
+            style: GoogleFonts.notoSans(
+              color: CalmStyle.muted(widget.themeConfig),
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${goal.targetCount}',
+            style: GoogleFonts.notoSans(
+              color: widget.themeConfig.textColor,
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildGoalCard(Goal goal) {
     final zikrName = _zikrNameForGoal(goal);
-    final typeLabel = goal.type == 'daily'
-        ? widget.localizations.dailyGoal
-        : goal.type == 'weekly'
-            ? widget.localizations.weeklyGoal
-            : widget.localizations.monthlyGoal;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -129,7 +164,7 @@ class _GoalDialogState extends State<GoalDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  typeLabel,
+                  _typeLabel(goal.type),
                   style: GoogleFonts.notoSans(
                     color: widget.themeConfig.textColor,
                     fontWeight: FontWeight.w600,
@@ -147,13 +182,26 @@ class _GoalDialogState extends State<GoalDialog> {
               ],
             ),
           ),
-          Text(
-            '${goal.currentProgress}/${goal.targetCount}',
-            style: GoogleFonts.notoSans(
-              color: widget.themeConfig.textColor,
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${goal.targetCount}',
+                style: GoogleFonts.notoSans(
+                  color: widget.themeConfig.textColor,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
+                ),
+              ),
+              Text(
+                '${goal.currentProgress}/${goal.targetCount}',
+                style: GoogleFonts.notoSans(
+                  color: CalmStyle.muted(widget.themeConfig),
+                  fontWeight: FontWeight.w500,
+                  fontSize: 12,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -253,6 +301,7 @@ class _GoalDialogState extends State<GoalDialog> {
 
   Widget _buildTargetInput() {
     return TextField(
+      key: const Key('goal-target-field'),
       controller: _targetController,
       keyboardType: TextInputType.number,
       maxLength: 6,
@@ -326,19 +375,17 @@ class _GoalDialogState extends State<GoalDialog> {
       return;
     }
 
-    final existing = widget.currentGoals.firstWhere(
-      (g) => g.type == _selectedType && !g.isCompleted && !g.isExpired(),
-      orElse: () => Goal(id: '', type: '', targetCount: 0, startDate: DateTime.now()),
-    );
+    final existing = goalForType(widget.currentGoals, _selectedType);
+    final reuseOpenGoal = existing != null && !existing.isCompleted;
 
     final goal = Goal(
-      id: existing.id.isNotEmpty
+      id: reuseOpenGoal
           ? existing.id
           : DateTime.now().millisecondsSinceEpoch.toString(),
       type: _selectedType,
       targetCount: target,
-      startDate: existing.id.isNotEmpty ? existing.startDate : DateTime.now(),
-      currentProgress: existing.id.isNotEmpty ? existing.currentProgress : 0,
+      startDate: reuseOpenGoal ? existing.startDate : DateTime.now(),
+      currentProgress: reuseOpenGoal ? existing.currentProgress : 0,
       zikrId: _selectedZikr!.id,
     );
 

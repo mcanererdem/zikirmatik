@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import '../models/theme_model.dart';
+import '../ui/calm_style.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 
@@ -743,7 +744,8 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
         });
         if (path != null && path.isNotEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
+            CalmStyle.snackBar(
+              widget.themeConfig,
               content: Text(
                 DynamicLocalizationHelper.getText({
                   'tr': 'Yedek İndirilenler\'e (veya seçtiğiniz konuma) kaydedildi.',
@@ -761,10 +763,8 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                   'fa': 'پشتیبان در دانلودها (یا محل انتخابی شما) ذخیره شد.',
                   'sw': 'Hifadhi rudufu imehifadhiwa kwenye Vipakuliwa (au mahali ulipochagua).',
                   'ha': 'An adana ajiya a Zazzagewa (ko wurin da ka zaɓa).',
-}),
+                }),
               ),
-              backgroundColor: Colors.green,
-              duration: const Duration(seconds: 3),
             ),
           );
         }
