@@ -9,29 +9,12 @@ import 'package:zikirmatik_app/utils/localizations.dart';
 import 'package:zikirmatik_app/utils/initial_language.dart';
 
 void main() {
-  test('every supported language has a short launch greeting', () {
-    const expected = {
-      'tr': 'Selamün aleyküm',
-      'en': 'Peace be upon you',
-      'ar': 'السلام عليكم',
-      'id': "Assalamu'alaikum",
-      'ur': 'السلام علیکم',
-      'bn': 'আসসালামু আলাইকুম',
-      'ms': 'Assalamualaikum',
-      'fa': 'سلام علیکم',
-      'fr': 'Assalamu alaykum',
-      'zh': '你好',
-      'ja': 'こんにちは',
-      'ru': 'Здравствуйте',
-      'de': 'Hallo',
-      'sw': 'Assalamu alaikum',
-      'ha': 'Assalamu alaikum',
-    };
-
-    expect(supportedAppLanguages, expected.keys.toSet());
-    for (final entry in expected.entries) {
-      expect(AppLocalizations(entry.key).launchGreeting, entry.value);
+  test('every supported language keeps the Arabic launch greeting', () {
+    expect(supportedAppLanguages, hasLength(15));
+    for (final code in supportedAppLanguages) {
+      expect(AppLocalizations(code).launchGreeting, 'السلام عليكم');
     }
+    expect(LaunchBrand.greetingText, 'السلام عليكم');
   });
 
   test('native launch assets keep the crescent on the calm brand color', () {
@@ -45,20 +28,37 @@ void main() {
     expect(v21.contains('?android:colorBackground'), isFalse);
 
     expect(
-      File('android/app/src/main/res/drawable-tr-mdpi/launch_greeting.png')
+      File('android/app/src/main/res/drawable-mdpi/launch_greeting.png')
           .existsSync(),
       isTrue,
     );
     expect(
+      File('android/app/src/main/res/drawable-tr-mdpi/launch_greeting.png')
+          .existsSync(),
+      isFalse,
+    );
+    expect(
       File('android/app/src/main/res/values-tr/strings.xml')
           .readAsStringSync()
-          .contains('Selamün aleyküm'),
+          .contains('السلام عليكم'),
+      isTrue,
+    );
+    expect(
+      File('android/app/src/main/res/values/strings.xml')
+          .readAsStringSync()
+          .contains('السلام عليكم'),
       isTrue,
     );
     expect(
       File('ios/Runner/tr.lproj/LaunchScreen.strings')
           .readAsStringSync()
-          .contains('Selamün aleyküm'),
+          .contains('السلام عليكم'),
+      isTrue,
+    );
+    expect(
+      File('ios/Runner/en.lproj/LaunchScreen.strings')
+          .readAsStringSync()
+          .contains('السلام عليكم'),
       isTrue,
     );
 
@@ -83,23 +83,28 @@ void main() {
     final storyboard =
         File('ios/Runner/Base.lproj/LaunchScreen.storyboard').readAsStringSync();
     expect(storyboard.contains('LaunchImage'), isTrue);
-    expect(storyboard.contains('Peace be upon you'), isTrue);
+    expect(storyboard.contains('السلام عليكم'), isTrue);
+    expect(storyboard.contains('Peace be upon you'), isFalse);
     expect(storyboard.contains('red="1" green="1" blue="1"'), isFalse);
   });
 
-  test('splash and main no longer hardcode the old launch copy', () {
+  test('splash and main keep a short hold and the settle motion', () {
     final splash = File('lib/screens/splash_screen.dart').readAsStringSync();
     final main = File('lib/main.dart').readAsStringSync();
     expect(splash.contains('v1.0.0'), isFalse);
     expect(splash.contains('Yükleniyor'), isFalse);
     expect(splash.contains('Zikir Huzuru'), isFalse);
     expect(splash.contains('launchGreeting'), isTrue);
+    expect(splash.contains('LaunchBrand.motion'), isTrue);
+    expect(splash.contains('Noto Sans Arabic'), isTrue);
+    expect(File('assets/fonts/NotoSansArabic-Bold.ttf').existsSync(), isTrue);
     expect(main.contains('milliseconds: 100'), isFalse);
     expect(main.contains('LaunchBrand.hold'), isTrue);
-    expect(LaunchBrand.hold.inMilliseconds, lessThan(1200));
+    expect(LaunchBrand.hold.inMilliseconds, 800);
+    expect(LaunchBrand.motion.inMilliseconds, lessThan(LaunchBrand.hold.inMilliseconds));
   });
 
-  testWidgets('splash greets in the app language and shows the real version',
+  testWidgets('splash shows the Arabic greeting and the real version',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -109,8 +114,10 @@ void main() {
         ),
       ),
     );
+    await tester.pump(LaunchBrand.motion);
 
-    expect(find.text('Selamün aleyküm'), findsOneWidget);
+    expect(find.text('السلام عليكم'), findsOneWidget);
+    expect(find.text('Selamün aleyküm'), findsNothing);
     expect(find.text('v1.4.15'), findsOneWidget);
     expect(find.text('v1.0.0'), findsNothing);
     expect(find.text('Yükleniyor...'), findsNothing);
@@ -123,7 +130,9 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Peace be upon you'), findsOneWidget);
+    await tester.pump(LaunchBrand.motion);
+    expect(find.text('السلام عليكم'), findsOneWidget);
+    expect(find.text('Peace be upon you'), findsNothing);
   });
 }
 

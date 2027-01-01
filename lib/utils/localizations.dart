@@ -6,7 +6,7 @@ class AppLocalizations {
   static final Map<String, Map<String, String>> _localizedValues = {
     'tr': {
       'app_name': 'Zikirmatik',
-      'launch_greeting': 'Selamün aleyküm',
+      'launch_greeting': 'السلام عليكم',
       'continueText': 'Devam Et',
       'settings': 'Ayarlar',
       'select_zikr': 'Zikir Seç',
@@ -487,7 +487,7 @@ class AppLocalizations {
     },
     'en': {
       'app_name': 'Tasbih Counter',
-      'launch_greeting': 'Peace be upon you',
+      'launch_greeting': 'السلام عليكم',
       'enable_reminder': 'Enable Reminder',
       'reminder_enabled': 'Reminder Active',
       'reminder_disabled': 'Reminder Inactive',
@@ -1260,7 +1260,7 @@ class AppLocalizations {
     },
     'id': {
       'app_name': 'Tasbih Digital',
-      'launch_greeting': 'Assalamu\'alaikum',
+      'launch_greeting': 'السلام عليكم',
       'help_title': 'Bantuan Aplikasi',
       'help_streak_title': 'Apa itu Streak?',
       'help_streak_text': 'Saat Anda menyelesaikan target secara rutin, Anda mendapatkan streak. Semakin lama dipertahankan, semakin tinggi motivasi. Selesaikan setidaknya satu target setiap hari agar streak tetap hidup!',
@@ -1629,7 +1629,7 @@ class AppLocalizations {
     // Urduca (Pakistan, Hindistan)
     'ur': {
       'app_name': 'تسبیح کاؤنٹر',
-      'launch_greeting': 'السلام علیکم',
+      'launch_greeting': 'السلام عليكم',
       'counter': 'کاؤنٹر',
       'target': 'ہدف',
       'reset': 'ریسیٹ',
@@ -1829,7 +1829,7 @@ class AppLocalizations {
     // Bengalce (Bangladeş)
     'bn': {
       'app_name': 'তসবিহ কাউন্টার',
-      'launch_greeting': 'আসসালামু আলাইকুম',
+      'launch_greeting': 'السلام عليكم',
       'counter': 'কাউন্টার',
       'target': 'লক্ষ্য',
       'reset': 'রিসেট',
@@ -2024,7 +2024,7 @@ class AppLocalizations {
     // Malayca (Malezya)
     'ms': {
       'app_name': 'Kaunter Tasbih',
-      'launch_greeting': 'Assalamualaikum',
+      'launch_greeting': 'السلام عليكم',
       'counter': 'Kaunter',
       'target': 'Sasaran',
       'reset': 'Set Semula',
@@ -2221,7 +2221,7 @@ class AppLocalizations {
     // Farsça (İran)
     'fa': {
       'app_name': 'شمارنده تسبیح',
-      'launch_greeting': 'سلام علیکم',
+      'launch_greeting': 'السلام عليكم',
       'help_title': 'راهنمای برنامه',
       'help_streak_title': 'Streak چیست؟',
       'help_streak_text': 'با تکمیل منظم اهداف، یک رشته (Streak) کسب می‌کنید. هرچه بیشتر آن را حفظ کنید، انگیزه بیشتری خواهید داشت. هر روز حداقل یک هدف را تکمیل کنید!',
@@ -2431,7 +2431,7 @@ class AppLocalizations {
     // Fransızca (Kuzey Afrika)
     'fr': {
       'app_name': 'Compteur Tasbih',
-      'launch_greeting': 'Assalamu alaykum',
+      'launch_greeting': 'السلام عليكم',
       'help_title': "Aide de l'application",
       'help_streak_title': 'Qu’est-ce qu’une série (Streak) ?',
       'help_streak_text': 'Lorsque vous complétez vos objectifs régulièrement, vous obtenez une série. Plus vous la maintenez, plus votre motivation augmente. Complétez au moins un objectif par jour pour la garder active !',
@@ -2641,7 +2641,7 @@ class AppLocalizations {
     // Çince (Çin)
     'zh': {
       'app_name': '计数器',
-      'launch_greeting': '你好',
+      'launch_greeting': 'السلام عليكم',
       'help_title': '应用帮助',
       'help_streak_title': '什么是连续（Streak）？',
       'help_streak_text': '当你经常完成目标时，你会获得连续。连续保持越久，动力越强。每天至少完成一个目标以保持连续！',
@@ -2853,7 +2853,7 @@ class AppLocalizations {
     // Japonca (Japonya)
     'ja': {
       'app_name': 'カウンター',
-      'launch_greeting': 'こんにちは',
+      'launch_greeting': 'السلام عليكم',
       'help_title': 'アプリのヘルプ',
       'help_streak_title': '連続 (Streak) とは？',
       'help_streak_text': '目標を定期的に達成すると連続が獲得できます。長く維持するほどモチベーションが上がります。毎日少なくとも1つの目標を達成しましょう。',
@@ -3065,7 +3065,7 @@ class AppLocalizations {
     // Rusça (Rusya)
     'ru': {
       'app_name': 'Счётчик',
-      'launch_greeting': 'Здравствуйте',
+      'launch_greeting': 'السلام عليكم',
       'help_title': 'Справка приложения',
       'help_streak_title': 'Что такое серия (Streak)?',
       'help_streak_text': 'При регулярном выполнении целей вы получаете серию. Чем дольше она длится, тем выше мотивация. Выполняйте хотя бы одну цель в день, чтобы поддерживать серию!',
@@ -3277,7 +3277,7 @@ class AppLocalizations {
     // Almanca (Almanya)
     'de': {
       'app_name': 'Zähler',
-      'launch_greeting': 'Hallo',
+      'launch_greeting': 'السلام عليكم',
       'help_title': 'App-Hilfe',
       'help_streak_title': 'Was ist eine Serie (Streak)?',
       'help_streak_text': 'Wenn du regelmäßig Ziele erreichst, erhältst du eine Serie. Je länger du sie hältst, desto größer die Motivation. Erreiche täglich mindestens ein Ziel, um die Serie aktiv zu halten!',
@@ -3489,7 +3489,7 @@ class AppLocalizations {
     // Svahili (Doğu Afrika)
     'sw': {
       'app_name': 'Kihesabu',
-      'launch_greeting': 'Assalamu alaikum',
+      'launch_greeting': 'السلام عليكم',
       'help_title': 'Msaada wa Programu',
       'help_streak_title': 'Streak ni nini?',
       'help_streak_text': 'Unapokamilisha malengo mara kwa mara, unapata mfululizo. Unapoudumisha kwa muda mrefu, motisha huongezeka. Kamilisha angalau lengo moja kila siku kudumisha mfululizo!',
@@ -3701,7 +3701,7 @@ class AppLocalizations {
     // Hausa (Batı Afrika)
     'ha': {
       'app_name': 'Mai Ƙidaya',
-      'launch_greeting': 'Assalamu alaikum',
+      'launch_greeting': 'السلام عليكم',
       'help_title': 'Taimakon App',
       'help_streak_title': 'Menene Streak?',
       'help_streak_text': 'Idan kana cika manufofi a kai a kai, kana samun jeri. Tsawon lokacinda ya daɗe, ƙwarin gwiwa yana ƙaruwa. Kammala aƙalla manufa guda a rana don kiyaye jerin!',
@@ -3909,7 +3909,7 @@ class AppLocalizations {
   }
 
   String get appName => translate('app_name');
-  String get launchGreeting => translate('launch_greeting');
+  String get launchGreeting => 'السلام عليكم';
   String get counter => translate('counter');
   String get target => translate('target');
   String get reset => translate('reset');

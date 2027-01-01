@@ -10,4 +10,10 @@ class LaunchBrand {
 
   /// Short enough to read, long enough for the greeting to land.
   static const Duration hold = Duration(milliseconds: 800);
+
+  /// Crescent settle and greeting fade finish inside the hold.
+  static const Duration motion = Duration(milliseconds: 720);
+
+  /// The launch greeting stays Arabic in every language.
+  static const String greetingText = 'السلام عليكم';
 }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Счётчик тасбиха</string>
-    <string name="launch_greeting">Здравствуйте</string>
+    <string name="launch_greeting">السلام عليكم</string>
 </resources>
