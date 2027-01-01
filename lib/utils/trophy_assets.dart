@@ -26,6 +26,8 @@ abstract final class TrophyAssets {
           return catDiamond;
         case 'platinum_kupa':
           return catPlatinum;
+        case 'daily_warrior':
+          return '';
         default:
           return catBronze;
       }
@@ -41,6 +43,8 @@ abstract final class TrophyAssets {
         return diamond;
       case 'platinum_kupa':
         return platinum;
+      case 'daily_warrior':
+        return '';
       default:
         return bronze;
     }

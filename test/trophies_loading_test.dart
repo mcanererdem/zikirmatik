@@ -55,10 +55,40 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Trophies'), findsOneWidget);
     expect(find.text('Bronze Cup'), findsOneWidget);
+    expect(find.text('Daily Warrior'), findsOneWidget);
+    expect(find.text('You completed 1000 dhikr today!'), findsOneWidget);
     expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await tester.pumpAndSettle();
     expect(find.text('Open trophies'), findsOneWidget);
+  });
+
+  testWidgets('trophies screen unlocks Daily Warrior from today\'s count',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'language_code': 'en',
+      'language': 'en',
+      'total_zikrs_user_test': 12,
+      'daily_count_${DateTime.now().year}_${DateTime.now().month}_${DateTime.now().day}':
+          1000,
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KupaScreenNew(
+          themeConfig: AppThemes.getTheme('calm'),
+          localizations: AppLocalizations('en'),
+          currentUserId: 'user_test',
+        ),
+      ),
+    );
+
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Daily Warrior'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
   });
 }

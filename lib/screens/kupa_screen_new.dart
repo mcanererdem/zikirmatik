@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/theme_model.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
+import '../utils/daily_warrior_trophy.dart';
 import '../utils/trophy_assets.dart';
 import '../utils/trophy_lifetime.dart';
 
@@ -64,12 +65,17 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
       );
 
       // Daha önce kazanılmış kupaları yükle (bildirim sadece yeni kazanılanlarda gösterilsin)
+      final dailyWarriorUnlocked = DailyWarriorTrophy.isUnlockedToday(
+        prefs: prefs,
+        userId: widget.currentUserId,
+      );
       final previouslyUnlocked = {
         'bronze_kupa': prefs.getBool('bronze_kupa_unlocked_${widget.currentUserId}') ?? false,
         'silver_kupa': prefs.getBool('silver_kupa_unlocked_${widget.currentUserId}') ?? false,
         'gold_kupa': prefs.getBool('gold_kupa_unlocked_${widget.currentUserId}') ?? false,
         'diamond_kupa': prefs.getBool('diamond_kupa_unlocked_${widget.currentUserId}') ?? false,
         'platinum_kupa': prefs.getBool('platinum_kupa_unlocked_${widget.currentUserId}') ?? false,
+        DailyWarriorTrophy.id: dailyWarriorUnlocked,
       };
 
       final currentLanguage = prefs.getString('language_code') ?? prefs.getString('language') ?? 'en';
@@ -131,6 +137,17 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
             'description': _getKupaDescription('platinum'),
             'color': Colors.purple,
             'unlocked': totalZikrs >= 10000,
+          },
+          {
+            'id': DailyWarriorTrophy.id,
+            'name': widget.localizations.dailyWarrior,
+            'trophyAsset': '',
+            'icon': '⚔️',
+            'requirement': DailyWarriorTrophy.requirement,
+            'description': widget.localizations.dailyWarriorDescription,
+            'color': Colors.deepOrange,
+            'unlocked': dailyWarriorUnlocked,
+            'daily': true,
           },
         ];
       });
@@ -667,6 +684,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
     double progress = 0.0;
     
     for (final cup in _allCups) {
+      if (cup['daily'] == true) continue;
       if (!cup['unlocked']) {
         nextCup = cup['name'];
         nextRequirement = cup['requirement'];
@@ -929,20 +947,21 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
     required Color tierColor,
     required bool unlocked,
   }) {
+    final fallback = Text(
+      fallbackEmoji,
+      style: const TextStyle(fontSize: 36, height: 1),
+    );
     return Opacity(
       opacity: unlocked ? 1.0 : 0.38,
-      child: Image.asset(
-        trophyAsset,
-        width: 88,
-        height: 88,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) {
-          return Text(
-            fallbackEmoji,
-            style: const TextStyle(fontSize: 36, height: 1),
-          );
-        },
-      ),
+      child: trophyAsset.isEmpty
+          ? fallback
+          : Image.asset(
+              trophyAsset,
+              width: 88,
+              height: 88,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) => fallback,
+            ),
     );
   }
 
@@ -973,7 +992,11 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               _buildCupIconBadge(
-                trophyAsset: cup['trophyAsset'] as String? ?? TrophyAssets.pathForCupId(cup['id'] as String, catTheme: widget.themeConfig.id == 'cat'),
+                trophyAsset: (cup['trophyAsset'] as String?) ??
+                    TrophyAssets.pathForCupId(
+                      cup['id'] as String,
+                      catTheme: widget.themeConfig.id == 'cat',
+                    ),
                 fallbackEmoji: cup['icon'] as String,
                 tierColor: cup['color'] as Color,
                 unlocked: isUnlocked,
