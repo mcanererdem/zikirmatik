@@ -314,7 +314,7 @@ class ZikrSelectionDialog extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(AppIcons.add, color: themeConfig.textColor, size: 24),
+                Icon(AppIcons.add, color: CalmStyle.onButton(themeConfig), size: 24),
                 const SizedBox(width: 8),
                 Text(
                   DynamicLocalizationHelper.getText({
@@ -335,7 +335,7 @@ class ZikrSelectionDialog extends StatelessWidget {
                     'ha': 'Ƙara Zikiri',
 }),
                   style: TextStyle(
-                    color: themeConfig.textColor,
+                    color: CalmStyle.onButton(themeConfig),
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),

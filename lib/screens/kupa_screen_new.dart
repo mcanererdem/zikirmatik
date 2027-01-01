@@ -74,6 +74,8 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
 
       final currentLanguage = prefs.getString('language_code') ?? prefs.getString('language') ?? 'en';
 
+      if (!mounted) return;
+
       setState(() {
         _totalZikrs = totalZikrs;
         _currentLanguage = currentLanguage;
@@ -137,10 +139,18 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
 
       // Yeni kazanılan kupalar için bildirim; kazanıldığında prefs'e yaz
       _checkForNewUnlocks();
-      _persistUnlockedCups(prefs);
-      
+      await _persistUnlockedCups(prefs);
+
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+      });
     } catch (e) {
       debugPrint('Error refreshing kupa screen: $e');
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 
@@ -686,11 +696,29 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
           gradient: widget.themeConfig.backgroundGradient,
         ),
         child: _isLoading
-            ? Center(
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    widget.themeConfig.accentColor,
-                  ),
+            ? SafeArea(
+                child: Column(
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: Icon(
+                          Icons.arrow_back_rounded,
+                          color: widget.themeConfig.textColor,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            widget.themeConfig.accentColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               )
             : SafeArea(

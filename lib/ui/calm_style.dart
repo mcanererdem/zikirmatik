@@ -15,6 +15,32 @@ abstract final class CalmStyle {
           ? theme.textColor
           : Colors.white;
 
+  /// Label color for [ThemeConfig.buttonGradient] buttons.
+  /// Picks white, near-black, or the theme text color, whichever contrasts
+  /// best with the button fill.
+  static Color onButton(ThemeConfig theme) {
+    final fill = theme.buttonGradient.colors.first;
+    const dark = Color(0xFF1A1A1A);
+    final candidates = <Color>[Colors.white, dark, theme.textColor];
+    var best = candidates.first;
+    var bestContrast = 0.0;
+    for (final candidate in candidates) {
+      final contrast = _contrastRatio(fill, candidate);
+      if (contrast > bestContrast) {
+        bestContrast = contrast;
+        best = candidate;
+      }
+    }
+    return best;
+  }
+
+  static double _contrastRatio(Color a, Color b) {
+    final lighter = a.computeLuminance() > b.computeLuminance() ? a : b;
+    final darker = identical(lighter, a) ? b : a;
+    return (lighter.computeLuminance() + 0.05) /
+        (darker.computeLuminance() + 0.05);
+  }
+
   static Color surface(ThemeConfig theme) =>
       theme.textColor.withValues(alpha: isLight(theme) ? 0.06 : 0.08);
 

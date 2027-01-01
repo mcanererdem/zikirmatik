@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:flutter/services.dart';
 import 'settings_service.dart';
@@ -82,8 +83,13 @@ class WidgetService {
         userId: userId,
         selectedZikrId: selectedZikrId,
       );
-    } catch (_) {
-      return SettingsService().getCurrentCount();
+    } catch (e) {
+      debugPrint('Widget counter sync skipped: $e');
+      try {
+        return await SettingsService().getCurrentCount();
+      } catch (_) {
+        return 0;
+      }
     }
   }
 }
