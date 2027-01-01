@@ -156,12 +156,12 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
 
       // Yeni kazanılan kupalar için bildirim; kazanıldığında prefs'e yaz
       _checkForNewUnlocks();
-      await _persistUnlockedCups(prefs);
 
       if (!mounted) return;
       setState(() {
         _isLoading = false;
       });
+      await _persistUnlockedCups(prefs);
     } catch (e) {
       debugPrint('Error refreshing kupa screen: $e');
       if (!mounted) return;
@@ -932,6 +932,8 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
         asset,
         width: 32,
         height: 32,
+        cacheWidth: 64,
+        cacheHeight: 64,
         fit: BoxFit.contain,
         errorBuilder: (context, error, stackTrace) {
           return Text(emoji, style: const TextStyle(fontSize: 24));
@@ -959,6 +961,8 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
               trophyAsset,
               width: 88,
               height: 88,
+              cacheWidth: 176,
+              cacheHeight: 176,
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) => fallback,
             ),

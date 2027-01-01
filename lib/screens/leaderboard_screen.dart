@@ -653,11 +653,18 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     }
     try {
       final now = DateTime.now();
-      final all = await _supabaseService.getAllTimeLeaderboard(limit: 50);
-      final daily = await _supabaseService.getDailyLeaderboard(limit: 50);
-      final weekly = await _supabaseService.getWeeklyLeaderboard(limit: 50);
-      final monthly = await _supabaseService.getMonthlyLeaderboard(limit: 50);
-      final cups = await _supabaseService.getCupLeaderboard(limit: 50);
+      final fetched = await Future.wait([
+        _supabaseService.getAllTimeLeaderboard(limit: 50),
+        _supabaseService.getDailyLeaderboard(limit: 50),
+        _supabaseService.getWeeklyLeaderboard(limit: 50),
+        _supabaseService.getMonthlyLeaderboard(limit: 50),
+        _supabaseService.getCupLeaderboard(limit: 50),
+      ]);
+      final all = fetched[0];
+      final daily = fetched[1];
+      final weekly = fetched[2];
+      final monthly = fetched[3];
+      final cups = fetched[4];
 
       _leaderboardCache['all'] = List<Map<String, dynamic>>.from(all);
       _leaderboardCache['daily'] = List<Map<String, dynamic>>.from(daily);
@@ -1368,6 +1375,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                   ),
                   height: 56,
                   width: 56,
+                  cacheWidth: 112,
+                  cacheHeight: 112,
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -1411,6 +1420,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
               ),
               height: 72,
               width: 72,
+              cacheWidth: 144,
+              cacheHeight: 144,
             ),
             const SizedBox(height: 14),
             Text(
@@ -1766,6 +1777,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                 asset,
                 width: 16,
                 height: 16,
+                cacheWidth: 32,
+                cacheHeight: 32,
                 fit: BoxFit.contain,
               ),
               const SizedBox(width: 3),
@@ -1905,6 +1918,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
         ),
         width: 26,
         height: 26,
+        cacheWidth: 52,
+        cacheHeight: 52,
         fit: BoxFit.contain,
       );
     }

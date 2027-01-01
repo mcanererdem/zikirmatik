@@ -940,6 +940,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         assetPath,
         width: 16,
         height: 16,
+        cacheWidth: 32,
+        cacheHeight: 32,
         fit: BoxFit.contain,
         errorBuilder: (context, error, stackTrace) {
           return Text(fallbackEmoji, style: const TextStyle(fontSize: 14));

@@ -110,6 +110,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
       final mostProductiveHour = _findMostProductiveHour(hourlyDistribution);
       final activeDaysCount = _calculateActiveDaysCount(prefs);
       
+      if (!mounted) return;
       setState(() {
         _totalZikrs = totalZikrs;
         _currentStreak = currentStreak;
@@ -132,6 +133,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
       
     } catch (e) {
       debugPrint('Error loading statistics: $e');
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });
@@ -518,11 +520,29 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
           gradient: widget.themeConfig.backgroundGradient,
         ),
         child: _isLoading
-            ? Center(
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    widget.themeConfig.accentColor,
-                  ),
+            ? SafeArea(
+                child: Column(
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: Icon(
+                          AppIcons.back,
+                          color: widget.themeConfig.textColor,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            widget.themeConfig.accentColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               )
             : SafeArea(

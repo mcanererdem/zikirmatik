@@ -126,25 +126,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
           }
         } catch (_) {}
       }
-      await prefs.setBool('bronze_kupa_unlocked_${widget.currentUserId}', bronzeUnlocked);
-      await prefs.setBool('silver_kupa_unlocked_${widget.currentUserId}', silverUnlocked);
-      await prefs.setBool('gold_kupa_unlocked_${widget.currentUserId}', goldUnlocked);
-      await prefs.setBool('diamond_kupa_unlocked_${widget.currentUserId}', diamondUnlocked);
-      await prefs.setBool('platinum_kupa_unlocked_${widget.currentUserId}', platinumUnlocked);
+      await Future.wait([
+        prefs.setBool('bronze_kupa_unlocked_${widget.currentUserId}', bronzeUnlocked),
+        prefs.setBool('silver_kupa_unlocked_${widget.currentUserId}', silverUnlocked),
+        prefs.setBool('gold_kupa_unlocked_${widget.currentUserId}', goldUnlocked),
+        prefs.setBool('diamond_kupa_unlocked_${widget.currentUserId}', diamondUnlocked),
+        prefs.setBool('platinum_kupa_unlocked_${widget.currentUserId}', platinumUnlocked),
+      ]);
 
-      String? avatarUrl = userProfile?.avatarUrl ??
-          await _secureStorageService.readWithMigration(
-            secureKey: 'avatar_url_${widget.currentUserId}',
-            legacyPrefsKey: 'avatar_url_${widget.currentUserId}',
-          );
-      final localUsername = await _secureStorageService.readWithMigration(
-        secureKey: 'username_${widget.currentUserId}',
-        legacyPrefsKey: 'username_${widget.currentUserId}',
-      );
-      final localDisplayName = await _secureStorageService.readWithMigration(
-        secureKey: 'display_name_${widget.currentUserId}',
-        legacyPrefsKey: 'display_name_${widget.currentUserId}',
-      );
+      final identity = await Future.wait<String?>([
+        userProfile?.avatarUrl != null
+            ? Future<String?>.value(userProfile!.avatarUrl)
+            : _secureStorageService.readWithMigration(
+                secureKey: 'avatar_url_${widget.currentUserId}',
+                legacyPrefsKey: 'avatar_url_${widget.currentUserId}',
+              ),
+        _secureStorageService.readWithMigration(
+          secureKey: 'username_${widget.currentUserId}',
+          legacyPrefsKey: 'username_${widget.currentUserId}',
+        ),
+        _secureStorageService.readWithMigration(
+          secureKey: 'display_name_${widget.currentUserId}',
+          legacyPrefsKey: 'display_name_${widget.currentUserId}',
+        ),
+      ]);
+      String? avatarUrl = identity[0];
+      final localUsername = identity[1];
+      final localDisplayName = identity[2];
       final totalZikrs = prefs.getInt('total_zikrs_${widget.currentUserId}') ?? 0;
       final localAvatarPath = prefs.getString('avatar_path_${widget.currentUserId}');
 
@@ -177,6 +185,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
       }
 
+      if (!mounted) return;
       setState(() {
         _userProfile = userProfile;
         _localAvatarPath = localAvatarPath;
@@ -196,6 +205,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       debugPrint('🖼️ Avatar URL: $avatarUrl');
     } catch (e) {
       debugPrint('Error loading user profile: $e');
+      if (!mounted) return;
       setState(() => _isLoading = false);
     }
   }
@@ -211,7 +221,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ImageProvider? backgroundImage;
     if (_localAvatarPath != null) {
       final f = File(_localAvatarPath!);
-      if (f.existsSync()) backgroundImage = FileImage(f);
+      if (f.existsSync()) {
+        backgroundImage = ResizeImage(FileImage(f), width: 160, height: 160);
+      }
     }
     if (backgroundImage == null && _userProfile?.avatarUrl != null && _userProfile!.avatarUrl!.isNotEmpty) {
       backgroundImage = NetworkImage(_userProfile!.avatarUrl!);
