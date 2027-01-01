@@ -9,6 +9,7 @@ abstract final class AppIcons {
   static const IconData statistics = Icons.bar_chart_rounded;
   static const IconData leaderboard = Icons.leaderboard_rounded;
   static const IconData trophies = Icons.emoji_events_rounded;
+  static const IconData goals = Icons.flag_outlined;
   static const IconData refresh = Icons.refresh_rounded;
   static const IconData download = Icons.file_download_outlined;
   static const IconData theme = Icons.palette_outlined;

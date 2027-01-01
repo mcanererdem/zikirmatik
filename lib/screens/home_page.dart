@@ -26,6 +26,7 @@ import '../widgets/add_zikr_dialog.dart';
 import '../widgets/edit_zikr_dialog.dart';
 import '../widgets/success_dialog.dart';
 import '../widgets/target_dialog.dart';
+import '../widgets/goal_dialog.dart';
 import '../widgets/confetti_animation.dart';
 import '../utils/dialog_manager.dart';
 import '../utils/daily_count_keys.dart';
@@ -963,6 +964,30 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     return 33;
   }
 
+  Future<void> _openGoals() async {
+    final goals = await _settingsService.getGoals();
+    if (!mounted) return;
+    setState(() => _goals = goals);
+    final allZikrs = [..._defaultZikrs, ..._customZikrs];
+    await showDialog<void>(
+      context: context,
+      builder: (context) => GoalDialog(
+        themeConfig: _currentTheme,
+        localizations: _localizations,
+        currentGoals: goals,
+        availableZikrs: allZikrs,
+        currentLanguage: _currentLanguage,
+        onGoalSet: (goal) async {
+          final updatedGoals = upsertActiveGoal(goals, goal);
+          await _settingsService.saveGoals(updatedGoals);
+          if (mounted) {
+            setState(() => _goals = updatedGoals);
+          }
+        },
+      ),
+    );
+  }
+
   void _changeTarget() {
     showDialog(
       context: context,
@@ -1264,6 +1289,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                   ),
                   const SizedBox(height: 10),
                   _buildTargetInfo(),
+                  const SizedBox(height: 8),
+                  _buildGoalsEntry(),
                   const Spacer(),
                   _buildZikrButton(zikrText, progress),
                   const Spacer(),
@@ -1488,6 +1515,42 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             filterQuality: FilterQuality.medium,
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildGoalsEntry() {
+    final activeGoals = _goals.where((g) => !g.isCompleted && !g.isExpired()).toList();
+    final label = activeGoals.isEmpty
+        ? _localizations.goals
+        : activeGoals
+            .map((goal) {
+              final typeLabel = goal.type == 'daily'
+                  ? _localizations.dailyGoal
+                  : goal.type == 'weekly'
+                      ? _localizations.weeklyGoal
+                      : _localizations.monthlyGoal;
+              return '$typeLabel ${goal.currentProgress}/${goal.targetCount}';
+            })
+            .join('  ·  ');
+    return Semantics(
+      button: true,
+      label: _localizations.goals,
+      child: GestureDetector(
+        key: const Key('goals-entry'),
+        onTap: _openGoals,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14 * _fontSize,
+              fontWeight: FontWeight.w500,
+              color: _currentTheme.textColor.withValues(alpha: 0.62),
+            ),
+          ),
+        ),
       ),
     );
   }
