@@ -1,6 +1,6 @@
 # Tasbih Counter - Privacy Policy
 
-**Last Updated:** December 31, 2026
+**Last Updated:** January 1, 2027
 
 **Public page:** https://mcanererdem.github.io/zikirmatik/privacy
 
@@ -16,18 +16,20 @@ Tasbih Counter does **not** show ads and does **not** use advertising SDKs. The 
 - **Counter values and history:** Saved locally on your device using SharedPreferences
 - **User preferences:** Language, theme, vibration, sound, notification settings
 - **Custom dhikr entries:** Your personal dhikr data (stored locally)
+- **Anonymous ID:** Created on this phone and stored on the phone. This ID is not a hardware device ID. It is created even when sharing stays off.
+- **Optional local profile:** Nickname, generated display name, and a profile photo saved in the app folder
 
-This data is primarily stored on your device and is removed if you uninstall the app or clear app data.
+This data is primarily stored on your device and is removed if you uninstall the app or clear app data. Creating the anonymous ID on the phone does not send it to us.
 
 ### 2. Cloud Data (Supabase)
-To provide optional features like leaderboard and profile sync, we use Supabase as a backend. Through Supabase we may store:
-- **Anonymous user ID:** A random, device-based identifier (no email, password, or phone number)
-- **Profile data (optional):** Username, display name, avatar URL
-- **Statistics:** Total dhikr counts and aggregate statistics for leaderboards
+Cloud profile and leaderboard data are sent to Supabase only after you turn sharing on in Settings and confirm. Sharing is off until then. After you turn sharing on, we may store:
+- **Anonymous user ID:** The ID created on the phone, used as the cloud profile key (no email, password, or phone number)
+- **Profile data:** A generated username and display name
+- **Statistics:** Dhikr counts used for leaderboards, and the last dhikr time
 - **Achievements:** Information about unlocked trophies
-- **On-device statistical estimates:** Optional aggregate indicators (for example, most productive hour) calculated from local counters
+- **Profile photo:** Only if you choose a photo from the gallery while sharing is on. The photo is uploaded and a public URL is stored.
 
-Cloud features are optional. Local counting works without an internet connection.
+If you never turn sharing on, the app does not send this cloud profile or leaderboard data. Local counting works without an internet connection.
 
 We do **not** collect or store sensitive personal identifiers (such as name with contact details, email, phone number, or address).
 
@@ -40,7 +42,7 @@ We do **not** collect or store sensitive personal identifiers (such as name with
 
 We use collected information to:
 1. Provide and improve core app features (counter, goals, notifications, statistics)
-2. Sync optional profile and leaderboard data via Supabase
+2. Sync profile and leaderboard data via Supabase only after sharing is turned on
 3. Maintain app stability, security, and compliance
 
 We do **not** sell your personal data.
@@ -62,26 +64,31 @@ We do **not** sell your personal data.
 ## Third-Party Services
 
 ### Supabase
-Used for optional cloud sync and leaderboard:
-- Stores anonymous IDs, basic profile fields, and aggregate dhikr statistics.
+Used after sharing is turned on, for cloud profile and leaderboard:
+- Stores the anonymous ID created on the phone, generated profile names, dhikr counts, trophies, and an uploaded gallery photo when you choose one.
 - Access is controlled by Row Level Security policies.
 
 Supabase privacy: https://supabase.com/privacy
 
-The app uses the INTERNET permission so these optional cloud features can reach Supabase.
+The app uses the INTERNET permission so these cloud features can reach Supabase after sharing is turned on, and so the public leaderboard can be viewed.
 
 ## Your Choices and Rights
 
 You can:
-- **Disable cloud features:** Stay offline, or avoid leaderboard/profile sync.
+- **Leave sharing off:** Cloud profile and leaderboard data are not sent until you turn sharing on.
 - **Delete local data:** Uninstall the app or clear app data from your device settings.
-- **Request deletion of cloud data:** Contact us with the anonymous ID shown in the app if you want cloud records removed, where that ID can be matched.
+- **Delete the cloud profile in the app:** Open Profile and use Delete Account.
+- **Request deletion by email:** Write to tasbih.counter.zikirmatik@gmail.com if you want cloud records tied to the anonymous ID removed.
 
-Because we use anonymous identifiers and do not maintain email/password accounts, traditional "account deletion" requests are limited to local data and any cloud records tied to the anonymous ID.
+Turning sharing off is not full deletion. After sharing is turned off, the cloud profile row, trophies, and an uploaded photo can remain until the cloud profile is deleted in the app or by email.
+
+Because we use anonymous identifiers and do not maintain email/password accounts, deletion covers local data and any cloud records tied to the anonymous ID.
+
+The profile photo is chosen from the gallery. The app does not take a camera photo for the profile picture.
 
 ## Children's Privacy
 
-Tasbih Counter is designed for general audiences and does not target children specifically. We do not knowingly collect personal information from children under 13. If you believe we have collected such information, please contact us so we can delete it.
+Tasbih Counter is suitable for users of all ages, including children. The app does not show ads, does not request location, and does not require registration with an email or phone number. We do not knowingly collect personal information from children under 13. If you believe we have collected such information, please contact us so we can delete it.
 
 ## Changes to This Policy
 
