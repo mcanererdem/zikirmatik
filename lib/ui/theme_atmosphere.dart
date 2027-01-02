@@ -57,11 +57,11 @@ abstract final class ThemeAtmosphere {
   static double overlayOpacity(ThemeConfig theme) {
     switch (theme.id) {
       case 'ocean_blue':
-        return 0.70;
+        return 0.62;
       case 'emerald_green':
         return 0.88;
       case 'rose_pink':
-        return 0.62;
+        return 0.58;
       case 'cat':
         return 0.28;
       default:
