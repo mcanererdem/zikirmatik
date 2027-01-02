@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/theme_model.dart';
+import '../utils/app_version.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 import '../services/settings_service.dart';
@@ -1665,16 +1666,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'ha': 'Game da',
             }),
             AppIcons.about,
-            () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => AboutScreenNew(
-                  themeConfig: _currentTheme,
-                  localizations: widget.localizations,
-                  appVersion: '1.4.10',
-                ),
-              ),
-            ),
+            () => _openAbout(),
           ),
           _buildMoreTile(
             DynamicLocalizationHelper.getText({
@@ -1736,6 +1728,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _openAbout() async {
+    final version = await currentAppVersion();
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AboutScreenNew(
+          themeConfig: _currentTheme,
+          localizations: widget.localizations,
+          appVersion: version,
+        ),
       ),
     );
   }

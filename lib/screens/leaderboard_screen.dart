@@ -12,6 +12,7 @@ import '../utils/leaderboard_period.dart';
 import '../services/secure_storage_service.dart';
 import '../utils/leaderboard_identity.dart';
 import '../utils/leaderboard_cache.dart';
+import '../utils/leaderboard_sharing_banner.dart';
 import '../models/user_profile_model.dart';
 import '../ui/app_icons.dart';
 import '../ui/calm_style.dart';
@@ -95,18 +96,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     );
   }
 
-  static bool _isNetworkError(dynamic e) {
-    final s = e.toString().toLowerCase();
-    return s.contains('socketexception') ||
-        s.contains('host lookup') ||
-        s.contains('no address associated') ||
-        s.contains('connection') ||
-        s.contains('network') ||
-        s.contains('failed host lookup') ||
-        s.contains('connection refused') ||
-        s.contains('timed out');
-  }
-
   String _getZikrDefaultDisplayName() {
     return DynamicLocalizationHelper.getText({
       'tr': 'Zikir',
@@ -168,6 +157,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       curve: Curves.easeOut,
     ));
 
+    _syncSharingBanner();
     _initialLoad();
   }
 
@@ -225,6 +215,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
   }
 
   Future<void> _initialLoad({bool forceFetch = false}) async {
+    await _syncSharingBanner();
     final selectedKey = _leaderboardMode == 'cups' ? 'cups' : _selectedPeriod;
     final cacheTime = _leaderboardCacheTime[selectedKey];
     final cacheStale = cacheTime == null ||
@@ -451,7 +442,13 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
             return uid == widget.currentUserId || uid == currentUuid;
           });
       _isLoading = false;
-      _showOfflineBanner = _fetchFailed;
+      _offlineBecauseSharingOff = LeaderboardSharingBanner.usesSharingOffCopy(
+        sharingEnabled: showInLeaderboard,
+      );
+      _showOfflineBanner = LeaderboardSharingBanner.visible(
+        sharingEnabled: showInLeaderboard,
+        fetchFailed: _fetchFailed,
+      );
       if (!_fetchFailed) {
         _offlineBannerAlreadyShown = false;
       }
@@ -648,9 +645,15 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
   Future<void> _fetchAndCacheAllDatasets() async {
     if (!_supabaseService.isInitialized) {
       _fetchFailed = true;
+      final sharing = await _settingsService.getShowInLeaderboard();
+      _offlineBecauseSharingOff =
+          LeaderboardSharingBanner.usesSharingOffCopy(sharingEnabled: sharing);
       if (mounted && !_offlineBannerAlreadyShown) {
         setState(() {
-          _showOfflineBanner = true;
+          _showOfflineBanner = LeaderboardSharingBanner.visible(
+            sharingEnabled: sharing,
+            fetchFailed: true,
+          );
           _offlineBannerAlreadyShown = true;
         });
       }
@@ -688,11 +691,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       _leaderboardCacheTime['monthly'] = now;
       _leaderboardCacheTime['cups'] = now;
       _fetchFailed = false;
-      _offlineBecauseSharingOff = false;
-    } catch (e) {
+    } catch (_) {
       _fetchFailed = true;
       final sharing = await _settingsService.getShowInLeaderboard();
-      _offlineBecauseSharingOff = !sharing && !_isNetworkError(e);
+      _offlineBecauseSharingOff =
+          LeaderboardSharingBanner.usesSharingOffCopy(sharingEnabled: sharing);
       if (mounted) {
         setState(() {
           _showOfflineBanner = true;
@@ -726,12 +729,28 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       if (mounted) {
         setState(() => _isLoading = false);
       }
+      await _syncSharingBanner();
       return;
     }
 
     if (mounted) {
       setState(() => _isLoading = false);
     }
+    await _syncSharingBanner();
+  }
+
+  Future<void> _syncSharingBanner() async {
+    final sharing = await _settingsService.getShowInLeaderboard();
+    if (!mounted) return;
+    setState(() {
+      _includeInLeaderboard = sharing;
+      _offlineBecauseSharingOff =
+          LeaderboardSharingBanner.usesSharingOffCopy(sharingEnabled: sharing);
+      _showOfflineBanner = LeaderboardSharingBanner.visible(
+        sharingEnabled: sharing,
+        fetchFailed: _fetchFailed,
+      );
+    });
   }
 
   Future<void> _loadLocalLeaderboard() async {
@@ -778,9 +797,14 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
         _currentUserRank = 0;
         _isCurrentUserVisible = true;
         _isLoading = false;
-        _showOfflineBanner = true;
+        _showOfflineBanner = LeaderboardSharingBanner.visible(
+          sharingEnabled: showInLeaderboard,
+          fetchFailed: true,
+        );
         _fetchFailed = true;
-        _offlineBecauseSharingOff = !showInLeaderboard;
+        _offlineBecauseSharingOff = LeaderboardSharingBanner.usesSharingOffCopy(
+          sharingEnabled: showInLeaderboard,
+        );
       });
 
       debugPrint('=== LOCAL LEADERBOARD RESULTS ===');
@@ -883,7 +907,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
           children: [
-              Icon(AppIcons.offline, color: bannerText, size: 22),
+              Icon(
+                _offlineBecauseSharingOff ? AppIcons.lock : AppIcons.offline,
+                color: bannerText,
+                size: 22,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: GestureDetector(
@@ -891,21 +919,21 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
                   child: Text(
                     _offlineBecauseSharingOff
                         ? DynamicLocalizationHelper.getText({
-                            'tr': 'Sıralama ayarlardan kapalı. Paylaşımı açınca listeniz görünür.',
-                            'en': 'Leaderboard sharing is off in Settings. Turn it on to appear here.',
-                            'ar': 'المشاركة في لوحة الصدارة متوقفة في الإعدادات. فعّلها لتظهر هنا.',
-                            'id': 'Berbagi papan peringkat dimatikan di Pengaturan. Nyalakan agar Anda tampil di sini.',
-                            'fa': 'اشتراک جدول در تنظیمات خاموش است. برای دیده شدن آن را روشن کنید.',
-                            'zh': '排行榜分享已在设置中关闭。开启后即可出现在这里。',
-                            'ja': '設定でランキング共有がオフです。表示するにはオンにしてください。',
-                            'ru': 'Публикация в таблице лидеров выключена в настройках. Включите её, чтобы появиться здесь.',
-                            'de': 'Bestenlisten-Freigabe ist in den Einstellungen aus. Schalten Sie sie ein, um hier zu erscheinen.',
-                            'ur': 'ترتیبات میں لیڈر بورڈ شیئرنگ بند ہے۔ یہاں نظر آنے کے لیے اسے آن کریں۔',
-                            'bn': 'সেটিংসে লিডারবোর্ড শেয়ারিং বন্ধ। এখানে দেখাতে চালু করুন।',
-                            'ms': 'Perkongsian papan pendahulu dimatikan dalam Tetapan. Hidupkannya untuk muncul di sini.',
-                            'fr': 'Le partage du classement est désactivé dans les paramètres. Activez-le pour apparaître ici.',
-                            'sw': 'Kushiriki orodha kumezimwa kwenye Mipangilio. Washa ili uonekane hapa.',
-                            'ha': 'Raba jerin jagorori a kashe a Saituna. Kunna shi don bayyana a nan.',
+                            'tr': 'Paylaşım kapalı olduğu için satırınız gizlendi. Ayarlar’dan açınca listede görünürsünüz.',
+                            'en': 'Your row is hidden because leaderboard sharing is off. Turn sharing on in Settings to appear here.',
+                            'ar': 'صفك مخفي لأن مشاركة لوحة المتصدرين متوقفة. فعّل المشاركة من الإعدادات لتظهر هنا.',
+                            'id': 'Baris Anda disembunyikan karena berbagi papan peringkat dimatikan. Nyalakan berbagi di Pengaturan agar Anda tampil di sini.',
+                            'fa': 'ردیف شما پنهان است چون اشتراک جدول خاموش است. برای دیده شدن، اشتراک را در تنظیمات روشن کنید.',
+                            'zh': '由于排行榜分享已关闭，您的排名行已隐藏。请在设置中开启分享以便出现在这里。',
+                            'ja': 'ランキング共有がオフのため、あなたの行は非表示です。ここに表示するには設定で共有をオンにしてください。',
+                            'ru': 'Ваша строка скрыта, потому что публикация в таблице лидеров выключена. Включите её в настройках, чтобы появиться здесь.',
+                            'de': 'Ihre Zeile ist ausgeblendet, weil die Bestenlisten-Freigabe aus ist. Schalten Sie die Freigabe in den Einstellungen ein, um hier zu erscheinen.',
+                            'ur': 'شیئرنگ بند ہونے کی وجہ سے آپ کی قطار چھپی ہوئی ہے۔ یہاں نظر آنے کے لیے ترتیبات میں شیئرنگ آن کریں۔',
+                            'bn': 'শেয়ারিং বন্ধ থাকায় আপনার সারি লুকানো। এখানে দেখাতে সেটিংসে শেয়ারিং চালু করুন।',
+                            'ms': 'Baris anda disembunyikan kerana perkongsian papan pendahulu dimatikan. Hidupkan perkongsian dalam Tetapan untuk muncul di sini.',
+                            'fr': 'Votre ligne est masquée car le partage du classement est désactivé. Activez le partage dans les paramètres pour apparaître ici.',
+                            'sw': 'Safu yako imefichwa kwa sababu kushiriki orodha kumezimwa. Washa kushiriki kwenye Mipangilio ili uonekane hapa.',
+                            'ha': 'An ɓoye layinka saboda an kashe raba jerin. Kunna rabawa a Saituna don ka bayyana a nan.',
                           })
                         : DynamicLocalizationHelper.getText({
                             'tr': 'Liste yenilenemedi. Bağlantıyı kontrol edip tekrar deneyin.',

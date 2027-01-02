@@ -11,6 +11,7 @@ import 'package:crypto/crypto.dart';
 import '../models/theme_model.dart';
 import '../ui/calm_style.dart';
 import '../ui/theme_atmosphere.dart';
+import '../utils/app_version.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 
@@ -607,7 +608,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
       final payload = {
         'userId': widget.currentUserId,
         'exportDate': DateTime.now().toIso8601String(),
-        'appVersion': '1.0.0',
+        'appVersion': await currentAppVersion(),
         'data': {
           'zikirCounts': {
             'total_zikrs': prefs.getInt('total_zikrs_${widget.currentUserId}') ?? 0,
@@ -696,7 +697,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
       final payload = {
         'userId': widget.currentUserId,
         'exportDate': DateTime.now().toIso8601String(),
-        'appVersion': '1.0.0',
+        'appVersion': await currentAppVersion(),
         'data': {
           'zikirCounts': {
             'total_zikrs': prefs.getInt('total_zikrs_${widget.currentUserId}') ?? 0,
