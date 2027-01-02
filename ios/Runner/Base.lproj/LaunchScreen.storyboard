@@ -28,7 +28,10 @@
                                 </constraints>
                             </imageView>
                             <imageView opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleAspectFit" image="LaunchGreeting" translatesAutoresizingMaskIntoConstraints="NO" id="GrT-img-Vw2" accessibilityLabel="السلام عليكم">
-                                <rect key="frame" x="96" y="52" width="200" height="48"/>
+                                <rect key="frame" x="20" y="32" width="353" height="95"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" secondItem="GrT-img-Vw2" secondAttribute="width" multiplier="0.27058823529411763" id="greet-aspect"/>
+                                </constraints>
                             </imageView>
                         </subviews>
                         <color key="backgroundColor" red="0.10980392156862745" green="0.25882352941176473" blue="0.5254901960784314" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
@@ -39,7 +42,8 @@
                             <constraint firstAttribute="trailing" secondItem="Cld-bg-Vw1" secondAttribute="trailing" id="cld-trail"/>
                             <constraint firstItem="YRO-k0-Ey4" firstAttribute="leading" secondItem="Ze5-6b-2t3" secondAttribute="leading" constant="6" id="moon-lead"/>
                             <constraint firstAttribute="bottom" secondItem="YRO-k0-Ey4" secondAttribute="bottom" constant="18" id="moon-bot"/>
-                            <constraint firstItem="GrT-img-Vw2" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="greet-cx"/>
+                            <constraint firstItem="GrT-img-Vw2" firstAttribute="leading" secondItem="Ze5-6b-2t3" secondAttribute="leading" constant="20" id="greet-lead"/>
+                            <constraint firstAttribute="trailing" secondItem="GrT-img-Vw2" secondAttribute="trailing" constant="20" id="greet-trail"/>
                             <constraint firstItem="GrT-img-Vw2" firstAttribute="top" secondItem="Ze5-6b-2t3" secondAttribute="top" constant="32" id="greet-top"/>
                         </constraints>
                     </view>
@@ -51,7 +55,7 @@
     </scenes>
     <resources>
         <image name="LaunchClouds" width="393" height="852"/>
-        <image name="LaunchGreeting" width="220" height="99"/>
+        <image name="LaunchGreeting" width="340" height="92"/>
         <image name="LaunchImage" width="216" height="216"/>
     </resources>
 </document>

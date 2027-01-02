@@ -113,17 +113,20 @@ class _SplashScreenState extends State<SplashScreen>
                     child: SafeArea(
                       bottom: false,
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-                        child: Text(
-                          widget.localizations.launchGreeting,
-                          textAlign: TextAlign.center,
-                          textDirection: TextDirection.rtl,
-                          style: const TextStyle(
-                            fontFamily: LaunchBrand.greetingFont,
-                            fontSize: 42,
-                            fontWeight: FontWeight.w400,
-                            color: LaunchBrand.greeting,
-                            height: 1.15,
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                        child: FittedBox(
+                          fit: BoxFit.fitWidth,
+                          child: Text(
+                            widget.localizations.launchGreeting,
+                            textAlign: TextAlign.center,
+                            textDirection: TextDirection.rtl,
+                            style: const TextStyle(
+                              fontFamily: LaunchBrand.greetingFont,
+                              fontSize: 72,
+                              fontWeight: FontWeight.w300,
+                              color: LaunchBrand.greeting,
+                              height: 1.05,
+                            ),
                           ),
                         ),
                       ),

@@ -77,7 +77,7 @@ void main() {
         File('android/app/src/main/res/values/colors.xml').readAsStringSync();
     expect(colors.contains('#1C4286'), isTrue);
     expect(LaunchBrand.background, const Color(0xFF1C4286));
-    expect(LaunchBrand.greeting, const Color(0xFFEBD3A2));
+    expect(LaunchBrand.greeting, const Color(0xFFF7F4EE));
     expect(LaunchBrand.glow, const Color(0xFFE2B540));
 
     final v31 = File('android/app/src/main/res/values-v31/styles.xml')
@@ -144,8 +144,9 @@ void main() {
       isFalse,
     );
     expect(File('assets/fonts/Amiri-Bold.ttf').existsSync(), isTrue);
+    expect(File('assets/fonts/Lateef-Light.ttf').existsSync(), isTrue);
     expect(File('assets/fonts/NotoSansArabic-Bold.ttf').existsSync(), isTrue);
-    expect(LaunchBrand.greetingFont, 'Amiri');
+    expect(LaunchBrand.greetingFont, 'Lateef');
     expect(LaunchBrand.rightsText, 'All rights reserved');
     expect(LaunchBrand.moon, const Color(0xFFF7F4EE));
     expect(main.contains('milliseconds: 100'), isFalse);
@@ -153,8 +154,8 @@ void main() {
     expect(main.contains('runApp(const MyApp())'), isTrue);
     expect(LaunchBrand.hold.inMilliseconds, LaunchBrand.motion.inMilliseconds);
     expect(LaunchBrand.motion.inMilliseconds, greaterThan(3600));
-    expect(splash.contains('FontWeight.w400'), isTrue);
-    expect(splash.contains('fontSize: 42'), isTrue);
+    expect(splash.contains('FontWeight.w300'), isTrue);
+    expect(splash.contains('BoxFit.fitWidth'), isTrue);
     expect(splash.contains('Curves.linear'), isTrue);
   });
 
@@ -182,18 +183,16 @@ void main() {
     );
     expect(
       tester.widget<Text>(find.text('السلام عليكم')).style?.fontFamily,
-      'Amiri',
+      'Lateef',
     );
     final startMoon = tester.getRect(find.byType(LaunchMoon));
-    final greetingY = tester.getCenter(find.text('السلام عليكم')).dy;
-    expect(greetingY, lessThan(90));
+    final greetingRect = tester.getRect(find.text('السلام عليكم'));
+    final greetingY = greetingRect.center.dy;
+    expect(greetingY, lessThan(110));
+    expect(greetingRect.width, greaterThan(280));
     expect(
       tester.widget<Text>(find.text('السلام عليكم')).style?.fontWeight,
-      FontWeight.w400,
-    );
-    expect(
-      tester.widget<Text>(find.text('السلام عليكم')).style?.fontSize,
-      42,
+      FontWeight.w300,
     );
     expect(startMoon.left, lessThan(24));
     expect(startMoon.bottom, greaterThan(780));

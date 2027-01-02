@@ -9,7 +9,7 @@ class LaunchBrand {
   static const Color crescent = Color(0xFFF4C14D);
   static const Color moon = Color(0xFFF7F4EE);
   static const Color glow = Color(0xFFE2B540);
-  static const Color greeting = Color(0xFFEBD3A2);
+  static const Color greeting = Color(0xFFF7F4EE);
   static const Color version = Color(0x99EBD3A2);
   static const Color rights = Color(0x73EBD3A2);
   static const Color cloudLight = Color(0xFF97ACC8);
@@ -20,9 +20,9 @@ class LaunchBrand {
   /// Moon widget size shared by the native still and the Flutter splash.
   static const double moonSize = 216;
 
-  /// Greeting face for the launch screen. Amiri is a literary naskh.
-  /// Regular weight keeps the greeting thin; Bold is no longer used here.
-  static const String greetingFont = 'Amiri';
+  /// Greeting face for the launch screen. Lateef Light is a thin,
+  /// calligraphic Arabic script. The greeting is sized to span the width.
+  static const String greetingFont = 'Lateef';
 
   /// Splash ends when the moon motion ends. There is no extra idle hold.
   static const Duration hold = motion;
