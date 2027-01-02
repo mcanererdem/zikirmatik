@@ -7,6 +7,7 @@ import '../utils/dynamic_localization_helper.dart';
 import '../utils/daily_warrior_trophy.dart';
 import '../utils/trophy_assets.dart';
 import '../utils/trophy_lifetime.dart';
+import '../ui/theme_atmosphere.dart';
 
 class KupaScreenNew extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -734,9 +735,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: widget.themeConfig.backgroundGradient,
-        ),
+        decoration: ThemeAtmosphere.decoration(widget.themeConfig, context),
         child: _isLoading
             ? SafeArea(
                 child: Column(
@@ -782,16 +781,18 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
                         const SizedBox(width: 10),
                         Text(
                           _getTrophiesTitle(),
-                          style: GoogleFonts.notoSans(
-                            color: widget.themeConfig.textColor,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
+                          style: ThemeAtmosphere.titleStyle(
+                            widget.themeConfig,
+                            size: 24,
+                            weight: FontWeight.w700,
+                            text: _getTrophiesTitle(),
                           ),
                         ),
                         const Spacer(),
                         // Refresh butonu kaldırıldı
                       ],
                     ),
+                    ThemeHeaderMotif(theme: widget.themeConfig),
                     
                     const SizedBox(height: 20),
                     

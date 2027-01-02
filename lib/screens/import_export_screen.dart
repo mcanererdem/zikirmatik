@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import '../models/theme_model.dart';
 import '../ui/calm_style.dart';
+import '../ui/theme_atmosphere.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 
@@ -37,6 +38,23 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final importExportTitle = DynamicLocalizationHelper.getText({
+      'tr': 'İçe/Dışa Aktar',
+      'en': 'Import/Export',
+      'ar': 'استيراد/تصدير',
+      'id': 'Impor/Ekspor',
+      'ur': 'درآمد/برآمد',
+      'bn': 'আমদানি/রপ্তানি',
+      'ms': 'Import/Eksport',
+      'fa': 'وارد/صادر',
+      'fr': 'Importer/Exporter',
+      'zh': '导入/导出',
+      'ja': 'インポート/エクスポート',
+      'ru': 'Импорт/Экспорт',
+      'de': 'Importieren/Exportieren',
+      'sw': 'Uagizaji/Utoaji',
+      'ha': 'Fito/Fito',
+    });
     return Scaffold(
       backgroundColor: widget.themeConfig.backgroundColor,
       appBar: AppBar(
@@ -45,26 +63,11 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
         foregroundColor: widget.themeConfig.textColor,
         iconTheme: IconThemeData(color: widget.themeConfig.textColor),
         title: Text(
-          DynamicLocalizationHelper.getText({
-            'tr': 'İçe/Dışa Aktar',
-            'en': 'Import/Export',
-            'ar': 'استيراد/تصدير',
-            'id': 'Impor/Ekspor',
-            'ur': 'درآمد/برآمد',
-            'bn': 'আমদানি/রপ্তানি',
-            'ms': 'Import/Eksport',
-            'fa': 'وارد/صادر',
-            'fr': 'Importer/Exporter',
-            'zh': '导入/导出',
-            'ja': 'インポート/エクスポート',
-            'ru': 'Импорт/Экспорт',
-            'de': 'Importieren/Exportieren',
-            'sw': 'Uagizaji/Utoaji',
-            'ha': 'Fito/Fito',
-          }),
-          style: GoogleFonts.notoSans(
-            color: widget.themeConfig.textColor,
-            fontWeight: FontWeight.bold,
+          importExportTitle,
+          style: ThemeAtmosphere.titleStyle(
+            widget.themeConfig,
+            weight: FontWeight.w700,
+            text: importExportTitle,
           ),
         ),
         leading: IconButton(
@@ -74,11 +77,13 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
             color: widget.themeConfig.textColor,
           ),
         ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(22),
+          child: ThemeHeaderMotif(theme: widget.themeConfig),
+        ),
       ),
       body: Container(
-        decoration: BoxDecoration(
-          gradient: widget.themeConfig.backgroundGradient,
-        ),
+        decoration: ThemeAtmosphere.decoration(widget.themeConfig, context),
         child: SafeArea(
           top: false,
           child: LayoutBuilder(

@@ -24,6 +24,7 @@ import '../screens/import_export_screen.dart';
 import '../widgets/notification_settings_dialog.dart';
 import '../ui/app_icons.dart';
 import '../ui/calm_style.dart';
+import '../ui/theme_atmosphere.dart';
 
 class SettingsScreen extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -118,9 +119,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Container(
-        decoration: BoxDecoration(
-          gradient: _currentTheme.backgroundGradient,
-        ),
+        decoration: ThemeAtmosphere.decoration(_currentTheme, context),
         child: SafeArea(
           child: Column(
             children: [
@@ -149,28 +148,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildHeader() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => Navigator.pop(context),
-            icon: Icon(
-              AppIcons.back,
-              color: _currentTheme.textColor,
-            ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+          child: Row(
+            children: [
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: Icon(
+                  AppIcons.back,
+                  color: _currentTheme.textColor,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                DynamicLocalizationHelper.settings,
+                style: ThemeAtmosphere.titleStyle(
+                  _currentTheme,
+                  size: 24,
+                  weight: FontWeight.w700,
+                  text: DynamicLocalizationHelper.settings,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Text(
-            DynamicLocalizationHelper.settings,
-            style: GoogleFonts.notoSans(
-              color: _currentTheme.textColor,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
+        ),
+        ThemeHeaderMotif(theme: _currentTheme),
+      ],
     );
   }
 
@@ -224,7 +230,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'sw': 'Chagua mandhari',
               'ha': 'Zaɓi jigo',
 }),
-              style: GoogleFonts.notoSans(color: textColor, fontSize: 20, fontWeight: FontWeight.bold),
+              style: ThemeAtmosphere.titleStyle(
+                _currentTheme,
+                size: 20,
+                weight: FontWeight.w700,
+                text: DynamicLocalizationHelper.getText({'tr': 'Tema seçin', 'en': 'Choose theme', 'ar': 'اختر السمة', 'id': 'Pilih tema', 'fr': 'Choisir le thème', 'zh': '选择主题', 'ja': 'テーマを選択', 'ru': 'Выберите тему', 'de': 'Design wählen',
+              'ur': 'تھیم منتخب کریں',
+              'bn': 'থিম বেছে নিন',
+              'ms': 'Pilih tema',
+              'fa': 'انتخاب پوسته',
+              'sw': 'Chagua mandhari',
+              'ha': 'Zaɓi jigo',
+}),
+              ),
             ),
             const SizedBox(height: 20),
             GridView.count(
@@ -255,7 +273,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final name = _getThemeDisplayName(themeId);
     final isSelected = _currentTheme.id == themeId;
     final theme = AppThemes.getThemeForMode(themeId, _isDarkMode);
-    final gradient = theme.backgroundGradient;
     return GestureDetector(
       onTap: () => Navigator.of(sheetContext).pop(themeId),
       child: AnimatedContainer(
@@ -274,7 +291,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: Container(
-            decoration: BoxDecoration(gradient: gradient),
+            decoration: ThemeAtmosphere.decoration(theme, sheetContext),
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -295,10 +312,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.notoSans(
+                      style: ThemeAtmosphere.titleStyle(
+                        theme,
+                        size: 13,
+                        weight: FontWeight.w600,
+                        text: name,
+                      ).copyWith(
                         color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
                         shadows: [Shadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 4, offset: const Offset(0, 1))],
                       ),
                     ),

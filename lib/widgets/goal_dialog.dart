@@ -79,7 +79,10 @@ class _GoalDialogState extends State<GoalDialog> {
             children: [
               Text(
                 widget.localizations.goals,
-                style: CalmStyle.title(widget.themeConfig),
+                style: CalmStyle.title(
+                  widget.themeConfig,
+                  text: widget.localizations.goals,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 6),

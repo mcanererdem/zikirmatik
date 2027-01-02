@@ -13,6 +13,7 @@ import '../utils/language_utils.dart';
 import '../utils/trophy_assets.dart';
 import '../widgets/progress_ring.dart';
 import '../ui/app_icons.dart';
+import '../ui/theme_atmosphere.dart';
 import '../services/settings_service.dart';
 import '../services/audio_manager.dart';
 import '../services/counter_logic.dart';
@@ -60,14 +61,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   final double _fontSize = 1.0; // Sabit font boyutu
 
   late AnimationController _buttonAnimationController;
-  late AnimationController _counterAnimationController;
   late AnimationController _neonAnimationController;
   late AnimationController _catCelebrateController;
   // Batch sync için timer
   Timer? _batchSyncTimer;
   Timer? _catSleepTimer;
   late Animation<double> _buttonScaleAnimation;
-  late Animation<double> _counterScaleAnimation;
   late Animation<double> _catHopAnimation;
 
   final SettingsService _settingsService = SettingsService();
@@ -107,36 +106,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     if (identical(_cachedBackgroundTheme, _currentTheme) && _cachedBackgroundDecoration != null) {
       return _cachedBackgroundDecoration!;
     }
-    final isLightTheme = _currentTheme.textColor.computeLuminance() < 0.5;
-    final generatedAsset = isLightTheme
-        ? 'assets/generated/backgrounds/app_bg_light.png'
-        : 'assets/generated/backgrounds/app_bg_dark.png';
-    final fallbackAsset = isLightTheme
-        ? 'assets/backgrounds/light_bg.png'
-        : 'assets/backgrounds/dark_bg.png';
-
-    // Theme'in opsiyonel asset override'ı varsa onu, yoksa generated default'ı kullanalım.
-    final themeAsset = isLightTheme
-        ? _currentTheme.lightBackgroundAsset
-        : _currentTheme.darkBackgroundAsset;
-    final asset = themeAsset ?? generatedAsset ?? fallbackAsset;
-    final usePhotoBackground =
-        _currentTheme.id != 'calm' && _currentTheme.id != 'cat';
-
-    // Arka plan görselleri kaynakta çok yüksek çözünürlükte (ör. 1376x3072, 7MB);
-    // tam çözünürlükte decode etmek her tema/mod değişiminde UI thread'i donduruyordu.
-    // Ekran genişliğine göre decode boyutunu sınırla.
-    final screenWidthPx = (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context)).round();
-    final decoration = BoxDecoration(
-      gradient: _currentTheme.backgroundGradient,
-      image: usePhotoBackground
-          ? DecorationImage(
-              image: ResizeImage(AssetImage(asset), width: screenWidthPx),
-              fit: BoxFit.cover,
-              opacity: 0.18,
-            )
-          : null,
-    );
+    // Plain themes stay a clean gradient. Motif and cute themes lay a quiet
+    // overlay behind the count; Graphite never picks up a pattern.
+    final decoration = ThemeAtmosphere.decoration(_currentTheme, context);
     _cachedBackgroundTheme = _currentTheme;
     _cachedBackgroundDecoration = decoration;
     return decoration;
@@ -172,18 +144,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     _buttonScaleAnimation = Tween<double>(begin: 1.0, end: 0.95).animate(
       CurvedAnimation(
         parent: _buttonAnimationController,
-        curve: Curves.easeInOut,
-      ),
-    );
-
-    _counterAnimationController = AnimationController(
-      duration: const Duration(milliseconds: 50),
-      vsync: this,
-    );
-    
-    _counterScaleAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
-      CurvedAnimation(
-        parent: _counterAnimationController,
         curve: Curves.easeInOut,
       ),
     );
@@ -354,7 +314,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _buttonAnimationController.dispose();
-    _counterAnimationController.dispose();
     _neonAnimationController.dispose();
     _catCelebrateController.dispose();
     _catSleepTimer?.cancel();
@@ -443,28 +402,24 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     switch (speed) {
       case 0: // Kapalı
         _buttonAnimationController.duration = const Duration(milliseconds: 0);
-        _counterAnimationController.duration = const Duration(milliseconds: 0);
         _catCelebrateController.duration = const Duration(milliseconds: 0);
         _neonAnimationController.duration = const Duration(milliseconds: 0);
         _neonAnimationController.stop();
         break;
       case 1: // Yavaş
         _buttonAnimationController.duration = const Duration(milliseconds: 200);
-        _counterAnimationController.duration = const Duration(milliseconds: 150);
         _catCelebrateController.duration = const Duration(milliseconds: 900);
         _neonAnimationController.duration = const Duration(milliseconds: 2500);
         _neonAnimationController.repeat(reverse: true);
         break;
       case 2: // Normal
         _buttonAnimationController.duration = const Duration(milliseconds: 100);
-        _counterAnimationController.duration = const Duration(milliseconds: 80);
         _catCelebrateController.duration = const Duration(milliseconds: 700);
         _neonAnimationController.duration = const Duration(milliseconds: 1500);
         _neonAnimationController.repeat(reverse: true);
         break;
       case 3: // Hızlı
         _buttonAnimationController.duration = const Duration(milliseconds: 50);
-        _counterAnimationController.duration = const Duration(milliseconds: 30);
         _catCelebrateController.duration = const Duration(milliseconds: 420);
         _neonAnimationController.duration = const Duration(milliseconds: 800);
         _neonAnimationController.repeat(reverse: true);
@@ -480,7 +435,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     _buttonAnimationController.forward().then((_) {
       _buttonAnimationController.reverse();
     });
-    _counterAnimationController.forward().then((_) => _counterAnimationController.reverse());
     if (_isSoundOn) _audioManager.playClick();
     if (_isVibrationOn) _feedbackManager.vibrateLight();
 
@@ -1346,7 +1300,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                 children: [
                   const SizedBox(height: 8),
                   _buildHeader(),
-                  const SizedBox(height: 18),
+                  ThemeHeaderMotif(theme: _currentTheme),
+                  const SizedBox(height: 10),
                   _buildCounterDisplay(),
                   const SizedBox(height: 8),
                   Text(
@@ -1442,12 +1397,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                       children: [
                         Text(
                           _getProfileDisplayName(),
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: _currentTheme.textColor,
-                            letterSpacing: 0.5,
-                          ),
+                          style: ThemeAtmosphere.titleStyle(
+                            _currentTheme,
+                            size: 16,
+                            weight: FontWeight.w700,
+                            text: _getProfileDisplayName(),
+                          ).copyWith(letterSpacing: 0.5),
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
@@ -1553,51 +1508,54 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   }
 
   Widget _buildCounterDisplay() {
+    // The count stays still on every theme. Digits are not scaled or moved.
     final countText = FittedBox(
       fit: BoxFit.scaleDown,
       child: Text(
         '$_counter',
-        style: TextStyle(
-          fontSize: 88 * _fontSize,
-          fontWeight: FontWeight.w600,
-          color: _currentTheme.textColor,
-          height: 1,
-          letterSpacing: -1,
+        style: ThemeAtmosphere.counterStyle(
+          _currentTheme,
+          size: 88 * _fontSize,
         ),
       ),
     );
-    // Cat theme keeps the number still. Other themes may pulse the count.
-    final count = _isCatTheme
-        ? countText
-        : ScaleTransition(
-            scale: _counterScaleAnimation,
-            child: countText,
-          );
+    final count = SizedBox(
+      height: 96 * _fontSize,
+      child: Center(child: countText),
+    );
 
     if (!_isCatTheme) return count;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+    // The cat sits on the right and does not shift the count off center.
+    return SizedBox(
+      height: 112,
+      width: double.infinity,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
         children: [
-          Expanded(child: count),
-          AnimatedBuilder(
-            animation: _catHopAnimation,
-            builder: (context, child) {
-              return Transform.translate(
-                offset: Offset(0, _catAwake ? _catHopAnimation.value : 0),
-                child: child,
-              );
-            },
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              child: Image.asset(
-                _catAwake ? TrophyAssets.catAwake : TrophyAssets.catSitting,
-                key: ValueKey<bool>(_catAwake),
-                height: 112,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.medium,
+          count,
+          Positioned(
+            right: 16,
+            top: 0,
+            bottom: 0,
+            child: AnimatedBuilder(
+              animation: _catHopAnimation,
+              builder: (context, child) {
+                return Transform.translate(
+                  offset: Offset(0, _catAwake ? _catHopAnimation.value : 0),
+                  child: child,
+                );
+              },
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: Image.asset(
+                  _catAwake ? TrophyAssets.catAwake : TrophyAssets.catSitting,
+                  key: ValueKey<bool>(_catAwake),
+                  height: 112,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
+                ),
               ),
             ),
           ),

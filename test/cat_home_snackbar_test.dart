@@ -9,7 +9,11 @@ void main() {
     final counter = home.indexOf('Widget _buildCounterDisplay()');
     expect(counter, greaterThanOrEqualTo(0));
     final body = home.substring(counter, counter + 1800);
-    expect(body.contains('_isCatTheme\n        ? countText'), isTrue);
+    expect(body.contains('ScaleTransition'), isFalse);
+    expect(body.contains('Center(child: countText)'), isTrue);
+    expect(body.contains('alignment: Alignment.center'), isTrue);
+    expect(body.contains('right: 16'), isTrue);
+    expect(body.contains('Expanded(child: count)'), isFalse);
     expect(body.contains('height: 112'), isTrue);
     expect(body.contains('TrophyAssets.catAwake'), isTrue);
     expect(home.contains('_wakeCatForTarget()'), isTrue);

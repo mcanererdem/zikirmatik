@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../models/theme_model.dart';
 import 'app_icons.dart';
+import 'theme_atmosphere.dart';
 
 /// Calm surfaces for pages, cards, dialogs, and menus.
 /// Colors always come from [ThemeConfig], so Cat and Calm recolor together.
@@ -66,12 +67,8 @@ abstract final class CalmStyle {
     );
   }
 
-  static TextStyle title(ThemeConfig theme, {double size = 22}) {
-    return GoogleFonts.notoSans(
-      color: theme.textColor,
-      fontSize: size,
-      fontWeight: FontWeight.w600,
-    );
+  static TextStyle title(ThemeConfig theme, {double size = 22, String? text}) {
+    return ThemeAtmosphere.titleStyle(theme, size: size, text: text);
   }
 
   static TextStyle body(ThemeConfig theme, {double size = 15, double alpha = 1}) {
@@ -128,7 +125,7 @@ class CalmPage extends StatelessWidget {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: BoxDecoration(gradient: theme.backgroundGradient),
+        decoration: ThemeAtmosphere.decoration(theme, context),
         child: SafeArea(child: child),
       ),
     );
@@ -151,24 +148,30 @@ class CalmHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: onBack ?? () => Navigator.pop(context),
-            icon: Icon(AppIcons.back, color: theme.textColor),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+          child: Row(
+            children: [
+              IconButton(
+                onPressed: onBack ?? () => Navigator.pop(context),
+                icon: Icon(AppIcons.back, color: theme.textColor),
+              ),
+              Expanded(
+                child: Text(
+                  title,
+                  style: CalmStyle.title(theme, text: title),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (trailing != null) trailing!,
+            ],
           ),
-          Expanded(
-            child: Text(
-              title,
-              style: CalmStyle.title(theme),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          if (trailing != null) trailing!,
-        ],
-      ),
+        ),
+        ThemeHeaderMotif(theme: theme),
+      ],
     );
   }
 }
