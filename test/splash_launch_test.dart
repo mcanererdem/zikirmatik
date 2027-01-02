@@ -15,11 +15,10 @@ void main() {
     expect(supportedAppLanguages, hasLength(15));
     for (final code in supportedAppLanguages) {
       expect(AppLocalizations(code).launchGreeting, 'السلام عليكم');
-      expect(AppLocalizations(code).launchSalawat, 'صلى الله عليه وسلم');
     }
     expect(LaunchBrand.greetingText, 'السلام عليكم');
-    expect(LaunchBrand.salawatText, 'صلى الله عليه وسلم');
-    expect(LaunchBrand.launchPhrase, 'السلام عليكم صلى الله عليه وسلم');
+    expect(LaunchBrand.launchPhrase, 'السلام عليكم');
+    expect(LaunchBrand.launchPhrase.contains('صلى الله عليه وسلم'), isFalse);
     expect(LaunchBrand.launchPhrase.contains('PBUH'), isFalse);
     expect(LaunchBrand.launchPhrase.contains('SAW'), isFalse);
     expect(LaunchBrand.launchPhrase.contains('pbuh'), isFalse);
@@ -65,7 +64,7 @@ void main() {
       File('android/app/src/main/res/values-tr/strings.xml')
           .readAsStringSync()
           .contains('صلى الله عليه وسلم'),
-      isTrue,
+      isFalse,
     );
     expect(
       File('android/app/src/main/res/values/strings.xml')
@@ -77,19 +76,25 @@ void main() {
       File('android/app/src/main/res/values/strings.xml')
           .readAsStringSync()
           .contains('صلى الله عليه وسلم'),
+      isFalse,
+    );
+    expect(
+      File('ios/Runner/tr.lproj/LaunchScreen.strings')
+          .readAsStringSync()
+          .contains('السلام عليكم'),
       isTrue,
     );
     expect(
       File('ios/Runner/tr.lproj/LaunchScreen.strings')
           .readAsStringSync()
           .contains('صلى الله عليه وسلم'),
-      isTrue,
+      isFalse,
     );
     expect(
       File('ios/Runner/en.lproj/LaunchScreen.strings')
           .readAsStringSync()
           .contains('صلى الله عليه وسلم'),
-      isTrue,
+      isFalse,
     );
 
     final colors =
@@ -120,7 +125,7 @@ void main() {
     final greetingPng = File(
       'android/app/src/main/res/drawable-mdpi/launch_greeting.png',
     );
-    expect(_pngSize(greetingPng.readAsBytesSync()), (340, 176));
+    expect(_pngSize(greetingPng.readAsBytesSync()), (340, 124));
 
     final storyboard =
         File('ios/Runner/Base.lproj/LaunchScreen.storyboard').readAsStringSync();
@@ -128,7 +133,7 @@ void main() {
     expect(storyboard.contains('LaunchClouds'), isTrue);
     expect(storyboard.contains('LaunchGreeting'), isTrue);
     expect(storyboard.contains('السلام عليكم'), isTrue);
-    expect(storyboard.contains('صلى الله عليه وسلم'), isTrue);
+    expect(storyboard.contains('صلى الله عليه وسلم'), isFalse);
     expect(storyboard.contains('Peace be upon you'), isFalse);
     expect(storyboard.contains('PBUH'), isFalse);
     expect(storyboard.contains('red="1" green="1" blue="1"'), isFalse);
@@ -155,8 +160,9 @@ void main() {
     expect(splash.contains('LaunchMoon'), isTrue);
     expect(splash.contains('LaunchClouds'), isTrue);
     expect(greeting.contains('LaunchBrand.greetingFont'), isTrue);
-    expect(greeting.contains('LaunchBrand.salawatText'), isTrue);
     expect(greeting.contains('LaunchBrand.greetingText'), isTrue);
+    expect(greeting.contains('صلى الله عليه وسلم'), isFalse);
+    expect(splash.contains('صلى الله عليه وسلم'), isFalse);
     expect(
       File('lib/ui/launch_moon.dart').readAsStringSync().contains('LaunchBrand.glow'),
       isTrue,
@@ -207,7 +213,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('السلام عليكم'), findsOneWidget);
-    expect(find.text('صلى الله عليه وسلم'), findsOneWidget);
+    expect(find.text('صلى الله عليه وسلم'), findsNothing);
     expect(find.text('PBUH'), findsNothing);
     expect(find.text('SAW'), findsNothing);
     expect(
@@ -215,25 +221,15 @@ void main() {
       LaunchBrand.greeting,
     );
     expect(
-      tester.widget<Text>(find.text('صلى الله عليه وسلم')).style?.color,
-      LaunchBrand.greeting,
-    );
-    expect(
       tester.widget<Text>(find.text('السلام عليكم')).style?.fontFamily,
-      'ArefRuqaa',
-    );
-    expect(
-      tester.widget<Text>(find.text('صلى الله عليه وسلم')).style?.fontFamily,
       'ArefRuqaa',
     );
     final startMoon = tester.getRect(find.byType(LaunchMoon));
     final greetingRect = tester.getRect(find.text('السلام عليكم'));
-    final salawatRect = tester.getRect(find.text('صلى الله عليه وسلم'));
     final greetingY = greetingRect.center.dy;
     expect(greetingY, lessThan(130));
     expect(greetingRect.top, greaterThan(8));
     expect(greetingRect.width, greaterThan(280));
-    expect(salawatRect.top, greaterThan(greetingRect.bottom - 4));
     expect(find.byType(LaunchGreetingLockup), findsOneWidget);
     expect(startMoon.left, lessThan(24));
     expect(startMoon.bottom, greaterThan(780));
@@ -241,7 +237,7 @@ void main() {
     await tester.pump(LaunchBrand.motion);
 
     expect(find.text('السلام عليكم'), findsOneWidget);
-    expect(find.text('صلى الله عليه وسلم'), findsOneWidget);
+    expect(find.text('صلى الله عليه وسلم'), findsNothing);
     expect(find.text('Selamün aleyküm'), findsNothing);
     expect(find.text('v1.4.15'), findsOneWidget);
     expect(find.text('All rights reserved'), findsOneWidget);
@@ -277,7 +273,7 @@ void main() {
     );
     await tester.pump(LaunchBrand.motion);
     expect(find.text('السلام عليكم'), findsOneWidget);
-    expect(find.text('صلى الله عليه وسلم'), findsOneWidget);
+    expect(find.text('صلى الله عليه وسلم'), findsNothing);
     expect(find.text('All rights reserved'), findsOneWidget);
     expect(find.text('Peace be upon you'), findsNothing);
   });

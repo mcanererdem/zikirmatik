@@ -4,21 +4,19 @@ import 'package:flutter/material.dart';
 
 import 'launch_brand.dart';
 
-/// Calligraphic launch lockup: the greeting, a reed-pen rule, and the salawat.
+/// Calligraphic launch lockup: the greeting and a reed-pen rule.
 class LaunchGreetingLockup extends StatelessWidget {
   final String greeting;
-  final String salawat;
 
   const LaunchGreetingLockup({
     super.key,
     this.greeting = LaunchBrand.greetingText,
-    this.salawat = LaunchBrand.salawatText,
   });
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '$greeting $salawat',
+      label: greeting,
       child: ExcludeSemantics(
         child: FittedBox(
           fit: BoxFit.fitWidth,
@@ -42,19 +40,6 @@ class LaunchGreetingLockup extends StatelessWidget {
                 width: 292,
                 height: 18,
                 child: CustomPaint(painter: _GreetingRulePainter()),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                salawat,
-                textAlign: TextAlign.center,
-                textDirection: TextDirection.rtl,
-                style: const TextStyle(
-                  fontFamily: LaunchBrand.greetingFont,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w400,
-                  color: LaunchBrand.greeting,
-                  height: 1.15,
-                ),
               ),
             ],
           ),

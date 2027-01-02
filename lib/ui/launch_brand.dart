@@ -34,10 +34,7 @@ class LaunchBrand {
   /// The launch greeting stays Arabic in every language.
   static const String greetingText = 'السلام عليكم';
 
-  /// Full Arabic salawat, shown with the greeting. No Latin abbreviation.
-  static const String salawatText = 'صلى الله عليه وسلم';
-
-  static const String launchPhrase = '$greetingText $salawatText';
+  static const String launchPhrase = greetingText;
 
   static const String rightsText = 'All rights reserved';
 }

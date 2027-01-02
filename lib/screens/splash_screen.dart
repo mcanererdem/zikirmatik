@@ -117,7 +117,6 @@ class _SplashScreenState extends State<SplashScreen>
                         padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                         child: LaunchGreetingLockup(
                           greeting: widget.localizations.launchGreeting,
-                          salawat: widget.localizations.launchSalawat,
                         ),
                       ),
                     ),

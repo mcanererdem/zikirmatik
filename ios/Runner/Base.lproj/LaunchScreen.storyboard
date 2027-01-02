@@ -27,10 +27,10 @@
                                     <constraint firstAttribute="height" constant="216" id="launch-height"/>
                                 </constraints>
                             </imageView>
-                            <imageView opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleAspectFit" image="LaunchGreeting" translatesAutoresizingMaskIntoConstraints="NO" id="GrT-img-Vw2" accessibilityLabel="السلام عليكم صلى الله عليه وسلم">
-                                <rect key="frame" x="20" y="32" width="353" height="183"/>
+                            <imageView opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleAspectFit" image="LaunchGreeting" translatesAutoresizingMaskIntoConstraints="NO" id="GrT-img-Vw2" accessibilityLabel="السلام عليكم">
+                                <rect key="frame" x="20" y="32" width="353" height="129"/>
                                 <constraints>
-                                    <constraint firstAttribute="height" secondItem="GrT-img-Vw2" secondAttribute="width" multiplier="0.5176470588235295" id="greet-aspect"/>
+                                    <constraint firstAttribute="height" secondItem="GrT-img-Vw2" secondAttribute="width" multiplier="0.36470588235294116" id="greet-aspect"/>
                                 </constraints>
                             </imageView>
                         </subviews>
@@ -55,7 +55,7 @@
     </scenes>
     <resources>
         <image name="LaunchClouds" width="393" height="852"/>
-        <image name="LaunchGreeting" width="340" height="176"/>
+        <image name="LaunchGreeting" width="340" height="124"/>
         <image name="LaunchImage" width="216" height="216"/>
     </resources>
 </document>
