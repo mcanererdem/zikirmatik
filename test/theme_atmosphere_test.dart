@@ -6,7 +6,7 @@ import 'package:zikirmatik_app/models/theme_model.dart';
 import 'package:zikirmatik_app/ui/theme_atmosphere.dart';
 
 void main() {
-  test('starting set stays six themes: two plain, two motif, two cute', () {
+  test('starting set stays six themes, with Azure Night plain', () {
     expect(
       AppThemes.themes.map((theme) => theme.id).toSet(),
       ThemeAtmosphere.startingThemeIds.toSet(),
@@ -16,7 +16,7 @@ void main() {
     expect(
         ThemeAtmosphere.kindOf(AppThemes.getTheme('pure_dark')), ThemeKind.plain);
     expect(ThemeAtmosphere.kindOf(AppThemes.getTheme('ocean_blue')),
-        ThemeKind.motif);
+        ThemeKind.plain);
     expect(ThemeAtmosphere.kindOf(AppThemes.getTheme('emerald_green')),
         ThemeKind.motif);
     expect(ThemeAtmosphere.kindOf(AppThemes.getTheme('cat')), ThemeKind.cute);
@@ -24,11 +24,11 @@ void main() {
         ThemeAtmosphere.kindOf(AppThemes.getTheme('rose_pink')), ThemeKind.cute);
   });
 
-  test('plain themes, including Graphite, have no overlay asset', () {
+  test('plain themes, including Graphite and Azure Night, have no overlay asset',
+      () {
     expect(ThemeAtmosphere.overlayAsset(AppThemes.getTheme('calm')), isNull);
     expect(ThemeAtmosphere.overlayAsset(AppThemes.getTheme('pure_dark')), isNull);
-    expect(ThemeAtmosphere.overlayAsset(AppThemes.getTheme('ocean_blue')),
-        'assets/generated/motifs/azure_night.png');
+    expect(ThemeAtmosphere.overlayAsset(AppThemes.getTheme('ocean_blue')), isNull);
     expect(ThemeAtmosphere.overlayAsset(AppThemes.getTheme('emerald_green')),
         'assets/generated/motifs/verdant_garden.png');
     expect(ThemeAtmosphere.overlayAsset(AppThemes.getTheme('rose_pink')),
@@ -39,7 +39,6 @@ void main() {
 
   test('motif and cute overlay files exist and carry no Gemini mark', () {
     const files = [
-      'assets/generated/motifs/azure_night.png',
       'assets/generated/motifs/verdant_garden.png',
       'assets/generated/motifs/sunset_rose.png',
       'assets/generated/motifs/cat_paws.png',
@@ -123,7 +122,6 @@ void main() {
     final cat = File('assets/generated/motifs/cat_paws.png').readAsBytesSync();
     expect(cat.length, greaterThan(1000));
     for (final path in [
-      'assets/generated/motifs/azure_night.png',
       'assets/generated/motifs/verdant_garden.png',
       'assets/generated/motifs/sunset_rose.png',
     ]) {
@@ -180,5 +178,25 @@ void main() {
     expect(graphite.gradient, isNull);
     expect(graphite.color, isNotNull);
     expect(verdant.image, isNotNull);
+  });
+
+  testWidgets('plain Azure Night keeps the blue field and has no overlay',
+      (tester) async {
+    late BoxDecoration azure;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            azure = ThemeAtmosphere.decoration(
+              AppThemes.getTheme('ocean_blue'),
+              context,
+            );
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    expect(azure.image, isNull);
+    expect(azure.gradient, isNotNull);
   });
 }

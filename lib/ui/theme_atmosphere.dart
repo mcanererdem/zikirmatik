@@ -5,7 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../models/theme_model.dart';
 
-/// Starting set: 2 plain, 2 motif, 2 cute. Graphite stays plain.
+/// Starting set: Calm, Graphite, and Azure Night stay plain. Verdant is the
+/// motif theme. Cat and Sunset Rose stay cute.
 enum ThemeKind { plain, motif, cute }
 
 /// Theme atmosphere shared by home and opened pages.
@@ -22,7 +23,6 @@ abstract final class ThemeAtmosphere {
 
   static ThemeKind kindOf(ThemeConfig theme) {
     switch (theme.id) {
-      case 'ocean_blue':
       case 'emerald_green':
         return ThemeKind.motif;
       case 'cat':
@@ -37,12 +37,10 @@ abstract final class ThemeAtmosphere {
 
   static bool isPlain(ThemeConfig theme) => kindOf(theme) == ThemeKind.plain;
 
-  /// Overlay asset for motif and cute themes. Plain themes, including Graphite,
-  /// return null so the page stays a clean gradient.
+  /// Overlay asset for motif and cute themes. Plain themes, including Graphite
+  /// and Azure Night, return null so the page stays a clean field.
   static String? overlayAsset(ThemeConfig theme) {
     switch (theme.id) {
-      case 'ocean_blue':
-        return 'assets/generated/motifs/azure_night.png';
       case 'emerald_green':
         return 'assets/generated/motifs/verdant_garden.png';
       case 'rose_pink':
@@ -56,8 +54,6 @@ abstract final class ThemeAtmosphere {
 
   static double overlayOpacity(ThemeConfig theme) {
     switch (theme.id) {
-      case 'ocean_blue':
-        return 0.62;
       case 'emerald_green':
         return 0.88;
       case 'rose_pink':
@@ -256,13 +252,10 @@ class _HeaderMotifPainter extends CustomPainter {
       return;
     }
 
-    final count = theme.id == 'ocean_blue' ? 7 : 6;
+    const count = 6;
     for (var i = 0; i < count; i++) {
       final x = size.width * (i + 1) / (count + 1);
       switch (theme.id) {
-        case 'ocean_blue':
-          _medallion(canvas, Offset(x, midY), 7.2, line, fill);
-          break;
         case 'emerald_green':
           _rose(canvas, Offset(x, midY), 6.4, fill, soft);
           break;
@@ -289,12 +282,6 @@ class _HeaderMotifPainter extends CustomPainter {
       );
     }
     canvas.drawCircle(c, r * 0.22, center);
-  }
-
-  void _medallion(Canvas canvas, Offset c, double r, Paint ring, Paint fill) {
-    canvas.drawCircle(c, r, ring);
-    canvas.drawCircle(c, r * 0.55, fill);
-    canvas.drawCircle(c, r * 0.22, ring);
   }
 
   void _heart(Canvas canvas, Offset c, double s, Paint paint) {
