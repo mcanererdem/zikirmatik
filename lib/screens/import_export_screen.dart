@@ -11,10 +11,10 @@ import 'package:crypto/crypto.dart';
 import '../models/theme_model.dart';
 import '../ui/calm_style.dart';
 import '../ui/theme_atmosphere.dart';
-import '../utils/app_version.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 import '../utils/app_log.dart';
+import '../utils/backup_payload.dart';
 
 class ImportExportScreen extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -553,6 +553,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
               'sw': 'Hamisho liko tayari. Tumia menyu ya kushiriki ili kuhifadhi faili kwenye Vipakuliwa au mahali pengine.',
               'ha': 'Fitarwa a shirye take. Yi amfani da menu na rabawa don ajiye fayil a Zazzagewa ko wani wuri.',
 },
+      'export_saved_local': {'tr': 'Yedek dosyası kaydedildi.', 'en': 'Backup file saved.', 'ar': 'تم حفظ ملف النسخ الاحتياطي.', 'id': 'Berkas cadangan disimpan.', 'ur': 'بیک اپ فائل محفوظ ہو گئی۔', 'bn': 'ব্যাকআপ ফাইল সংরক্ষিত হয়েছে।', 'ms': 'Fail sandaran disimpan.', 'fa': 'پرونده پشتیبان ذخیره شد.', 'fr': 'Fichier de sauvegarde enregistré.', 'zh': '备份文件已保存。', 'ja': 'バックアップファイルを保存しました。', 'ru': 'Файл резервной копии сохранён.', 'de': 'Sicherungsdatei gespeichert.', 'sw': 'Faili la hifadhi rudufu limehifadhiwa.', 'ha': 'An adana fayil ɗin ajiya.'},
       'export_error': {'tr': 'Dışa aktarım hatası', 'en': 'Export error', 'ar': 'خطأ في التصدير', 'zh': '导出错误', 'ja': 'エクスポートエラー', 'ru': 'Ошибка экспорта', 'de': 'Exportfehler',
               'id': 'Kesalahan ekspor',
               'ur': 'برآمد میں خرابی',
@@ -605,40 +606,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
     });
 
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final payload = {
-        'userId': widget.currentUserId,
-        'exportDate': DateTime.now().toIso8601String(),
-        'appVersion': await currentAppVersion(),
-        'data': {
-          'zikirCounts': {
-            'total_zikrs': prefs.getInt('total_zikrs_${widget.currentUserId}') ?? 0,
-            'current_count': prefs.getInt('current_count') ?? 0,
-            'last_zikr_date': prefs.getString('last_zikr_date_${widget.currentUserId}'),
-          },
-          'achievements': {
-            'bronze_kupa_unlocked': prefs.getBool('bronze_kupa_unlocked_${widget.currentUserId}') ?? false,
-            'silver_kupa_unlocked': prefs.getBool('silver_kupa_unlocked_${widget.currentUserId}') ?? false,
-            'gold_kupa_unlocked': prefs.getBool('gold_kupa_unlocked_${widget.currentUserId}') ?? false,
-            'diamond_kupa_unlocked': prefs.getBool('diamond_kupa_unlocked_${widget.currentUserId}') ?? false,
-            'platinum_kupa_unlocked': prefs.getBool('platinum_kupa_unlocked_${widget.currentUserId}') ?? false,
-          },
-          'settings': {
-            'theme': prefs.getString('theme_id') ?? prefs.getString('theme') ?? 'calm',
-            'language': prefs.getString('language_code') ?? prefs.getString('language') ?? 'tr',
-            'vibration': prefs.getBool('vibration_enabled') ?? prefs.getBool('vibration') ?? true,
-            'sound': prefs.getBool('sound_enabled') ?? prefs.getBool('sound') ?? true,
-            'confetti': prefs.getBool('confetti_enabled') ?? prefs.getBool('confetti') ?? true,
-            'reminder': prefs.getBool('reminder_enabled') ?? false,
-            'tts': prefs.getBool('tts_enabled') ?? false,
-          },
-        },
-      };
-      final payloadString = jsonEncode(payload);
-      final exportData = {
-        ...payload,
-        'checksum': sha256.convert(utf8.encode(payloadString)).toString(),
-      };
+      final exportData = await BackupPayload.build(userId: widget.currentUserId);
 
       // Geçici dizine yaz, sonra paylaş menüsü ile kullanıcı İndirilenler'e veya istediği yere kaydetsin
       final dir = await getTemporaryDirectory();
@@ -665,11 +633,21 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
         'sw': 'Hifadhi rudufu yangu ya Zikirmatik. Unaweza kuihifadhi kwenye Vipakuliwa au popote unapotaka.',
         'ha': 'Ajiyata ta Zikirmatik. Za ka iya ajiye ta a Zazzagewa ko inda kake so.',
 });
-      await Share.shareXFiles([XFile(file.path)], text: shareText);
+      var shared = false;
+      try {
+        await Share.shareXFiles([XFile(file.path)], text: shareText);
+        shared = true;
+      } catch (e) {
+        // The file is already written. Platforms without share keep that file
+        // and report a save result instead of a write error.
+        appLog('Share unavailable after export: $e');
+      }
 
       if (mounted) {
         setState(() {
-          _statusMessage = '✅ ${_msg('export_success')}';
+          _statusMessage = shared
+              ? '✅ ${_msg('export_success')}'
+              : '✅ ${_msg('export_saved_local')} $fileName';
         });
       }
     } catch (e) {
@@ -694,40 +672,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
       _statusMessage = '';
     });
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final payload = {
-        'userId': widget.currentUserId,
-        'exportDate': DateTime.now().toIso8601String(),
-        'appVersion': await currentAppVersion(),
-        'data': {
-          'zikirCounts': {
-            'total_zikrs': prefs.getInt('total_zikrs_${widget.currentUserId}') ?? 0,
-            'current_count': prefs.getInt('current_count') ?? 0,
-            'last_zikr_date': prefs.getString('last_zikr_date_${widget.currentUserId}'),
-          },
-          'achievements': {
-            'bronze_kupa_unlocked': prefs.getBool('bronze_kupa_unlocked_${widget.currentUserId}') ?? false,
-            'silver_kupa_unlocked': prefs.getBool('silver_kupa_unlocked_${widget.currentUserId}') ?? false,
-            'gold_kupa_unlocked': prefs.getBool('gold_kupa_unlocked_${widget.currentUserId}') ?? false,
-            'diamond_kupa_unlocked': prefs.getBool('diamond_kupa_unlocked_${widget.currentUserId}') ?? false,
-            'platinum_kupa_unlocked': prefs.getBool('platinum_kupa_unlocked_${widget.currentUserId}') ?? false,
-          },
-          'settings': {
-            'theme': prefs.getString('theme_id') ?? prefs.getString('theme') ?? 'calm',
-            'language': prefs.getString('language_code') ?? prefs.getString('language') ?? 'tr',
-            'vibration': prefs.getBool('vibration_enabled') ?? prefs.getBool('vibration') ?? true,
-            'sound': prefs.getBool('sound_enabled') ?? prefs.getBool('sound') ?? true,
-            'confetti': prefs.getBool('confetti_enabled') ?? prefs.getBool('confetti') ?? true,
-            'reminder': prefs.getBool('reminder_enabled') ?? false,
-            'tts': prefs.getBool('tts_enabled') ?? false,
-          },
-        },
-      };
-      final payloadString = jsonEncode(payload);
-      final exportData = {
-        ...payload,
-        'checksum': sha256.convert(utf8.encode(payloadString)).toString(),
-      };
+      final exportData = await BackupPayload.build(userId: widget.currentUserId);
       final fileName = 'zikirmatik_backup_${DateTime.now().millisecondsSinceEpoch}.json';
       final bytes = Uint8List.fromList(utf8.encode(jsonEncode(exportData)));
       final path = await FilePicker.platform.saveFile(
@@ -865,36 +810,15 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
         
         // Verileri SharedPreferences'a atomik şekilde kaydet
         final prefs = await SharedPreferences.getInstance();
-        final data = importData['data'];
-        final zikirCounts = data['zikirCounts'] as Map<String, dynamic>;
-        final achievements = data['achievements'] as Map<String, dynamic>;
-        final settings = data['settings'] as Map<String, dynamic>;
-        
-        final writes = <Future<bool>>[];
-        writes.add(
-          prefs.setInt('total_zikrs_${widget.currentUserId}', _safeInt(zikirCounts['total_zikrs'], max: 100000000)),
+        final data = Map<String, dynamic>.from(importData['data'] as Map);
+        final writes = BackupPayload.restoreWrites(
+          prefs: prefs,
+          userId: widget.currentUserId,
+          data: data,
+          safeBool: _safeBool,
+          safeInt: _safeInt,
+          safeString: _safeString,
         );
-        writes.add(
-          prefs.setInt('current_count', _safeInt(zikirCounts['current_count'], max: 100000000)),
-        );
-        final lastDate = zikirCounts['last_zikr_date']?.toString();
-        if (lastDate != null && lastDate.isNotEmpty) {
-          writes.add(prefs.setString('last_zikr_date_${widget.currentUserId}', lastDate));
-        }
-        
-        writes.add(prefs.setBool('bronze_kupa_unlocked_${widget.currentUserId}', _safeBool(achievements['bronze_kupa_unlocked'])));
-        writes.add(prefs.setBool('silver_kupa_unlocked_${widget.currentUserId}', _safeBool(achievements['silver_kupa_unlocked'])));
-        writes.add(prefs.setBool('gold_kupa_unlocked_${widget.currentUserId}', _safeBool(achievements['gold_kupa_unlocked'])));
-        writes.add(prefs.setBool('diamond_kupa_unlocked_${widget.currentUserId}', _safeBool(achievements['diamond_kupa_unlocked'])));
-        writes.add(prefs.setBool('platinum_kupa_unlocked_${widget.currentUserId}', _safeBool(achievements['platinum_kupa_unlocked'])));
-        
-        writes.add(prefs.setString('theme_id', _safeString(settings['theme'], fallback: 'calm', maxLen: 40)));
-        writes.add(prefs.setString('language_code', _safeString(settings['language'], fallback: 'tr', maxLen: 10)));
-        writes.add(prefs.setBool('vibration_enabled', _safeBool(settings['vibration'], fallback: true)));
-        writes.add(prefs.setBool('sound_enabled', _safeBool(settings['sound'], fallback: true)));
-        writes.add(prefs.setBool('confetti_enabled', _safeBool(settings['confetti'], fallback: true)));
-        writes.add(prefs.setBool('reminder_enabled', _safeBool(settings['reminder'])));
-        writes.add(prefs.setBool('tts_enabled', _safeBool(settings['tts'])));
 
         await Future.wait(writes);
         

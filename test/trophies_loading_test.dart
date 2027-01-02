@@ -56,7 +56,8 @@ void main() {
     expect(find.text('Trophies'), findsOneWidget);
     expect(find.text('Bronze Cup'), findsOneWidget);
     expect(find.text('Daily Warrior'), findsOneWidget);
-    expect(find.text('You completed 1000 dhikr today!'), findsOneWidget);
+    expect(find.text('Reach 1000 dhikr today.'), findsOneWidget);
+    expect(find.text('You completed 1000 dhikr today!'), findsNothing);
     expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));

@@ -207,34 +207,42 @@ class CounterLogic {
     final latestGoals = storedGoals.isNotEmpty ? storedGoals : goals;
     // Daily, weekly, and monthly goals count every dhikr tap. Binding progress
     // to one zikr id left the written goal sitting still while the user counted.
-    final applicableGoals = latestGoals
-        .where((g) => !g.isCompleted && !g.isExpired())
-        .toList();
-    final newProgressById = <String, int>{};
     final completedGoals = <Goal>[];
+    final updatedGoals = <Goal>[];
+    final now = DateTime.now();
 
-    for (var goal in applicableGoals) {
+    for (final goal in latestGoals) {
+      if (goal.isCompleted || goal.isExpired()) {
+        updatedGoals.add(goal);
+        continue;
+      }
       final newProgress = goal.currentProgress + amount;
-      newProgressById[goal.id] = newProgress;
-      if (newProgress >= goal.targetCount) {
-        completedGoals.add(goal);
+      final reached = newProgress >= goal.targetCount;
+      final updated = goal.copyWith(
+        currentProgress: newProgress,
+        isCompleted: reached ? true : goal.isCompleted,
+        completedDate: reached ? now : goal.completedDate,
+      );
+      updatedGoals.add(updated);
+      if (reached) {
+        completedGoals.add(updated);
       }
     }
 
-    await Future.wait(applicableGoals.map(
-      (goal) => _settingsService.updateGoalProgress(goal.id, newProgressById[goal.id]!),
-    ));
+    // One write per tap. Concurrent per-goal saves used to overwrite sibling
+    // progress when a daily goal and a weekly goal were both active.
+    await _settingsService.saveGoals(updatedGoals);
 
     // Sadece ilk tamamlanan goal için bildirim göster
     if (completedGoals.isNotEmpty) {
       final firstCompleted = completedGoals.first;
-      final streakInfo = await _settingsService.completeGoal(firstCompleted.id);
+      final streakInfo =
+          await _settingsService.recordGoalCompletion(firstCompleted.type);
 
-      // Diğer tamamlanan goal'ları sessizce tamamla
       if (completedGoals.length > 1) {
-        await Future.wait(completedGoals
-            .skip(1)
-            .map((goal) => _settingsService.completeGoal(goal.id)));
+        for (final goal in completedGoals.skip(1)) {
+          await _settingsService.recordGoalCompletion(goal.type);
+        }
       }
 
       return {
