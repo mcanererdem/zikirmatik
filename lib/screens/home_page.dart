@@ -1526,28 +1526,36 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
     if (!_isCatTheme) return count;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+    // The cat sits on the right and does not shift the count off center.
+    return SizedBox(
+      height: 112,
+      width: double.infinity,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
         children: [
-          Expanded(child: count),
-          AnimatedBuilder(
-            animation: _catHopAnimation,
-            builder: (context, child) {
-              return Transform.translate(
-                offset: Offset(0, _catAwake ? _catHopAnimation.value : 0),
-                child: child,
-              );
-            },
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              child: Image.asset(
-                _catAwake ? TrophyAssets.catAwake : TrophyAssets.catSitting,
-                key: ValueKey<bool>(_catAwake),
-                height: 112,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.medium,
+          count,
+          Positioned(
+            right: 16,
+            top: 0,
+            bottom: 0,
+            child: AnimatedBuilder(
+              animation: _catHopAnimation,
+              builder: (context, child) {
+                return Transform.translate(
+                  offset: Offset(0, _catAwake ? _catHopAnimation.value : 0),
+                  child: child,
+                );
+              },
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: Image.asset(
+                  _catAwake ? TrophyAssets.catAwake : TrophyAssets.catSitting,
+                  key: ValueKey<bool>(_catAwake),
+                  height: 112,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
+                ),
               ),
             ),
           ),

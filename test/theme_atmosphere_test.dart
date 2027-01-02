@@ -112,6 +112,8 @@ void main() {
     expect(body.contains('ScaleTransition'), isFalse);
     expect(body.contains('_counterScaleAnimation'), isFalse);
     expect(home.contains('_counterAnimationController'), isFalse);
+    expect(body.contains('alignment: Alignment.center'), isTrue);
+    expect(body.contains('Expanded(child: count)'), isFalse);
     expect(body.contains('height: 112'), isTrue);
     expect(body.contains('ThemeAtmosphere.counterStyle'), isTrue);
   });

@@ -11,6 +11,9 @@ void main() {
     final body = home.substring(counter, counter + 1800);
     expect(body.contains('ScaleTransition'), isFalse);
     expect(body.contains('Center(child: countText)'), isTrue);
+    expect(body.contains('alignment: Alignment.center'), isTrue);
+    expect(body.contains('right: 16'), isTrue);
+    expect(body.contains('Expanded(child: count)'), isFalse);
     expect(body.contains('height: 112'), isTrue);
     expect(body.contains('TrophyAssets.catAwake'), isTrue);
     expect(home.contains('_wakeCatForTarget()'), isTrue);
