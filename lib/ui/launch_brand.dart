@@ -20,9 +20,9 @@ class LaunchBrand {
   /// Moon widget size shared by the native still and the Flutter splash.
   static const double moonSize = 216;
 
-  /// Greeting face for the launch screen. Lateef Light is a thin,
-  /// calligraphic Arabic script. The greeting is sized to span the width.
-  static const String greetingFont = 'Lateef';
+  /// Greeting face for the launch screen. Aref Ruqaa is a ruqʿah
+  /// calligraphy face. The lockup is sized to span the width.
+  static const String greetingFont = 'ArefRuqaa';
 
   /// Splash ends when the moon motion ends. There is no extra idle hold.
   static const Duration hold = motion;
@@ -33,6 +33,11 @@ class LaunchBrand {
 
   /// The launch greeting stays Arabic in every language.
   static const String greetingText = 'السلام عليكم';
+
+  /// Full Arabic salawat, shown with the greeting. No Latin abbreviation.
+  static const String salawatText = 'صلى الله عليه وسلم';
+
+  static const String launchPhrase = '$greetingText $salawatText';
 
   static const String rightsText = 'All rights reserved';
 }

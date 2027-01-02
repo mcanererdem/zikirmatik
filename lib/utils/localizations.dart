@@ -3910,6 +3910,7 @@ class AppLocalizations {
 
   String get appName => translate('app_name');
   String get launchGreeting => 'السلام عليكم';
+  String get launchSalawat => 'صلى الله عليه وسلم';
   String get counter => translate('counter');
   String get target => translate('target');
   String get reset => translate('reset');

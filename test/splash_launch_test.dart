@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zikirmatik_app/screens/splash_screen.dart';
 import 'package:zikirmatik_app/ui/launch_brand.dart';
+import 'package:zikirmatik_app/ui/launch_greeting.dart';
 import 'package:zikirmatik_app/ui/launch_moon.dart';
 import 'package:zikirmatik_app/utils/localizations.dart';
 import 'package:zikirmatik_app/utils/initial_language.dart';
@@ -14,8 +15,14 @@ void main() {
     expect(supportedAppLanguages, hasLength(15));
     for (final code in supportedAppLanguages) {
       expect(AppLocalizations(code).launchGreeting, 'السلام عليكم');
+      expect(AppLocalizations(code).launchSalawat, 'صلى الله عليه وسلم');
     }
     expect(LaunchBrand.greetingText, 'السلام عليكم');
+    expect(LaunchBrand.salawatText, 'صلى الله عليه وسلم');
+    expect(LaunchBrand.launchPhrase, 'السلام عليكم صلى الله عليه وسلم');
+    expect(LaunchBrand.launchPhrase.contains('PBUH'), isFalse);
+    expect(LaunchBrand.launchPhrase.contains('SAW'), isFalse);
+    expect(LaunchBrand.launchPhrase.contains('pbuh'), isFalse);
   });
 
   test('native launch assets keep the full moon on the calm brand color', () {
@@ -55,21 +62,33 @@ void main() {
       isTrue,
     );
     expect(
+      File('android/app/src/main/res/values-tr/strings.xml')
+          .readAsStringSync()
+          .contains('صلى الله عليه وسلم'),
+      isTrue,
+    );
+    expect(
       File('android/app/src/main/res/values/strings.xml')
           .readAsStringSync()
           .contains('السلام عليكم'),
       isTrue,
     );
     expect(
+      File('android/app/src/main/res/values/strings.xml')
+          .readAsStringSync()
+          .contains('صلى الله عليه وسلم'),
+      isTrue,
+    );
+    expect(
       File('ios/Runner/tr.lproj/LaunchScreen.strings')
           .readAsStringSync()
-          .contains('السلام عليكم'),
+          .contains('صلى الله عليه وسلم'),
       isTrue,
     );
     expect(
       File('ios/Runner/en.lproj/LaunchScreen.strings')
           .readAsStringSync()
-          .contains('السلام عليكم'),
+          .contains('صلى الله عليه وسلم'),
       isTrue,
     );
 
@@ -98,13 +117,20 @@ void main() {
     expect(bytes.length, greaterThan(200));
     expect(_pngSize(bytes), (216, 216));
 
+    final greetingPng = File(
+      'android/app/src/main/res/drawable-mdpi/launch_greeting.png',
+    );
+    expect(_pngSize(greetingPng.readAsBytesSync()), (340, 176));
+
     final storyboard =
         File('ios/Runner/Base.lproj/LaunchScreen.storyboard').readAsStringSync();
     expect(storyboard.contains('LaunchImage'), isTrue);
     expect(storyboard.contains('LaunchClouds'), isTrue);
     expect(storyboard.contains('LaunchGreeting'), isTrue);
     expect(storyboard.contains('السلام عليكم'), isTrue);
+    expect(storyboard.contains('صلى الله عليه وسلم'), isTrue);
     expect(storyboard.contains('Peace be upon you'), isFalse);
+    expect(storyboard.contains('PBUH'), isFalse);
     expect(storyboard.contains('red="1" green="1" blue="1"'), isFalse);
     expect(storyboard.contains('0.10980392156862745'), isTrue);
     expect(storyboard.contains('constant="216"'), isTrue);
@@ -117,16 +143,20 @@ void main() {
 
   test('splash and main keep a readable hold and the settle motion', () {
     final splash = File('lib/screens/splash_screen.dart').readAsStringSync();
+    final greeting =
+        File('lib/ui/launch_greeting.dart').readAsStringSync();
     final main = File('lib/main.dart').readAsStringSync();
     expect(splash.contains('v1.0.0'), isFalse);
     expect(splash.contains('Yükleniyor'), isFalse);
     expect(splash.contains('Zikir Huzuru'), isFalse);
-    expect(splash.contains('launchGreeting'), isTrue);
+    expect(splash.contains('LaunchGreetingLockup'), isTrue);
     expect(splash.contains('LaunchBrand.motion'), isTrue);
-    expect(splash.contains('LaunchBrand.greetingFont'), isTrue);
     expect(splash.contains('LaunchBrand.rightsText'), isTrue);
     expect(splash.contains('LaunchMoon'), isTrue);
     expect(splash.contains('LaunchClouds'), isTrue);
+    expect(greeting.contains('LaunchBrand.greetingFont'), isTrue);
+    expect(greeting.contains('LaunchBrand.salawatText'), isTrue);
+    expect(greeting.contains('LaunchBrand.greetingText'), isTrue);
     expect(
       File('lib/ui/launch_moon.dart').readAsStringSync().contains('LaunchBrand.glow'),
       isTrue,
@@ -144,9 +174,9 @@ void main() {
       isFalse,
     );
     expect(File('assets/fonts/Amiri-Bold.ttf').existsSync(), isTrue);
-    expect(File('assets/fonts/Lateef-Light.ttf').existsSync(), isTrue);
+    expect(File('assets/fonts/ArefRuqaa-Regular.ttf').existsSync(), isTrue);
     expect(File('assets/fonts/NotoSansArabic-Bold.ttf').existsSync(), isTrue);
-    expect(LaunchBrand.greetingFont, 'Lateef');
+    expect(LaunchBrand.greetingFont, 'ArefRuqaa');
     expect(LaunchBrand.rightsText, 'All rights reserved');
     expect(LaunchBrand.moon, const Color(0xFFF7F4EE));
     expect(main.contains('milliseconds: 100'), isFalse);
@@ -154,8 +184,8 @@ void main() {
     expect(main.contains('runApp(const MyApp())'), isTrue);
     expect(LaunchBrand.hold.inMilliseconds, LaunchBrand.motion.inMilliseconds);
     expect(LaunchBrand.motion.inMilliseconds, greaterThan(3600));
-    expect(splash.contains('FontWeight.w300'), isTrue);
-    expect(splash.contains('BoxFit.fitWidth'), isTrue);
+    expect(greeting.contains('FontWeight.w400'), isTrue);
+    expect(greeting.contains('BoxFit.fitWidth'), isTrue);
     expect(splash.contains('Curves.linear'), isTrue);
   });
 
@@ -177,29 +207,41 @@ void main() {
     await tester.pump();
 
     expect(find.text('السلام عليكم'), findsOneWidget);
+    expect(find.text('صلى الله عليه وسلم'), findsOneWidget);
+    expect(find.text('PBUH'), findsNothing);
+    expect(find.text('SAW'), findsNothing);
     expect(
       tester.widget<Text>(find.text('السلام عليكم')).style?.color,
       LaunchBrand.greeting,
     );
     expect(
+      tester.widget<Text>(find.text('صلى الله عليه وسلم')).style?.color,
+      LaunchBrand.greeting,
+    );
+    expect(
       tester.widget<Text>(find.text('السلام عليكم')).style?.fontFamily,
-      'Lateef',
+      'ArefRuqaa',
+    );
+    expect(
+      tester.widget<Text>(find.text('صلى الله عليه وسلم')).style?.fontFamily,
+      'ArefRuqaa',
     );
     final startMoon = tester.getRect(find.byType(LaunchMoon));
     final greetingRect = tester.getRect(find.text('السلام عليكم'));
+    final salawatRect = tester.getRect(find.text('صلى الله عليه وسلم'));
     final greetingY = greetingRect.center.dy;
-    expect(greetingY, lessThan(110));
+    expect(greetingY, lessThan(130));
+    expect(greetingRect.top, greaterThan(8));
     expect(greetingRect.width, greaterThan(280));
-    expect(
-      tester.widget<Text>(find.text('السلام عليكم')).style?.fontWeight,
-      FontWeight.w300,
-    );
+    expect(salawatRect.top, greaterThan(greetingRect.bottom - 4));
+    expect(find.byType(LaunchGreetingLockup), findsOneWidget);
     expect(startMoon.left, lessThan(24));
     expect(startMoon.bottom, greaterThan(780));
 
     await tester.pump(LaunchBrand.motion);
 
     expect(find.text('السلام عليكم'), findsOneWidget);
+    expect(find.text('صلى الله عليه وسلم'), findsOneWidget);
     expect(find.text('Selamün aleyküm'), findsNothing);
     expect(find.text('v1.4.15'), findsOneWidget);
     expect(find.text('All rights reserved'), findsOneWidget);
@@ -235,6 +277,7 @@ void main() {
     );
     await tester.pump(LaunchBrand.motion);
     expect(find.text('السلام عليكم'), findsOneWidget);
+    expect(find.text('صلى الله عليه وسلم'), findsOneWidget);
     expect(find.text('All rights reserved'), findsOneWidget);
     expect(find.text('Peace be upon you'), findsNothing);
   });

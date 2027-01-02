@@ -65,6 +65,9 @@ flutter:
       fonts:
         - asset: assets/fonts/Lateef-Light.ttf
           weight: 300
+    - family: ArefRuqaa
+      fonts:
+        - asset: assets/fonts/ArefRuqaa-Regular.ttf
     - family: Nunito
       fonts:
         - asset: assets/fonts/Nunito-Variable.ttf
