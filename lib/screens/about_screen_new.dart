@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/theme_model.dart';
+import '../utils/app_version.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 import '../ui/theme_atmosphere.dart';
@@ -23,6 +24,21 @@ class AboutScreenNew extends StatefulWidget {
 }
 
 class _AboutScreenNewState extends State<AboutScreenNew> {
+  late String _appVersion;
+
+  @override
+  void initState() {
+    super.initState();
+    _appVersion = widget.appVersion;
+    _loadAppVersion();
+  }
+
+  Future<void> _loadAppVersion() async {
+    final version = await currentAppVersion();
+    if (!mounted || version.isEmpty || version == _appVersion) return;
+    setState(() => _appVersion = version);
+  }
+
   @override
   Widget build(BuildContext context) {
     final aboutTitle = DynamicLocalizationHelper.getText({
@@ -211,7 +227,7 @@ class _AboutScreenNewState extends State<AboutScreenNew> {
               'de': 'Version',
               'sw': 'Toleo',
               'ha': 'Sigar',
-            })} ${widget.appVersion}',
+            })} $_appVersion',
             style: GoogleFonts.notoSans(
               color: widget.themeConfig.textColor.withValues(alpha: 0.7),
               fontSize: 16,
