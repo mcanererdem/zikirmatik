@@ -57,11 +57,11 @@ abstract final class ThemeAtmosphere {
   static double overlayOpacity(ThemeConfig theme) {
     switch (theme.id) {
       case 'ocean_blue':
-        return 0.34;
+        return 0.58;
       case 'emerald_green':
-        return 0.32;
+        return 0.50;
       case 'rose_pink':
-        return 0.40;
+        return 0.46;
       case 'cat':
         return 0.28;
       default:
@@ -207,7 +207,7 @@ class ThemeHeaderMotif extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 0, 28, 6),
       child: SizedBox(
-        height: 16,
+        height: 22,
         width: double.infinity,
         child: CustomPaint(
           painter: _HeaderMotifPainter(theme),
@@ -242,35 +242,76 @@ class _HeaderMotifPainter extends CustomPainter {
       ..color = theme.textColor.withValues(alpha: 0.55)
       ..style = PaintingStyle.fill;
 
-    const count = 5;
+    if (theme.id == 'cat') {
+      const count = 5;
+      for (var i = 0; i < count; i++) {
+        final x = size.width * (i + 1) / (count + 1);
+        _paw(canvas, Offset(x, midY), 3.4, fill);
+      }
+      return;
+    }
+
+    final count = theme.id == 'ocean_blue' ? 7 : 6;
     for (var i = 0; i < count; i++) {
       final x = size.width * (i + 1) / (count + 1);
       switch (theme.id) {
         case 'ocean_blue':
-        case 'emerald_green':
-        case 'rose_pink':
-          _flower(canvas, Offset(x, midY), 4.5, fill, soft);
+          _medallion(canvas, Offset(x, midY), 7.2, line, fill);
           break;
-        case 'cat':
-          _paw(canvas, Offset(x, midY), 3.4, fill);
+        case 'emerald_green':
+          _rose(canvas, Offset(x, midY), 6.4, fill, soft);
+          break;
+        case 'rose_pink':
+          _heart(canvas, Offset(x, midY), 6.0, fill);
           break;
       }
     }
   }
 
-  void _flower(Canvas canvas, Offset c, double r, Paint petal, Paint center) {
-    for (var i = 0; i < 5; i++) {
-      final ang = i * 2 * math.pi / 5;
-      canvas.drawCircle(
-        Offset(
-          c.dx + math.cos(ang) * r * 0.55,
-          c.dy + math.sin(ang) * r * 0.55,
+  void _rose(Canvas canvas, Offset c, double r, Paint petal, Paint center) {
+    for (var i = 0; i < 6; i++) {
+      final ang = i * 2 * math.pi / 6;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(
+            c.dx + math.cos(ang) * r * 0.42,
+            c.dy + math.sin(ang) * r * 0.42,
+          ),
+          width: r * 0.78,
+          height: r * 0.52,
         ),
-        r * 0.42,
         petal,
       );
     }
-    canvas.drawCircle(c, r * 0.28, center);
+    canvas.drawCircle(c, r * 0.22, center);
+  }
+
+  void _medallion(Canvas canvas, Offset c, double r, Paint ring, Paint fill) {
+    canvas.drawCircle(c, r, ring);
+    canvas.drawCircle(c, r * 0.55, fill);
+    canvas.drawCircle(c, r * 0.22, ring);
+  }
+
+  void _heart(Canvas canvas, Offset c, double s, Paint paint) {
+    final path = Path()
+      ..moveTo(c.dx, c.dy + s * 0.55)
+      ..cubicTo(
+        c.dx - s * 1.15,
+        c.dy + s * 0.05,
+        c.dx - s * 0.72,
+        c.dy - s * 0.72,
+        c.dx,
+        c.dy - s * 0.22,
+      )
+      ..cubicTo(
+        c.dx + s * 0.72,
+        c.dy - s * 0.72,
+        c.dx + s * 1.15,
+        c.dy + s * 0.05,
+        c.dx,
+        c.dy + s * 0.55,
+      );
+    canvas.drawPath(path, paint);
   }
 
   void _paw(Canvas canvas, Offset c, double s, Paint paint) {

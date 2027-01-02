@@ -118,6 +118,20 @@ void main() {
     expect(body.contains('ThemeAtmosphere.counterStyle'), isTrue);
   });
 
+  test('restyled motif overlays cover more of the page than sparse flowers', () {
+    // The approved Cat overlay stays the quiet paw field.
+    final cat = File('assets/generated/motifs/cat_paws.png').readAsBytesSync();
+    expect(cat.length, greaterThan(1000));
+    for (final path in [
+      'assets/generated/motifs/azure_night.png',
+      'assets/generated/motifs/verdant_garden.png',
+      'assets/generated/motifs/sunset_rose.png',
+    ]) {
+      final bytes = File(path).readAsBytesSync();
+      expect(bytes.length, greaterThan(80000), reason: path);
+    }
+  });
+
   test('opened pages spread the header motif and theme overlay', () {
     const pages = [
       'lib/screens/home_page.dart',
