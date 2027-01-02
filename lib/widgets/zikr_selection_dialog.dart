@@ -6,6 +6,7 @@ import '../utils/language_utils.dart';
 import '../models/zikr_model.dart';
 import '../ui/app_icons.dart';
 import '../ui/calm_style.dart';
+import '../ui/theme_atmosphere.dart';
 
 class ZikrSelectionDialog extends StatelessWidget {
   final List<ZikrModel> defaultZikrs;
@@ -48,7 +49,9 @@ class ZikrSelectionDialog extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(maxHeight: 600),
         padding: const EdgeInsets.fromLTRB(2, 16, 2, 16),
-        decoration: CalmStyle.dialog(themeConfig),
+        decoration: CalmStyle.dialog(themeConfig).copyWith(
+          image: ThemeAtmosphere.decoration(themeConfig, context).image,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -88,8 +91,9 @@ class ZikrSelectionDialog extends StatelessWidget {
                 ),
               ],
             ),
+            ThemeHeaderMotif(theme: themeConfig),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
 
             // Zikr List
             Flexible(

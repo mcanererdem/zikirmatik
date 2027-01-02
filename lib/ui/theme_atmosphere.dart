@@ -1,12 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../models/theme_model.dart';
 
-/// Starting set: Calm, Graphite, and Azure Night stay plain. Verdant is the
-/// motif theme. Cat and Sunset Rose stay cute.
+/// Starting set: Azure Night and Graphite stay plain. Calm and Verdant are the
+/// motif themes. Cat and Sunset Rose stay cute.
 enum ThemeKind { plain, motif, cute }
 
 /// Theme atmosphere shared by home and opened pages.
@@ -23,13 +21,14 @@ abstract final class ThemeAtmosphere {
 
   static ThemeKind kindOf(ThemeConfig theme) {
     switch (theme.id) {
+      case 'calm':
       case 'emerald_green':
         return ThemeKind.motif;
       case 'cat':
       case 'rose_pink':
         return ThemeKind.cute;
-      case 'calm':
       case 'pure_dark':
+      case 'ocean_blue':
       default:
         return ThemeKind.plain;
     }
@@ -41,6 +40,8 @@ abstract final class ThemeAtmosphere {
   /// and Azure Night, return null so the page stays a clean field.
   static String? overlayAsset(ThemeConfig theme) {
     switch (theme.id) {
+      case 'calm':
+        return 'assets/generated/motifs/calm_sprig.png';
       case 'emerald_green':
         return 'assets/generated/motifs/verdant_garden.png';
       case 'rose_pink':
@@ -54,8 +55,10 @@ abstract final class ThemeAtmosphere {
 
   static double overlayOpacity(ThemeConfig theme) {
     switch (theme.id) {
+      case 'calm':
+        return 0.82;
       case 'emerald_green':
-        return 0.88;
+        return 0.78;
       case 'rose_pink':
         return 0.58;
       case 'cat':
@@ -239,9 +242,6 @@ class _HeaderMotifPainter extends CustomPainter {
     final fill = Paint()
       ..color = accent.withValues(alpha: 0.78)
       ..style = PaintingStyle.fill;
-    final soft = Paint()
-      ..color = theme.textColor.withValues(alpha: 0.55)
-      ..style = PaintingStyle.fill;
 
     if (theme.id == 'cat') {
       const count = 5;
@@ -256,8 +256,11 @@ class _HeaderMotifPainter extends CustomPainter {
     for (var i = 0; i < count; i++) {
       final x = size.width * (i + 1) / (count + 1);
       switch (theme.id) {
+        case 'calm':
+          _leaf(canvas, Offset(x, midY), 6.2, fill);
+          break;
         case 'emerald_green':
-          _rose(canvas, Offset(x, midY), 6.4, fill, soft);
+          _leaf(canvas, Offset(x, midY), 6.6, fill);
           break;
         case 'rose_pink':
           _heart(canvas, Offset(x, midY), 6.0, fill);
@@ -266,22 +269,12 @@ class _HeaderMotifPainter extends CustomPainter {
     }
   }
 
-  void _rose(Canvas canvas, Offset c, double r, Paint petal, Paint center) {
-    for (var i = 0; i < 6; i++) {
-      final ang = i * 2 * math.pi / 6;
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(
-            c.dx + math.cos(ang) * r * 0.42,
-            c.dy + math.sin(ang) * r * 0.42,
-          ),
-          width: r * 0.78,
-          height: r * 0.52,
-        ),
-        petal,
-      );
-    }
-    canvas.drawCircle(c, r * 0.22, center);
+  void _leaf(Canvas canvas, Offset c, double s, Paint paint) {
+    final path = Path()
+      ..moveTo(c.dx - s * 0.85, c.dy + s * 0.15)
+      ..quadraticBezierTo(c.dx - s * 0.1, c.dy - s * 0.95, c.dx + s * 0.95, c.dy - s * 0.05)
+      ..quadraticBezierTo(c.dx + s * 0.05, c.dy + s * 0.85, c.dx - s * 0.85, c.dy + s * 0.15);
+    canvas.drawPath(path, paint);
   }
 
   void _heart(Canvas canvas, Offset c, double s, Paint paint) {

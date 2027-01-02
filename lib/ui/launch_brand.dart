@@ -9,7 +9,7 @@ class LaunchBrand {
   static const Color crescent = Color(0xFFF4C14D);
   static const Color moon = Color(0xFFF7F4EE);
   static const Color glow = Color(0xFFE2B540);
-  static const Color greeting = Color(0xFFEBD3A2);
+  static const Color greeting = Color(0xFFF7F4EE);
   static const Color version = Color(0x99EBD3A2);
   static const Color rights = Color(0x73EBD3A2);
   static const Color cloudLight = Color(0xFF97ACC8);
@@ -20,18 +20,21 @@ class LaunchBrand {
   /// Moon widget size shared by the native still and the Flutter splash.
   static const double moonSize = 216;
 
-  /// Greeting face for the launch screen. Amiri is a literary naskh.
-  static const String greetingFont = 'Amiri';
+  /// Greeting face for the launch screen. Aref Ruqaa is a ruqʿah
+  /// calligraphy face. The lockup is sized to span the width.
+  static const String greetingFont = 'ArefRuqaa';
 
-  /// Long enough for the longer moon path, cloud drift, and crescent settle,
-  /// then a short rest so the greeting can be read.
-  static const Duration hold = Duration(milliseconds: 4500);
+  /// Splash ends when the moon motion ends. There is no extra idle hold.
+  static const Duration hold = motion;
 
   /// Full moon to crescent, rise from the bottom-left, and cloud drift.
-  static const Duration motion = Duration(milliseconds: 3600);
+  /// Slower than the earlier 3600 ms path so the moon stays readable.
+  static const Duration motion = Duration(milliseconds: 5600);
 
   /// The launch greeting stays Arabic in every language.
   static const String greetingText = 'السلام عليكم';
+
+  static const String launchPhrase = greetingText;
 
   static const String rightsText = 'All rights reserved';
 }

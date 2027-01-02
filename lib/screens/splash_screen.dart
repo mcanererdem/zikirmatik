@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../ui/launch_brand.dart';
 import '../ui/launch_clouds.dart';
+import '../ui/launch_greeting.dart';
 import '../ui/launch_moon.dart';
 import '../utils/localizations.dart';
 
@@ -35,23 +36,24 @@ class _SplashScreenState extends State<SplashScreen>
       vsync: this,
       duration: LaunchBrand.motion,
     );
-    // Moon finishes its longer path before the clouds finish drifting.
+    // The moon starts moving on the first frame and keeps moving until the
+    // splash ends. A linear path avoids an ease-in pause at the start.
     _moonTravel = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.0, 0.74, curve: Curves.easeInOutCubic),
+      curve: Curves.linear,
     );
     _cloudDrift = CurvedAnimation(
       parent: _controller,
-      curve: Curves.easeInOutSine,
+      curve: Curves.linear,
     );
-    _glow = Tween<double>(begin: 0.12, end: 0.38).animate(_moonTravel);
+    _glow = Tween<double>(begin: 0.16, end: 0.38).animate(_moonTravel);
     _phase = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.20, 0.74, curve: Curves.easeInOutCubic),
+      curve: const Interval(0.08, 1.0, curve: Curves.linear),
     );
     _footerFade = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.48, 1, curve: Curves.easeOut),
+      curve: const Interval(0.42, 0.78, curve: Curves.easeOut),
     );
     _controller.forward();
   }
@@ -112,18 +114,9 @@ class _SplashScreenState extends State<SplashScreen>
                     child: SafeArea(
                       bottom: false,
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(32, 28, 32, 0),
-                        child: Text(
-                          widget.localizations.launchGreeting,
-                          textAlign: TextAlign.center,
-                          textDirection: TextDirection.rtl,
-                          style: const TextStyle(
-                            fontFamily: LaunchBrand.greetingFont,
-                            fontSize: 34,
-                            fontWeight: FontWeight.w700,
-                            color: LaunchBrand.greeting,
-                            height: 1.35,
-                          ),
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                        child: LaunchGreetingLockup(
+                          greeting: widget.localizations.launchGreeting,
                         ),
                       ),
                     ),

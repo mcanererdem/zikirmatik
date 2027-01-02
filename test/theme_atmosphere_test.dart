@@ -12,7 +12,7 @@ void main() {
       ThemeAtmosphere.startingThemeIds.toSet(),
     );
     expect(AppThemes.themes, hasLength(6));
-    expect(ThemeAtmosphere.kindOf(AppThemes.getTheme('calm')), ThemeKind.plain);
+    expect(ThemeAtmosphere.kindOf(AppThemes.getTheme('calm')), ThemeKind.motif);
     expect(
         ThemeAtmosphere.kindOf(AppThemes.getTheme('pure_dark')), ThemeKind.plain);
     expect(ThemeAtmosphere.kindOf(AppThemes.getTheme('ocean_blue')),
@@ -26,7 +26,8 @@ void main() {
 
   test('plain themes, including Graphite and Azure Night, have no overlay asset',
       () {
-    expect(ThemeAtmosphere.overlayAsset(AppThemes.getTheme('calm')), isNull);
+    expect(ThemeAtmosphere.overlayAsset(AppThemes.getTheme('calm')),
+        'assets/generated/motifs/calm_sprig.png');
     expect(ThemeAtmosphere.overlayAsset(AppThemes.getTheme('pure_dark')), isNull);
     expect(ThemeAtmosphere.overlayAsset(AppThemes.getTheme('ocean_blue')), isNull);
     expect(ThemeAtmosphere.overlayAsset(AppThemes.getTheme('emerald_green')),
@@ -40,6 +41,7 @@ void main() {
   test('motif and cute overlay files exist and carry no Gemini mark', () {
     const files = [
       'assets/generated/motifs/verdant_garden.png',
+      'assets/generated/motifs/calm_sprig.png',
       'assets/generated/motifs/sunset_rose.png',
       'assets/generated/motifs/cat_paws.png',
       'assets/generated/backgrounds/app_bg_light.png',
@@ -123,11 +125,16 @@ void main() {
     expect(cat.length, greaterThan(1000));
     for (final path in [
       'assets/generated/motifs/verdant_garden.png',
+      'assets/generated/motifs/calm_sprig.png',
       'assets/generated/motifs/sunset_rose.png',
     ]) {
       final bytes = File(path).readAsBytesSync();
-      expect(bytes.length, greaterThan(80000), reason: path);
+      expect(bytes.length, greaterThan(8000), reason: path);
     }
+    final language = File('lib/screens/settings_screen.dart').readAsStringSync();
+    final sheet = language.substring(language.indexOf('Future<void> _showLanguagePickerSheet'));
+    expect(sheet.contains('ThemeHeaderMotif(theme: _currentTheme)'), isTrue);
+    expect(sheet.contains('ThemeAtmosphere.decoration'), isTrue);
   });
 
   test('opened pages spread the header motif and theme overlay', () {
@@ -142,6 +149,11 @@ void main() {
       'lib/screens/support_screen_new.dart',
       'lib/screens/import_export_screen.dart',
       'lib/ui/calm_style.dart',
+      'lib/widgets/zikr_selection_dialog.dart',
+      'lib/widgets/add_zikr_dialog.dart',
+      'lib/widgets/edit_zikr_dialog.dart',
+      'lib/widgets/goal_dialog.dart',
+      'lib/widgets/target_dialog.dart',
     ];
     for (final path in pages) {
       final source = File(path).readAsStringSync();

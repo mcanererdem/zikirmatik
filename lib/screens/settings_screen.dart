@@ -646,8 +646,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        decoration: BoxDecoration(
-          color: _currentTheme.backgroundColor,
+        decoration: ThemeAtmosphere.decoration(_currentTheme, ctx).copyWith(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 12, offset: const Offset(0, -4))],
         ),
@@ -666,9 +665,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 16),
             Text(
               widget.localizations.language,
-              style: GoogleFonts.notoSans(color: textColor, fontSize: 20, fontWeight: FontWeight.bold),
+              style: ThemeAtmosphere.titleStyle(
+                _currentTheme,
+                size: 20,
+                weight: FontWeight.w700,
+                text: widget.localizations.language,
+              ),
             ),
-            const SizedBox(height: 16),
+            ThemeHeaderMotif(theme: _currentTheme),
+            const SizedBox(height: 8),
             Flexible(
               child: SingleChildScrollView(
                 child: Column(

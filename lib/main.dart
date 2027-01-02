@@ -36,66 +36,24 @@ void backgroundCallback(Uri? uri) async {
 
 void main() {
   // Zone uyumsuzluğunu önlemek için binding ve runApp aynı zone içinde olmalı.
-  runZonedGuarded(() async {
+  runZonedGuarded(() {
     WidgetsFlutterBinding.ensureInitialized();
     // allowRuntimeFetching = false: Do not fetch fonts from web, use embedded assets.
     GoogleFonts.config.allowRuntimeFetching = false;
 
     HomeWidget.registerInteractivityCallback(backgroundCallback);
 
-  tz.initializeTimeZones();
-  try {
-    final String timeZoneName = await FlutterTimezone.getLocalTimezone();
-    tz.setLocalLocation(tz.getLocation(timeZoneName));
-  } catch (_) {}
+    // Status bar ayarları
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+      ),
+    );
 
-  final notificationService = NotificationService();
-  final settingsService = SettingsService();
-
-  // Dynamic localization helper'ı başlat
-  await DynamicLocalizationHelper.initialize();
-
-  // Status bar ayarları
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-    ),
-  );
-
-  // İlk açılışta dil kontrolü ve ayarlama
-  final prefs = await SharedPreferences.getInstance();
-  final storedLanguage =
-      prefs.getString('language_code') ?? prefs.getString('language');
-
-  // Dil hiç kaydedilmemişse (ilk açılış), cihaz diline göre ayarla.
-  // Desteklenmeyen diller İngilizceye düşer; İngilizce birincil mağaza dilidir.
-  if (storedLanguage == null || storedLanguage.trim().isEmpty) {
-    final deviceLang =
-        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-    final initialLanguage = resolveInitialLanguage(deviceLang);
-    await settingsService.saveLanguage(initialLanguage);
-    await DynamicLocalizationHelper.setLanguage(initialLanguage);
-  } else {
-    await DynamicLocalizationHelper.setLanguage(storedLanguage.trim());
-  }
-
-  final resolvedLanguage = await settingsService.getLanguage();
-  final resolvedThemeMode = await settingsService.getThemeMode();
-  var resolvedVersion = '';
-  try {
-    resolvedVersion = (await PackageInfo.fromPlatform()).version;
-  } catch (_) {}
-
-  // Run the app immediately to avoid delaying the first frame.
-  runApp(MyApp(
-    initialLanguage: resolvedLanguage,
-    initialThemeMode: resolvedThemeMode,
-    initialVersion: resolvedVersion,
-  ));
-
-  // Non-critical startup tasks run in background to reduce first-frame delay.
-  unawaited(_postLaunchNotificationSetup(notificationService, settingsService));
+    // Show the moving splash on the first frame. Timezone, language, and
+    // reminders load while the moon is already traveling.
+    runApp(const MyApp());
   }, (error, stack) {
     final msg = error.toString();
     if (msg.contains('Failed to load font') ||
@@ -142,16 +100,7 @@ Future<void> _postLaunchNotificationSetup(
 }
 
 class MyApp extends StatefulWidget {
-  final String initialLanguage;
-  final String initialThemeMode;
-  final String initialVersion;
-
-  const MyApp({
-    super.key,
-    required this.initialLanguage,
-    required this.initialThemeMode,
-    required this.initialVersion,
-  });
+  const MyApp({super.key});
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -164,20 +113,70 @@ ThemeMode _themeModeFromName(String mode) {
 }
 
 class _MyAppState extends State<MyApp> {
-  late ThemeMode _themeMode;
-  late String _currentLanguage;
+  ThemeMode _themeMode = ThemeMode.system;
+  String _currentLanguage = 'en';
+  String _version = '';
   bool _showSplash = true;
+  bool _launchReady = false;
 
   @override
   void initState() {
     super.initState();
-    _themeMode = _themeModeFromName(widget.initialThemeMode);
-    _currentLanguage = widget.initialLanguage;
     _syncWidgetCounter();
+    unawaited(_loadLaunchSettings());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await Future.delayed(LaunchBrand.hold);
-      if (mounted) setState(() => _showSplash = false);
+      await Future.delayed(LaunchBrand.motion);
+      if (!mounted) return;
+      setState(() => _showSplash = false);
     });
+  }
+
+  Future<void> _loadLaunchSettings() async {
+    final settingsService = SettingsService();
+    try {
+      tz.initializeTimeZones();
+      try {
+        final String timeZoneName = await FlutterTimezone.getLocalTimezone();
+        tz.setLocalLocation(tz.getLocation(timeZoneName));
+      } catch (_) {}
+
+      await DynamicLocalizationHelper.initialize();
+
+      final prefs = await SharedPreferences.getInstance();
+      final storedLanguage =
+          prefs.getString('language_code') ?? prefs.getString('language');
+
+      if (storedLanguage == null || storedLanguage.trim().isEmpty) {
+        final deviceLang =
+            WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+        final initialLanguage = resolveInitialLanguage(deviceLang);
+        await settingsService.saveLanguage(initialLanguage);
+        await DynamicLocalizationHelper.setLanguage(initialLanguage);
+      } else {
+        await DynamicLocalizationHelper.setLanguage(storedLanguage.trim());
+      }
+
+      final resolvedLanguage = await settingsService.getLanguage();
+      final resolvedThemeMode = await settingsService.getThemeMode();
+      var resolvedVersion = '';
+      try {
+        resolvedVersion = (await PackageInfo.fromPlatform()).version;
+      } catch (_) {}
+
+      if (!mounted) return;
+      setState(() {
+        _currentLanguage = resolvedLanguage;
+        _themeMode = _themeModeFromName(resolvedThemeMode);
+        _version = resolvedVersion;
+        _launchReady = true;
+      });
+    } catch (e) {
+      appLog('Launch settings: $e');
+      if (!mounted) return;
+      setState(() => _launchReady = true);
+    }
+
+    unawaited(_postLaunchNotificationSetup(NotificationService(), settingsService));
   }
 
   // Sync app counter with widget counter on app start to reflect widget interactions
@@ -239,10 +238,10 @@ class _MyAppState extends State<MyApp> {
         canvasColor: LaunchBrand.background,
       ),
       themeMode: _themeMode,
-      home: _showSplash
+      home: _showSplash || !_launchReady
           ? SplashScreen(
               localizations: localizations,
-              version: widget.initialVersion,
+              version: _version,
             )
           : HomePage(
               onThemeModeChanged: (mode) {

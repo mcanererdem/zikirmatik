@@ -4,6 +4,7 @@ import '../models/theme_model.dart';
 import '../models/goal_model.dart';
 import '../models/zikr_model.dart';
 import '../ui/calm_style.dart';
+import '../ui/theme_atmosphere.dart';
 import '../utils/dynamic_localization_helper.dart';
 import '../utils/localizations.dart';
 
@@ -75,7 +76,9 @@ class _GoalDialogState extends State<GoalDialog> {
       child: SingleChildScrollView(
         child: Container(
           padding: const EdgeInsets.all(24),
-          decoration: CalmStyle.dialog(widget.themeConfig),
+          decoration: CalmStyle.dialog(widget.themeConfig).copyWith(
+            image: ThemeAtmosphere.decoration(widget.themeConfig, context).image,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -87,6 +90,7 @@ class _GoalDialogState extends State<GoalDialog> {
                 ),
                 textAlign: TextAlign.center,
               ),
+              ThemeHeaderMotif(theme: widget.themeConfig),
               const SizedBox(height: 6),
               Text(
                 widget.localizations.setGoal,
