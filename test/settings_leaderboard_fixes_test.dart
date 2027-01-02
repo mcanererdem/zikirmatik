@@ -118,7 +118,7 @@ void main() {
   test('package version helper returns the running build version', () async {
     expect(await currentAppVersion(), '1.4.16');
     expect(File('pubspec.yaml').readAsStringSync(),
-        contains('version: 1.4.16+40'));
+        contains('version: 1.4.17+41'));
   });
 
   test('settings and backup no longer hardcode a stale version', () {
