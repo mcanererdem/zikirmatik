@@ -17,6 +17,7 @@ import 'ui/launch_brand.dart';
 import 'utils/localizations.dart';
 import 'utils/dynamic_localization_helper.dart';
 import 'utils/initial_language.dart';
+import 'utils/language_utils.dart';
 import 'utils/widget_action_guard.dart';
 import 'utils/app_log.dart';
 
@@ -214,6 +215,12 @@ class _MyAppState extends State<MyApp> {
       debugShowCheckedModeBanner: false,
       title: localizations.appName,
       locale: Locale(_currentLanguage),
+      builder: (context, child) {
+        return Directionality(
+          textDirection: textDirectionForLanguage(_currentLanguage),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       theme: ThemeData(
         brightness: Brightness.light,
         primarySwatch: Colors.blue,

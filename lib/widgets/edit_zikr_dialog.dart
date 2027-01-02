@@ -7,6 +7,7 @@ import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 import '../utils/language_utils.dart';
 import '../utils/zikr_count_limit.dart';
+import '../utils/edited_zikr_names.dart';
 
 class EditZikrDialog extends StatefulWidget {
   final ZikrModel zikr;
@@ -327,7 +328,7 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(DynamicLocalizationHelper.getText({
-            'tr': 'Lutfen gerekli alanlari doldurun.',
+            'tr': 'Lütfen gerekli alanları doldurun.',
             'en': 'Please fill required fields.',
             'ar': 'يرجى ملء الحقول المطلوبة.',
             'id': 'Harap isi kolom yang wajib.',
@@ -370,30 +371,11 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
       return;
     }
 
-    String nameAr = widget.zikr.nameAr;
-    String nameTr = widget.zikr.nameTr;
-    String nameEn = widget.zikr.nameEn;
-    if (widget.currentLanguage == 'ar') {
-      nameAr = primary;
-    } else if (widget.currentLanguage == 'en') {
-      nameEn = primary;
-      nameTr = primary;
-      nameAr = secondary;
-    } else {
-      nameTr = primary;
-      nameEn = primary;
-      nameAr = secondary;
-    }
-    
-    final updatedZikr = widget.zikr.copyWith(
-      nameAr: nameAr,
-      nameTr: nameTr,
-      nameEn: nameEn,
-      localizedNames: {
-        ...widget.zikr.localizedNames,
-        widget.currentLanguage: primary,
-        if (widget.currentLanguage != 'ar') 'ar': secondary,
-      },
+    final updatedZikr = EditedZikrNames.apply(
+      zikr: widget.zikr,
+      language: widget.currentLanguage,
+      primary: primary,
+      secondary: secondary,
       defaultCount: count!,
     );
     
@@ -403,7 +385,7 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(DynamicLocalizationHelper.getText({
-          'tr': 'Zikir guncellendi.',
+          'tr': 'Zikir güncellendi.',
           'en': 'Dhikr updated.',
           'ar': 'تم تحديث الذكر.',
           'id': 'Dzikir diperbarui.',

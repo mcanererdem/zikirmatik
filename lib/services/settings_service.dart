@@ -167,31 +167,31 @@ class SettingsService {
     return foundLegacy ? legacy : 0;
   }
 
-  static String _weekStartKey(DateTime date) {
+  static String weekStartKey(DateTime date) {
     final weekStart = date.subtract(Duration(days: date.weekday - 1));
     return 'weekly_${weekStart.year}_${weekStart.month}_${weekStart.day}';
   }
 
-  static String _monthKey(DateTime date) => 'monthly_${date.year}_${date.month}';
+  static String monthKey(DateTime date) => 'monthly_${date.year}_${date.month}';
 
   Future<int> getWeeklyCount() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getInt(_weekStartKey(DateTime.now())) ?? 0;
+    return prefs.getInt(weekStartKey(DateTime.now())) ?? 0;
   }
 
   Future<void> saveWeeklyCount(DateTime date, int count) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_weekStartKey(date), count);
+    await prefs.setInt(weekStartKey(date), count);
   }
 
   Future<int> getMonthlyCount() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getInt(_monthKey(DateTime.now())) ?? 0;
+    return prefs.getInt(monthKey(DateTime.now())) ?? 0;
   }
 
   Future<void> saveMonthlyCount(DateTime date, int count) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_monthKey(date), count);
+    await prefs.setInt(monthKey(date), count);
   }
 
   Future<void> incrementWeeklyCount([int amount = 1]) async {
@@ -470,6 +470,11 @@ class SettingsService {
       return await _updateGoalStreaks(goals[index].type);
     }
     return null;
+  }
+
+  /// Updates trophy streaks after the goals list has already been saved.
+  Future<Map<String, dynamic>> recordGoalCompletion(String type) {
+    return _updateGoalStreaks(type);
   }
 
   Future<Map<String, dynamic>> _updateGoalStreaks(String type) async {

@@ -130,7 +130,12 @@ void main() {
     expect(settings.contains("appVersion: '1.4.10'"), isFalse);
     expect(settings.contains('currentAppVersion()'), isTrue);
     expect(backup.contains("'appVersion': '1.0.0'"), isFalse);
-    expect(backup.contains("'appVersion': await currentAppVersion()"), isTrue);
+    expect(
+      File('lib/utils/backup_payload.dart').readAsStringSync().contains(
+            "'appVersion': await currentAppVersion()",
+          ),
+      isTrue,
+    );
     expect(about.contains('currentAppVersion()'), isTrue);
   });
 

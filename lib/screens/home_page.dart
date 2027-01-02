@@ -35,6 +35,7 @@ import '../utils/dialog_manager.dart';
 import '../utils/daily_count_keys.dart';
 import '../utils/count_cycle.dart';
 import '../utils/zikr_count_limit.dart';
+import '../utils/custom_dhikr_deletion.dart';
 import '../screens/statistics_screen_new.dart';
 import '../screens/kupa_screen_new.dart';
 import '../screens/leaderboard_screen.dart';
@@ -252,13 +253,20 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     }
 
     ZikrModel selectedZikr = _defaultZikrs[0];
+    var selectedMissing = false;
     if (selectedZikrId != null) {
+      selectedMissing = true;
       for (final zikr in [..._defaultZikrs, ...customZikrs]) {
         if (zikr.id == selectedZikrId) {
           selectedZikr = zikr;
+          selectedMissing = false;
           break;
         }
       }
+    }
+    if (selectedMissing) {
+      await _settingsService.saveSelectedZikr(selectedZikr.id);
+      await _counterLogic.resetCounter();
     }
     final persistedTarget = await _resolveTargetForZikr(selectedZikr);
 
@@ -275,7 +283,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       _isTtsOn = ttsEnabled;
       _isReminderEnabled = reminderEnabled;
       _customZikrs = customZikrs;
-      _counter = savedCount;
+      _counter = selectedMissing ? 0 : savedCount;
       _goals = goals;
       
       // Animasyon hızına göre controller ayarları
@@ -1138,18 +1146,27 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
           ),
           TextButton(
             onPressed: () async {
+              final navigator = Navigator.of(context);
+              final deletedWasSelected = _selectedZikr?.id == zikr.id;
               final nextSelected = _defaultZikrs[0];
               final nextTarget = await _resolveTargetForZikr(nextSelected);
               if (!mounted) return;
               setState(() {
                 _customZikrs.removeWhere((z) => z.id == zikr.id);
-                if (_selectedZikr?.id == zikr.id) {
+                if (deletedWasSelected) {
                   _selectedZikr = nextSelected;
                   _target = nextTarget;
+                  _counter = 0;
                 }
               });
-              _settingsService.saveCustomZikrs(_customZikrs);
-              Navigator.pop(context);
+              await CustomDhikrDeletion.persist(
+                remainingCustom: _customZikrs,
+                deletedWasSelected: deletedWasSelected,
+                fallbackId: nextSelected.id,
+                settings: _settingsService,
+                counter: _counterLogic,
+              );
+              navigator.pop();
             },
             child: Text(
               _localizations.delete,

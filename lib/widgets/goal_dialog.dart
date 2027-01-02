@@ -4,6 +4,7 @@ import '../models/theme_model.dart';
 import '../models/goal_model.dart';
 import '../models/zikr_model.dart';
 import '../ui/calm_style.dart';
+import '../utils/dynamic_localization_helper.dart';
 import '../utils/localizations.dart';
 
 class GoalDialog extends StatefulWidget {
@@ -32,6 +33,7 @@ class _GoalDialogState extends State<GoalDialog> {
   String _selectedType = 'daily';
   final TextEditingController _targetController = TextEditingController();
   ZikrModel? _selectedZikr;
+  String? _errorText;
 
   @override
   void initState() {
@@ -109,6 +111,18 @@ class _GoalDialogState extends State<GoalDialog> {
                 const SizedBox(height: 16),
               ],
               _buildTargetInput(),
+              if (_errorText != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _errorText!,
+                  style: GoogleFonts.notoSans(
+                    color: Colors.redAccent,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
               const SizedBox(height: 24),
               _buildButtons(),
             ],
@@ -375,8 +389,28 @@ class _GoalDialogState extends State<GoalDialog> {
   void _saveGoal() {
     final target = int.tryParse(_targetController.text);
     if (target == null || target <= 0 || _selectedZikr == null) {
+      setState(() {
+        _errorText = DynamicLocalizationHelper.getText({
+          'tr': 'Hedef 1 veya daha büyük olmalı.',
+          'en': 'Enter a target of at least 1.',
+          'ar': 'أدخل هدفًا لا يقل عن 1.',
+          'id': 'Masukkan target minimal 1.',
+          'ur': 'کم از کم 1 کا ہدف درج کریں۔',
+          'bn': 'কমপক্ষে ১ এর একটি লক্ষ্য লিখুন।',
+          'ms': 'Masukkan sasaran sekurang-kurangnya 1.',
+          'fa': 'هدفی دست‌کم ۱ وارد کنید.',
+          'fr': 'Saisissez un objectif d\'au moins 1.',
+          'zh': '请输入至少为 1 的目标。',
+          'ja': '1以上の目標を入力してください。',
+          'ru': 'Введите цель не меньше 1.',
+          'de': 'Gib ein Ziel von mindestens 1 ein.',
+          'sw': 'Weka lengo la angalau 1.',
+          'ha': 'Shigar da manufa ta aƙalla 1.',
+        });
+      });
       return;
     }
+    setState(() => _errorText = null);
 
     final existing = goalForType(widget.currentGoals, _selectedType);
     final reuseOpenGoal = existing != null && !existing.isCompleted;
