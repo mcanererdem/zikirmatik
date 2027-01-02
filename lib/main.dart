@@ -11,46 +11,24 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'services/settings_service.dart';
 import 'services/notification_service.dart';
 import 'services/widget_service.dart';
-import 'services/counter_logic.dart';
 import 'screens/home_page.dart';
 import 'screens/splash_screen.dart';
 import 'ui/launch_brand.dart';
 import 'utils/localizations.dart';
 import 'utils/dynamic_localization_helper.dart';
 import 'utils/initial_language.dart';
+import 'utils/widget_action_guard.dart';
+import 'utils/app_log.dart';
 
 @pragma('vm:entry-point')
 void backgroundCallback(Uri? uri) async {
-  final settingsService = SettingsService();
-  final counterLogic = CounterLogic();
-
-  // Handle different widget button actions by host/path
-  if (uri?.host == 'increment' || uri?.path == '/increment') {
-    final counter = await settingsService.getCurrentCount();
-    final selectedZikrId = await settingsService.getSelectedZikr();
-    final userId = await WidgetService.resolveUserId();
-    await counterLogic.incrementCounter(
-      counter + 1,
-      selectedZikrId,
-      userId: userId,
-    );
-    await counterLogic.updateGoalProgress(
-      await settingsService.getGoals(),
-      selectedZikrId,
-    );
-    return;
-  }
-
-  if (uri?.host == 'decrement' || uri?.path == '/decrement') {
-    var counter = await settingsService.getCurrentCount();
-    if (counter > 0) counter--;
-    await settingsService.saveCurrentCount(counter);
-    await WidgetService.updateWidget(counter);
-    return;
-  }
-
-  if (uri?.host == 'reset' || uri?.path == '/reset') {
-    await counterLogic.resetCounter();
+  // Count changes come only from this app's non-exported widget receiver.
+  // External view intents and homewidget URIs must not change the count.
+  if (WidgetActionGuard.shouldIgnoreExternalViewIntent(
+    scheme: uri?.scheme,
+    host: uri?.host,
+    path: uri?.path,
+  )) {
     return;
   }
 }
@@ -124,7 +102,7 @@ void main() {
         msg.contains('hostname') ||
         msg.contains('was not found in the application assets') ||
         msg.contains('GoogleFonts.config')) {
-      debugPrint('Font yükleme atlandı: $error');
+      appLog('Font yükleme atlandı: $error');
       return;
     }
     throw error;
@@ -158,7 +136,7 @@ Future<void> _postLaunchNotificationSetup(
       await notificationService.cancelReminderNotifications();
     }
   } catch (e) {
-    debugPrint('Post-launch notification setup: $e');
+    appLog('Post-launch notification setup: $e');
   }
 }
 
@@ -224,7 +202,7 @@ class _MyAppState extends State<MyApp> {
         eveningEnabled: await settingsService.getEveningNotificationEnabled(),
       );
     } catch (e) {
-      debugPrint('Reminder reschedule after language change: $e');
+      appLog('Reminder reschedule after language change: $e');
     }
   }
 

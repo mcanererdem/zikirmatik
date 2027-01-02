@@ -28,6 +28,8 @@ import '../widgets/edit_zikr_dialog.dart';
 import '../widgets/success_dialog.dart';
 import '../widgets/target_dialog.dart';
 import '../widgets/goal_dialog.dart';
+import '../utils/app_log.dart';
+import '../utils/cloud_profile_flag.dart';
 import '../widgets/confetti_animation.dart';
 import '../utils/dialog_manager.dart';
 import '../utils/daily_count_keys.dart';
@@ -118,7 +120,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    debugPrint('🏠 HomePage initState called');
+    appLog('🏠 HomePage initState called');
     // Dynamic localization helper'ı başlat
     DynamicLocalizationHelper.initialize();
     
@@ -128,7 +130,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     // Supabase'i başlat (dart-define yoksa uygulama çökmemeli).
     unawaited(
       _supabaseService.initialize().catchError((e) {
-        debugPrint('Supabase initialize skipped: $e');
+        appLog('Supabase initialize skipped: $e');
       }),
     );
     
@@ -167,11 +169,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
   Future<void> _generateUserId() async {
     _currentUserId = await WidgetService.ensureUserId();
-    debugPrint('👤 Local user ID ready: $_currentUserId');
+    appLog('Local user ID ready');
+    await CloudProfileFlag.markCreatedIfSharingOn();
   }
 
   Future<void> _loadSettings() async {
-    debugPrint('🔄 Loading settings...');
+    appLog('🔄 Loading settings...');
     try {
     await _generateUserId();
     // Widget sync is best-effort. A missing plugin or a thrown channel error
@@ -179,7 +182,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     try {
       await WidgetService.syncWidgetCounter();
     } catch (e) {
-      debugPrint('Widget counter sync skipped during settings load: $e');
+      appLog('Widget counter sync skipped during settings load: $e');
     }
 
     // Goals sırayla okunmalı (cleanExpiredGoals'tan önce), ama diğer
@@ -233,10 +236,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     final animationSpeed = prefs.getInt('animation_speed') ?? 0;
     final currentLanguage = languageCode;
 
-    debugPrint('🏠 HomePage _loadSettings:');
-    debugPrint('🏠 languageCode from settings: $languageCode');
-    debugPrint('🏠 currentLanguage from SharedPreferences: $currentLanguage');
-    debugPrint('🏠 Using language: $currentLanguage');
+    appLog('🏠 HomePage _loadSettings:');
+    appLog('🏠 languageCode from settings: $languageCode');
+    appLog('🏠 currentLanguage from SharedPreferences: $currentLanguage');
+    appLog('🏠 Using language: $currentLanguage');
 
     // Dynamic localization helper'ı güncelle
     await DynamicLocalizationHelper.setLanguage(currentLanguage);
@@ -262,10 +265,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     setState(() {
       // Sistem / sadece koyu moda göre tema seçimi
       _currentTheme = AppThemes.getThemeForMode(themeId, isDarkMode);
-      debugPrint('🎨 Theme loaded: $themeId (dark: $isDarkMode, themeMode: $themeMode)');
+      appLog('🎨 Theme loaded: $themeId (dark: $isDarkMode, themeMode: $themeMode)');
       _currentLanguage = currentLanguage; // SharedPreferences'ten gelen dil
       _localizations = AppLocalizations(currentLanguage);
-      debugPrint('🌐 Language loaded: $currentLanguage');
+      appLog('🌐 Language loaded: $currentLanguage');
       _isVibrationOn = vibration;
       _isSoundOn = sound;
       _isConfettiOn = confetti;
@@ -282,7 +285,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       _settingsReady = true;
     });
     
-    debugPrint('✅ Settings loaded successfully');
+    appLog('✅ Settings loaded successfully');
 
     final totalZikrs = prefs.getInt('total_zikrs_$_currentUserId') ?? 0;
     _refreshCupsCache(prefs, totalZikrs);
@@ -290,7 +293,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     // Batch sync'i başlat
     _startBatchSync();
     } catch (e) {
-      debugPrint('Settings load failed: $e');
+      appLog('Settings load failed: $e');
       if (mounted) {
         setState(() => _settingsReady = true);
       }
@@ -331,7 +334,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    debugPrint('🏠 HomePage didChangeDependencies called');
+    appLog('🏠 HomePage didChangeDependencies called');
     // Her sayfa değişiminde dil kontrolü yap
     _refreshLanguage();
   }
@@ -339,15 +342,15 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   Future<void> _refreshLanguage() async {
     final currentLanguage = await _settingsService.getLanguage();
     
-    debugPrint('🏠 _refreshLanguage called');
-    debugPrint('🏠 Current _currentLanguage: $_currentLanguage');
-    debugPrint('🏠 Language from SharedPreferences: $currentLanguage');
+    appLog('🏠 _refreshLanguage called');
+    appLog('🏠 Current _currentLanguage: $_currentLanguage');
+    appLog('🏠 Language from SharedPreferences: $currentLanguage');
     
     // Dynamic localization helper'ı güncelle
     await DynamicLocalizationHelper.setLanguage(currentLanguage);
     
     if (_currentLanguage != currentLanguage) {
-      debugPrint('🏠 Language changed in didChangeDependencies: $_currentLanguage -> $currentLanguage');
+      appLog('🏠 Language changed in didChangeDependencies: $_currentLanguage -> $currentLanguage');
       setState(() {
         _currentLanguage = currentLanguage;
         _localizations = AppLocalizations(currentLanguage);
@@ -359,9 +362,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       }
       
       // Tüm sayfaları zorla yenile
-      debugPrint('🏠 Forcing UI refresh with new language');
+      appLog('🏠 Forcing UI refresh with new language');
     } else {
-      debugPrint('🏠 Language unchanged, no refresh needed');
+      appLog('🏠 Language unchanged, no refresh needed');
     }
   }
 
@@ -372,7 +375,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       try {
         await WidgetService.syncWidgetCounter();
       } catch (e) {
-        debugPrint('Widget counter sync skipped on resume: $e');
+        appLog('Widget counter sync skipped on resume: $e');
       }
       final savedCount = await _settingsService.getCurrentCount();
       final goals = await _settingsService.getGoals();
@@ -392,7 +395,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       try {
         await WidgetService.syncWidgetCounter();
       } catch (e) {
-        debugPrint('Widget counter sync skipped on pause: $e');
+        appLog('Widget counter sync skipped on pause: $e');
       }
     }
   }
@@ -446,7 +449,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
     final prefsAfterTap = await SharedPreferences.getInstance();
     final totalZikrs = prefsAfterTap.getInt('total_zikrs_$_currentUserId') ?? 0;
-    debugPrint('Zikir count saved locally: $totalZikrs');
+    appLog('Zikir count saved locally: $totalZikrs');
 
     // Not: Her tıklamada cloud upload yapılmaz.
     // Cloud sync; leaderboard ekranı açılışında ve rate-limit'li refresh ile yapılır.
@@ -650,11 +653,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     try {
       final prefs = await SharedPreferences.getInstance();
       final totalZikrs = prefs.getInt('total_zikrs_$_currentUserId') ?? 0;
-      final username = await _secureStorageService.readWithMigration(
-            secureKey: 'username_$_currentUserId',
-            legacyPrefsKey: 'username_$_currentUserId',
-          ) ??
-          'user';
       final storedDisplayName = await _secureStorageService.readWithMigration(
         secureKey: 'display_name_$_currentUserId',
         legacyPrefsKey: 'display_name_$_currentUserId',
@@ -691,9 +689,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         await _supabaseService.updateWeeklyLeaderboard(_currentUserId, totalZikrs);
         await _supabaseService.updateMonthlyLeaderboard(_currentUserId, totalZikrs);
       }
-      debugPrint('✅ Auto-sync to leaderboard: $username ($totalZikrs zikrs)');
+      appLog('Auto-sync to leaderboard finished');
     } catch (e) {
-      debugPrint('❌ Error auto-syncing to leaderboard: $e');
+      appLog('❌ Error auto-syncing to leaderboard: $e');
     }
   }
 
@@ -720,12 +718,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         // Sadece günlük kupaları sıfırla
         await prefs.remove('daily_warrior_unlocked_$_currentUserId');
         await prefs.setString('last_achievement_check_$_currentUserId', todayKey);
-        debugPrint('📅 Daily achievements reset for $todayKey');
+        appLog('📅 Daily achievements reset for $todayKey');
       }
       
       final totalZikrs = prefs.getInt('total_zikrs_$_currentUserId') ?? 0;
       
-      debugPrint('Checking achievements for $totalZikrs zikrs');
+      appLog('Checking achievements for $totalZikrs zikrs');
       
       // Leaderboard senkronizasyonu (varsayılan: kapalı)
       final leaderboardEnabled = await _settingsService.getShowInLeaderboard();
@@ -744,7 +742,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       if (totalZikrs >= 100) {
         final bronzeUnlocked = prefs.getBool('bronze_kupa_unlocked_$_currentUserId') ?? false;
         if (!bronzeUnlocked) {
-          debugPrint('🥉 Bronze Kupa unlocked!');
+          appLog('🥉 Bronze Kupa unlocked!');
           _showAchievementNotification(
             '🥉 ${_localizations.bronzeCup}',
             _localizations.getCupUnlockedMessage(_localizations.bronzeCup),
@@ -758,7 +756,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       if (totalZikrs >= 500) {
         final silverUnlocked = prefs.getBool('silver_kupa_unlocked_$_currentUserId') ?? false;
         if (!silverUnlocked) {
-          debugPrint('🥈 Silver Kupa unlocked!');
+          appLog('🥈 Silver Kupa unlocked!');
           _showAchievementNotification(
             '🥈 ${_localizations.silverCup}',
             _localizations.getCupUnlockedMessage(_localizations.silverCup),
@@ -772,7 +770,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       if (totalZikrs >= 1000) {
         final goldUnlocked = prefs.getBool('gold_kupa_unlocked_$_currentUserId') ?? false;
         if (!goldUnlocked) {
-          debugPrint('🥇 Gold Kupa unlocked!');
+          appLog('🥇 Gold Kupa unlocked!');
           _showAchievementNotification(
             '🥇 ${_localizations.goldCup}',
             _localizations.getCupUnlockedMessage(_localizations.goldCup),
@@ -786,7 +784,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       if (totalZikrs >= 5000) {
         final diamondUnlocked = prefs.getBool('diamond_kupa_unlocked_$_currentUserId') ?? false;
         if (!diamondUnlocked) {
-          debugPrint('💎 Diamond Kupa unlocked!');
+          appLog('💎 Diamond Kupa unlocked!');
           _showAchievementNotification(
             '💎 ${_localizations.diamondCup}',
             _localizations.getCupUnlockedMessage(_localizations.diamondCup),
@@ -800,7 +798,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       if (totalZikrs >= 10000) {
         final platinumUnlocked = prefs.getBool('platinum_kupa_unlocked_$_currentUserId') ?? false;
         if (!platinumUnlocked) {
-          debugPrint('🏆 Platinum Kupa unlocked!');
+          appLog('🏆 Platinum Kupa unlocked!');
           _showAchievementNotification(
             '🏆 ${_localizations.platinumCup}',
             _localizations.getCupUnlockedMessage(_localizations.platinumCup),
@@ -818,7 +816,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       if (todayZikrs >= 1000) {
         final dailyWarriorUnlocked = prefs.getBool('daily_warrior_unlocked_$_currentUserId') ?? false;
         if (!dailyWarriorUnlocked) {
-          debugPrint('⚔️ Daily Warrior unlocked!');
+          appLog('⚔️ Daily Warrior unlocked!');
           _showAchievementNotification(
             '⚔️ ${_localizations.dailyWarrior}',
             _localizations.dailyWarriorDescription,
@@ -830,7 +828,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
       _refreshCupsCache(prefs, totalZikrs);
     } catch (e) {
-      debugPrint('Error checking achievements: $e');
+      appLog('Error checking achievements: $e');
     }
   }
 
@@ -868,7 +866,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     try {
       await _supabaseService.unlockAchievement(_currentUserId, achievementId);
     } catch (e) {
-      debugPrint('Error saving $achievementId achievement to Supabase: $e');
+      appLog('Error saving $achievementId achievement to Supabase: $e');
     }
   }
 
@@ -1877,12 +1875,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   // Batch sync metotları
   void _startBatchSync() {
     _batchSyncTimer?.cancel();
-    debugPrint('⏸️ Batch cloud sync disabled by policy');
+    appLog('⏸️ Batch cloud sync disabled by policy');
   }
 
   void _stopBatchSync() {
     _batchSyncTimer?.cancel();
-    debugPrint('⏹️ Batch sync stopped');
+    appLog('⏹️ Batch sync stopped');
   }
 
   Future<void> _batchSyncToLeaderboard() async {

@@ -1,6 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../utils/app_log.dart';
 
 class SecureStorageService {
   SecureStorageService._();
@@ -33,21 +34,22 @@ class SecureStorageService {
     try {
       final value = await _secure.read(key: key);
       if (value != null && value.isNotEmpty) {
-        await _writeFallback(key, value);
+        return value;
       }
-      return value;
+      return _readFallback(key);
     } catch (e) {
-      debugPrint('Secure storage read failed, using local fallback: $e');
+      appLog('Secure storage read failed, using local fallback: $e');
       return _readFallback(key);
     }
   }
 
   Future<void> write(String key, String value) async {
-    await _writeFallback(key, value);
     try {
       await _secure.write(key: key, value: value);
+      await _deleteFallback(key);
     } catch (e) {
-      debugPrint('Secure storage write failed, kept local fallback: $e');
+      await _writeFallback(key, value);
+      appLog('Secure storage write failed, kept local fallback: $e');
     }
   }
 
@@ -56,7 +58,7 @@ class SecureStorageService {
     try {
       await _secure.delete(key: key);
     } catch (e) {
-      debugPrint('Secure storage delete failed: $e');
+      appLog('Secure storage delete failed: $e');
     }
   }
 

@@ -8,6 +8,7 @@ import '../utils/daily_warrior_trophy.dart';
 import '../utils/trophy_assets.dart';
 import '../utils/trophy_lifetime.dart';
 import '../ui/theme_atmosphere.dart';
+import '../utils/app_log.dart';
 
 class KupaScreenNew extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -188,7 +189,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
       });
       await _persistUnlockedCups(prefs);
     } catch (e) {
-      debugPrint('Error refreshing kupa screen: $e');
+      appLog('Error refreshing kupa screen: $e');
       if (!mounted) return;
       setState(() {
         _isLoading = false;
@@ -696,7 +697,7 @@ class _KupaScreenNewState extends State<KupaScreenNew> {
         _isLoading = false;
       });
     } catch (e) {
-      debugPrint('Error loading zikr count: $e');
+      appLog('Error loading zikr count: $e');
       setState(() {
         _isLoading = false;
       });

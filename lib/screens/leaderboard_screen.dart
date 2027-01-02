@@ -16,6 +16,8 @@ import '../utils/leaderboard_sharing_banner.dart';
 import '../models/user_profile_model.dart';
 import '../ui/app_icons.dart';
 import '../ui/calm_style.dart';
+import '../utils/avatar_url_allowlist.dart';
+import '../utils/app_log.dart';
 
 /// RPC/JSON alanları bazen `int`, bazen `num` veya string gelebilir; `as int` hataya düşmesin.
 int _leaderboardInt(dynamic v) {
@@ -302,7 +304,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       );
       await prefs.setInt(key, nowMs);
     } catch (e) {
-      debugPrint('Leaderboard pre-load sync skipped: $e');
+      appLog('Leaderboard pre-load sync skipped: $e');
     }
   }
 
@@ -755,8 +757,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
 
   Future<void> _loadLocalLeaderboard() async {
     try {
-      debugPrint('=== LOCAL LEADERBOARD DEBUG ===');
-      debugPrint('Loading local leaderboard...');
+      appLog('=== LOCAL LEADERBOARD DEBUG ===');
+      appLog('Loading local leaderboard...');
 
       final prefs = await SharedPreferences.getInstance();
       final lifetimeZikrs =
@@ -774,7 +776,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       );
       final showInLeaderboard = await _settingsService.getShowInLeaderboard();
 
-      debugPrint('Current user local zikrs: $currentUserZikrs');
+      appLog('Current user local zikrs: $currentUserZikrs');
 
       final storedDisplayName = await SecureStorageService.instance.readWithMigration(
         secureKey: 'display_name_${widget.currentUserId}',
@@ -807,13 +809,13 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
         );
       });
 
-      debugPrint('=== LOCAL LEADERBOARD RESULTS ===');
-      debugPrint('Current user zikrs: $currentUserZikrs');
-      debugPrint('==============================');
+      appLog('=== LOCAL LEADERBOARD RESULTS ===');
+      appLog('Current user zikrs: $currentUserZikrs');
+      appLog('==============================');
     } catch (e) {
-      debugPrint('=== LOCAL LEADERBOARD ERROR ===');
-      debugPrint('Error loading local leaderboard: $e');
-      debugPrint('==============================');
+      appLog('=== LOCAL LEADERBOARD ERROR ===');
+      appLog('Error loading local leaderboard: $e');
+      appLog('==============================');
       setState(() => _isLoading = false);
     }
   }
@@ -1492,7 +1494,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       );
     }
 
-    debugPrint('_buildLeaderboardList: building ${_leaderboard.length} items');
+    appLog('_buildLeaderboardList: building ${_leaderboard.length} items');
 
     return ListView.builder(
       key: ValueKey<String>(
@@ -1982,7 +1984,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     int rank = 0,
     bool isCurrentUser = false,
   }) {
-    final avatarUrl = user['avatar_url'];
+    final avatarUrl = AvatarUrlAllowlist.sanitizeDynamic(user['avatar_url']);
     final raw = (user['display_name'] ?? user['username'] ?? '') as String?;
     final displayName =
         (raw != null && raw.trim().isNotEmpty) ? raw.trim() : 'Anonymous';
@@ -2017,7 +2019,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
         border: Border.all(color: ringColor, width: ringWidth),
       ),
       child: ClipOval(
-        child: avatarUrl != null && (avatarUrl as String).isNotEmpty
+        child: avatarUrl != null && avatarUrl.isNotEmpty
             ? Image.network(
                 avatarUrl,
                 width: 36,

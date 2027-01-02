@@ -9,6 +9,7 @@ import '../services/settings_service.dart';
 import '../services/notification_service.dart';
 import '../ui/app_icons.dart';
 import '../ui/calm_style.dart';
+import '../utils/app_log.dart';
 
 class NotificationSettingsDialog extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -62,13 +63,13 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
 
   Future<void> _saveSettings() async {
     try {
-      debugPrint('Saving notification settings...');
-      debugPrint('Enabled: $_isNotificationEnabled');
-      debugPrint('Morning enabled: $_morningNotification');
-      debugPrint('Evening enabled: $_eveningNotification');
-      debugPrint('Morning time: $_morningTime');
-      debugPrint('Evening time: $_eveningTime');
-      debugPrint('Selected days: $_selectedDays');
+      appLog('Saving notification settings...');
+      appLog('Enabled: $_isNotificationEnabled');
+      appLog('Morning enabled: $_morningNotification');
+      appLog('Evening enabled: $_eveningNotification');
+      appLog('Morning time: $_morningTime');
+      appLog('Evening time: $_eveningTime');
+      appLog('Selected days: $_selectedDays');
 
       await _settingsService.saveReminderEnabled(_isNotificationEnabled);
       await _settingsService.saveNotificationDays(_selectedDays);
@@ -122,9 +123,9 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
         await _notificationService.cancelReminderNotifications();
       }
 
-      debugPrint('Notification settings saved successfully');
+      appLog('Notification settings saved successfully');
     } catch (e) {
-      debugPrint('Error saving notification settings: $e');
+      appLog('Error saving notification settings: $e');
     }
   }
 

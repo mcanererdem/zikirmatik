@@ -27,8 +27,8 @@
         · <a href="https://mcanererdem.github.io/zikirmatik/terms">terms</a>
     </nav>
     <h1>Privacy Policy for Tasbih Counter</h1>
-    <p class="update-date"><strong>Last updated:</strong> January 1, 2027</p>
-    <p class="update-date"><strong>Effective date:</strong> January 1, 2027</p>
+    <p class="update-date"><strong>Last updated:</strong> January 2, 2027</p>
+    <p class="update-date"><strong>Effective date:</strong> January 2, 2027</p>
 
     <div class="important">
         <strong>Summary:</strong> Tasbih Counter stores counting data on your device. Cloud profile and leaderboard data are sent to Supabase only after you turn sharing on. The app does not show ads, does not use AdMob, and does not request location.
@@ -41,7 +41,7 @@
     <h2>2. Information We Collect</h2>
 
     <h3>2.1 Information Stored Locally on Your Device</h3>
-    <p>Most of your data is stored locally on your device using SharedPreferences and secure storage. The locally stored data includes:</p>
+    <p>Most of your data is stored locally on your device. Counts and settings use SharedPreferences. The anonymous ID and optional profile fields use secure storage. A plaintext SharedPreferences copy of those identity fields is written only if secure storage fails. The locally stored data includes:</p>
     <ul>
         <li>Dhikr counter values and history</li>
         <li>Custom dhikr names and counts</li>
@@ -51,6 +51,7 @@
         <li>Streak and achievement data</li>
         <li>An anonymous ID created on this phone. The app generates this ID on the phone and keeps it there. It is not a hardware device ID.</li>
         <li>An optional local profile nickname, generated display name, and a profile photo saved in the app folder</li>
+        <li>Home-screen widget counts in the widget’s local store</li>
     </ul>
     <p>The anonymous ID is created on the phone even when sharing stays off. Creating it on the phone does not send it to us. Local counting works without sending this data. Cloud profile and leaderboard data are sent only after you turn sharing on, as described below.</p>
 
@@ -63,7 +64,7 @@
         <li>Unlocked trophy information</li>
         <li>A profile photo and its public URL, only if you choose a photo from the gallery while sharing is on</li>
     </ul>
-    <p>If you never turn sharing on, the app does not send this cloud profile or leaderboard data. A profile photo stays on the phone while sharing is off. We do not collect email addresses, phone numbers, or postal addresses for an account.</p>
+    <p>If you never turn sharing on, the app does not send this cloud profile or leaderboard data. Opening the public leaderboard still contacts Supabase to download other people’s shared rows. That request does not upload your counts. If this install never created a cloud profile, turning sharing off does not send the anonymous ID. A profile photo stays on the phone while sharing is off. We do not collect email addresses, phone numbers, or postal addresses for an account.</p>
 
     <h3>2.3 Information We Do NOT Collect</h3>
     <p>We do not collect, store, or transmit:</p>
@@ -83,7 +84,7 @@
     <h2>4. Data Export and Import</h2>
     <p>The app provides export and import functionality:</p>
     <ul>
-        <li><strong>Export:</strong> You can export your data to a JSON file stored on your device</li>
+        <li><strong>Export:</strong> You can export your data to a JSON file stored on your device. The file includes the anonymous ID, counts, trophies, settings, export date, app version, and a checksum</li>
         <li><strong>Import:</strong> You can import previously exported data</li>
         <li><strong>Your control:</strong> These files remain under your complete control</li>
         <li><strong>Sharing:</strong> If you share exported files (e.g., via WhatsApp, email), you are responsible for the data</li>
@@ -93,8 +94,10 @@
     <h2>5. Data Security</h2>
     <p>We take data security seriously:</p>
     <ul>
-        <li>Local data is stored on your device using SharedPreferences</li>
+        <li>Counts and settings are stored on your device using SharedPreferences</li>
+        <li>The anonymous ID and optional profile fields use secure storage, with a plaintext SharedPreferences fallback only if secure storage fails</li>
         <li>Cloud data sent after sharing is turned on is transmitted over HTTPS to Supabase</li>
+        <li>Android backup stays on, but SharedPreferences, secure-storage files and fallbacks, the widget store, and local files such as the saved profile photo are excluded from cloud backup and device transfer. Restoring a phone backup will not bring those local copies back</li>
         <li>No email/password user accounts are required</li>
     </ul>
     <p>However, please note that no method of electronic storage is 100% secure. While we strive to use commercially acceptable means to protect your data, we cannot guarantee its absolute security.</p>
@@ -114,8 +117,8 @@
         <li><strong>Access:</strong> Local data is accessible within the app</li>
         <li><strong>Export:</strong> You can export your local data at any time</li>
         <li><strong>Delete local data:</strong> You can delete local data by uninstalling the app, clearing app data, or using in-app reset actions</li>
-        <li><strong>Delete the cloud profile:</strong> In the app, open Profile and use Delete Account. You can also email <a href="mailto:tasbih.counter.zikirmatik@gmail.com">tasbih.counter.zikirmatik@gmail.com</a> and ask us to remove cloud records tied to your anonymous ID</li>
-        <li><strong>Turning sharing off is not full deletion:</strong> Turning sharing off hides you from the leaderboard. The cloud profile row, trophies, and an uploaded photo can remain until the cloud profile is deleted</li>
+        <li><strong>Delete the cloud profile:</strong> In the app, open Profile and use Delete Account. The app asks the cloud to delete the profile row and tries to delete the uploaded photo object. If the cloud delete fails, the app tells you and keeps local data so you can retry. It does not treat the cloud row as gone. You can also email <a href="mailto:tasbih.counter.zikirmatik@gmail.com">tasbih.counter.zikirmatik@gmail.com</a> and ask us to remove cloud records tied to your anonymous ID</li>
+        <li><strong>Turning sharing off is not full deletion:</strong> Turning sharing off hides you from the leaderboard. The cloud profile row, trophies, and an uploaded photo can remain until the cloud profile is deleted. If storage rules still refuse the photo delete, the public photo file can remain until it is removed on the server</li>
     </ul>
 
     <h2>8. Data Retention</h2>
@@ -138,7 +141,9 @@
         <li><strong>INTERNET:</strong> Used for cloud profile and leaderboard features after sharing is turned on, and to view the public leaderboard</li>
         <li><strong>ACCESS_NETWORK_STATE:</strong> To check connectivity for those cloud features</li>
         <li><strong>VIBRATE:</strong> For haptic feedback when counting dhikr (can be disabled in settings)</li>
-        <li><strong>POST_NOTIFICATIONS / RECEIVE_BOOT_COMPLETED / SCHEDULE_EXACT_ALARM:</strong> For optional reminder notifications</li>
+        <li><strong>POST_NOTIFICATIONS / RECEIVE_BOOT_COMPLETED / SCHEDULE_EXACT_ALARM / WAKE_LOCK:</strong> For optional reminder notifications</li>
+        <li><strong>WRITE_EXTERNAL_STORAGE:</strong> Only on Android 9 and older, for saving files the user exports</li>
+        <li><strong>FOREGROUND_SERVICE:</strong> Used by a dependency for scheduled reminder work</li>
     </ul>
     <p>If you choose a profile photo, the app opens the gallery picker. The app does not take a camera photo for the profile picture. The photo is uploaded only if sharing is on; otherwise it stays on the phone.</p>
     <p>The app does not request location permission.</p>

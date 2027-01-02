@@ -18,6 +18,8 @@ import '../services/notification_service.dart';
 import '../services/secure_storage_service.dart';
 import '../utils/leaderboard_identity.dart';
 import '../ui/theme_atmosphere.dart';
+import '../utils/app_log.dart';
+import '../utils/avatar_url_allowlist.dart';
 
 class ProfileScreen extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -151,7 +153,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           legacyPrefsKey: 'display_name_${widget.currentUserId}',
         ),
       ]);
-      String? avatarUrl = identity[0];
+      String? avatarUrl = AvatarUrlAllowlist.sanitize(identity[0]);
       final localUsername = identity[1];
       final localDisplayName = identity[2];
       final totalZikrs = prefs.getInt('total_zikrs_${widget.currentUserId}') ?? 0;
@@ -202,10 +204,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _isLoading = false;
       });
       
-      debugPrint('👤 User profile loaded: ${userProfile.displayName ?? 'Unknown'}');
-      debugPrint('🖼️ Avatar URL: $avatarUrl');
+      appLog('User profile loaded');
     } catch (e) {
-      debugPrint('Error loading user profile: $e');
+      appLog('Error loading user profile: $e');
       if (!mounted) return;
       setState(() => _isLoading = false);
     }
@@ -226,8 +227,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundImage = ResizeImage(FileImage(f), width: 160, height: 160);
       }
     }
-    if (backgroundImage == null && _userProfile?.avatarUrl != null && _userProfile!.avatarUrl!.isNotEmpty) {
-      backgroundImage = NetworkImage(_userProfile!.avatarUrl!);
+    final remoteAvatarUrl = AvatarUrlAllowlist.sanitize(_userProfile?.avatarUrl);
+    if (backgroundImage == null && remoteAvatarUrl != null) {
+      backgroundImage = NetworkImage(remoteAvatarUrl);
     }
     return GestureDetector(
       onTap: _pickAndUploadAvatar,
@@ -279,7 +281,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       setState(() => _isLoading = true);
       
-      debugPrint('📸 Avatar selection starting...');
+      appLog('Avatar selection starting');
       
       // System photo picker grants access to the chosen image only.
       _enableAndroidPhotoPicker();
@@ -292,7 +294,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       
       if (image != null) {
-        debugPrint('📸 Image selected: ${image.path}');
+        appLog('Image selected');
         final pathLower = image.path.toLowerCase();
         final validExt = pathLower.endsWith('.jpg') ||
             pathLower.endsWith('.jpeg') ||
@@ -376,7 +378,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final avatarUrl = await _supabaseService.uploadAvatar(image);
         
         if (avatarUrl != null) {
-          debugPrint('✅ Avatar successfully uploaded: $avatarUrl');
+          appLog('Avatar successfully uploaded');
           await _updateUserProfile(avatarUrl);
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -412,15 +414,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             );
           }
         } else {
-          debugPrint('❌ Avatar upload failed; saving locally.');
+          appLog('❌ Avatar upload failed; saving locally.');
           await _saveAvatarLocally(image);
         }
       } else {
-        debugPrint('📸 No image selected');
+        appLog('📸 No image selected');
       }
       
     } catch (e) {
-      debugPrint('❌ Avatar selection error: $e');
+      appLog('❌ Avatar selection error: $e');
       _showErrorSnackBar(
         '${DynamicLocalizationHelper.getText({
               'tr': 'Profil fotoğrafı seçilemedi:',
@@ -484,7 +486,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
       }
     } catch (e) {
-      debugPrint('❌ Local avatar save error: $e');
+      appLog('❌ Local avatar save error: $e');
       if (mounted) {
         _showErrorSnackBar(
           DynamicLocalizationHelper.getText({
@@ -607,7 +609,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _userProfile = updatedProfile;
         });
         
-        debugPrint('✅ Avatar URL kaydedildi: $avatarUrl');
+        appLog('Avatar URL saved');
         
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -635,7 +637,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
       }
     } catch (e) {
-      debugPrint('❌ Avatar güncelleme hatası: $e');
+      appLog('❌ Avatar güncelleme hatası: $e');
       
       // Supabase hatası olursa local storage'a kaydet
       try {
@@ -674,7 +676,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         );
       } catch (localError) {
-        debugPrint('❌ Local storage hatası: $localError');
+        appLog('❌ Local storage hatası: $localError');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -1339,7 +1341,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
       return true;
     } catch (e) {
-      debugPrint('Error updating username: $e');
+      appLog('Error updating username: $e');
       if (e is PostgrestException && e.code == '23505') {
         if (mounted) {
           _showErrorSnackBar(DynamicLocalizationHelper.getText({
@@ -1408,7 +1410,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         try {
           await _supabaseService.updateUserProfile(updated);
         } catch (e) {
-          debugPrint('Nickname cloud update skipped: $e');
+          appLog('Nickname cloud update skipped: $e');
         }
       }
     }
@@ -1508,7 +1510,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
       return true;
     } catch (e) {
-      debugPrint('Error updating display name: $e');
+      appLog('Error updating display name: $e');
       _saveProfileToLocal(updatedProfile);
       setState(() => _userProfile = updatedProfile);
       if (mounted) {
@@ -1585,7 +1587,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       );
     } catch (e) {
-      debugPrint('Error refreshing profile: $e');
+      appLog('Error refreshing profile: $e');
       setState(() => _isLoading = false);
       
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1692,21 +1694,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       setState(() => _isLoading = true);
 
-      bool deletedInCloud = false;
+      final storedAvatarUrl = await _secureStorageService.read(
+        'avatar_url_${widget.currentUserId}',
+      );
       try {
-        await _supabaseService.deleteUserAccount(widget.currentUserId);
-        deletedInCloud = true;
+        await _supabaseService.deleteUserAccount(
+          widget.currentUserId,
+          avatarUrl: storedAvatarUrl ?? _userProfile?.avatarUrl,
+        );
       } catch (e) {
-        // İnternet yoksa ya da RLS hatası varsa burası çalışır.
-        // Bu durumda en azından yerel verileri temizliyoruz.
-        debugPrint('Cloud delete failed: $e');
+        appLog('Cloud delete failed: $e');
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              DynamicLocalizationHelper.getText({
+                'tr': 'Buluttaki hesap silinemedi. Yerel veriler duruyor. İnterneti kontrol edip tekrar deneyin.',
+                'en': 'The cloud account could not be deleted. Local data was kept. Check the connection and try again.',
+                'ar': 'تعذر حذف الحساب في السحابة. بقيت البيانات المحلية. تحقق من الاتصال وحاول مرة أخرى.',
+                'id': 'Akun cloud tidak dapat dihapus. Data lokal tetap ada. Periksa koneksi dan coba lagi.',
+                'ur': 'کلاؤڈ اکاؤنٹ حذف نہیں ہو سکا۔ مقامی ڈیٹا محفوظ ہے۔ کنکشن چیک کر کے دوبارہ کوشش کریں۔',
+                'bn': 'ক্লাউড অ্যাকাউন্ট মুছা যায়নি। স্থানীয় ডেটা রাখা হয়েছে। সংযোগ দেখে আবার চেষ্টা করুন।',
+                'ms': 'Akaun awan tidak dapat dipadamkan. Data tempatan dikekalkan. Semak sambungan dan cuba lagi.',
+                'fa': 'حساب ابری حذف نشد. داده‌های محلی باقی ماند. اتصال را بررسی کنید و دوباره تلاش کنید.',
+                'fr': 'Le compte cloud n’a pas pu être supprimé. Les données locales sont conservées. Vérifiez la connexion et réessayez.',
+                'zh': '无法删除云端账户。本地数据已保留。请检查网络后重试。',
+                'ja': 'クラウドのアカウントを削除できませんでした。端末のデータは残しています。接続を確認して再試行してください。',
+                'ru': 'Не удалось удалить облачный аккаунт. Локальные данные сохранены. Проверьте соединение и повторите.',
+                'de': 'Das Cloud-Konto konnte nicht gelöscht werden. Lokale Daten bleiben erhalten. Verbindung prüfen und erneut versuchen.',
+                'sw': 'Akaunti ya wingu haikufutwa. Data za ndani zimehifadhiwa. Angalia muunganisho na ujaribu tena.',
+                'ha': 'Ba a iya goge asusun gajimare ba. An bar bayanan gida. Duba haɗin ka sake gwadawa.',
+              }),
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
       }
 
       // Hesap silme sonrası bildirim planlarını temizle.
       try {
         await _notificationService.cancelReminderNotifications();
       } catch (e) {
-        debugPrint('Reminder cancel failed: $e');
+        appLog('Reminder cancel failed: $e');
       }
 
       // Local verileri temizle (cihaz bazlı hesap akışı için yeterli).
@@ -1723,7 +1754,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             await f.delete();
           }
         } catch (e) {
-          debugPrint('Local avatar delete failed: $e');
+          appLog('Local avatar delete failed: $e');
         }
       }
       await prefs.clear();
@@ -1745,50 +1776,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            deletedInCloud
-                ? DynamicLocalizationHelper.getText({
-                    'tr': 'Hesabınız silindi.',
-                    'en': 'Your account was deleted.',
-                    'ar': 'تم حذف حسابك.',
-                    'id': 'Akun Anda telah dihapus.',
-                    'ur': 'آپ کا کھاتہ حذف کر دیا گیا ہے۔',
-                    'bn': 'আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে।',
-                    'ms': 'Akaun anda telah dipadamkan.',
-                    'fa': 'حساب شما حذف شد.',
-                    'fr': 'Votre compte a été supprimé.',
-                    'zh': '你的账户已删除。',
-                    'ja': 'アカウントを削除しました。',
-                    'ru': 'Ваш аккаунт удален.',
-                    'de': 'Ihr Konto wurde gelöscht.',
-                    'sw': 'Akaunti yako imefutwa.',
-                    'ha': 'An goge asusunka.',
-                  })
-                : DynamicLocalizationHelper.getText({
-                    'tr': 'Yerel veriler silindi. İnternet yoksa buluttaki silme işlemi gerçekleşmemiş olabilir.',
-                    'en': 'Local data deleted. If there is no internet, the cloud delete may not have completed.',
-                    'ar': 'تم حذف البيانات محليًا. إذا لم يكن هناك اتصال بالإنترنت، فقد لا تكتمل عملية الحذف في السحابة.',
-                    'id': 'Data lokal dihapus. Jika tidak ada internet, penghapusan di cloud mungkin belum selesai.',
-                    'ur': 'مقامی ڈیٹا حذف ہو گیا۔ اگر انٹرنیٹ نہیں تو کلاؤڈ والی ڈیلیٹ مکمل نہیں ہوئی ہو سکتی ہے۔',
-                    'bn': 'লোকাল ডেটা মুছে ফেলা হয়েছে। ইন্টারনেট না থাকলে ক্লাউড ডিলিট সম্পন্ন নাও হতে পারে।',
-                    'ms': 'Data tempatan dipadamkan. Jika tiada internet, pemadaman di cloud mungkin belum selesai.',
-                    'fa': 'داده‌های محلی حذف شد. اگر اینترنت نباشد، ممکن است حذف در ابر کامل نشده باشد.',
-                    'fr': 'Données locales supprimées. S’il n’y a pas d’internet, la suppression dans le cloud n’a peut-être pas abouti.',
-                    'zh': '已删除本地数据。如果没有网络，云端删除可能未完成。',
-                    'ja': 'ローカルデータを削除しました。インターネットがない場合、クラウド側の削除は完了していない可能性があります。',
-                    'ru': 'Локальные данные удалены. Если нет интернета, удаление в облаке могло не завершиться.',
-                    'de': 'Lokale Daten gelöscht. Ohne Internet kann das Löschen in der Cloud möglicherweise nicht abgeschlossen worden sein.',
-                    'sw': 'Data za ndani zimefutwa. Kama hakuna intaneti, kufuta kwenye wingu kunaweza kuwa hakujakamilika.',
-                    'ha': 'An goge bayanan cikin gida. Idan babu internet, goge a gajimare yana iya kasa cika.',
-                  }),
+            DynamicLocalizationHelper.getText({
+              'tr': 'Hesabınız silindi.',
+              'en': 'Your account was deleted.',
+              'ar': 'تم حذف حسابك.',
+              'id': 'Akun Anda telah dihapus.',
+              'ur': 'آپ کا کھاتہ حذف کر دیا گیا ہے۔',
+              'bn': 'আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে।',
+              'ms': 'Akaun anda telah dipadamkan.',
+              'fa': 'حساب شما حذف شد.',
+              'fr': 'Votre compte a été supprimé.',
+              'zh': '你的账户已删除。',
+              'ja': 'アカウントを削除しました。',
+              'ru': 'Ваш аккаунт удален.',
+              'de': 'Ihr Konto wurde gelöscht.',
+              'sw': 'Akaunti yako imefutwa.',
+              'ha': 'An goge asusunka.',
+            }),
           ),
-          backgroundColor: deletedInCloud ? Colors.green : Colors.orange,
+          backgroundColor: Colors.green,
         ),
       );
 
       // Ana sayfaya dön
       Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     } catch (e) {
-      debugPrint('Error deleting account: $e');
+      appLog('Error deleting account: $e');
       setState(() => _isLoading = false);
       
       ScaffoldMessenger.of(context).showSnackBar(

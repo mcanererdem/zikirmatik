@@ -5,6 +5,7 @@ import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:flutter_timezone/flutter_timezone.dart';
 import '../utils/localizations.dart';
 import 'settings_service.dart';
+import '../utils/app_log.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -66,10 +67,10 @@ class NotificationService {
       final String timezoneName = await FlutterTimezone.getLocalTimezone();
       final location = tz.getLocation(timezoneName);
       tz.setLocalLocation(location);
-      debugPrint('Timezone set to: $timezoneName');
+      appLog('Timezone set to: $timezoneName');
     } catch (e) {
       // Eğer cihaz timezone bilgisini vermezse, varsayılan local kalır.
-      debugPrint('Failed to set local timezone, using default: $e');
+      appLog('Failed to set local timezone, using default: $e');
     }
 
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -88,7 +89,7 @@ class NotificationService {
       settings,
       onDidReceiveNotificationResponse: (response) {
         // Payload ileride gerektiğinde kullanılabilir
-        debugPrint('Bildirim tıklandı: ${response.payload}');
+        appLog('Bildirim tıklandı: ${response.payload}');
       },
     );
     
@@ -96,14 +97,14 @@ class NotificationService {
     
     // İzinleri kontrol et
     bool? granted = await androidImpl?.requestNotificationsPermission();
-    debugPrint('Bildirim izni verildi: $granted');
+    appLog('Bildirim izni verildi: $granted');
     
     final localizations = await _localizations();
     await _ensureChannels(localizations);
-    debugPrint('Bildirim kanalları oluşturuldu');
+    appLog('Bildirim kanalları oluşturuldu');
 
     _isInitialized = true;
-    debugPrint('Bildirim servisi başlatıldı');
+    appLog('Bildirim servisi başlatıldı');
   }
 
   /// Android 12+ tam saat bildirimleri için exact alarm izni (ayarlar diyaloğundan çağrılır)
@@ -127,9 +128,9 @@ class NotificationService {
         localizations.translate('notification_test_body'),
         _reminderDetails(localizations),
       );
-      debugPrint('Anlık test bildirimi gösterildi');
+      appLog('Anlık test bildirimi gösterildi');
     } catch (e) {
-      debugPrint('Anlık test bildirimi hatası: $e');
+      appLog('Anlık test bildirimi hatası: $e');
     }
   }
 
@@ -149,9 +150,9 @@ class NotificationService {
         _reminderDetails(localizations),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       );
-      debugPrint('Test bildirimi $seconds saniye sonra planlandı ($scheduledTz)');
+      appLog('Test bildirimi $seconds saniye sonra planlandı ($scheduledTz)');
     } catch (e) {
-      debugPrint('Test bildirimi planlama hatası: $e');
+      appLog('Test bildirimi planlama hatası: $e');
     }
   }
 
@@ -160,7 +161,7 @@ class NotificationService {
     try {
       await _notifications.cancelAll();
     } catch (e) {
-      debugPrint('Bildirimleri iptal etme hatası: $e');
+      appLog('Bildirimleri iptal etme hatası: $e');
     }
   }
 
@@ -173,7 +174,7 @@ class NotificationService {
         await _notifications.cancel(id);
       }
     } catch (e) {
-      debugPrint('Hatırlatıcı iptal hatası: $e');
+      appLog('Hatırlatıcı iptal hatası: $e');
     }
   }
 
@@ -188,7 +189,7 @@ class NotificationService {
     try {
       await cancelReminderNotifications();
       if (selectedDays.isEmpty) {
-        debugPrint('Hatırlatıcı: gün seçilmedi, planlama atlandı');
+        appLog('Hatırlatıcı: gün seçilmedi, planlama atlandı');
         return;
       }
       final localizations = await _localizations();
@@ -222,9 +223,9 @@ class NotificationService {
         }
       }
       final pending = await _notifications.pendingNotificationRequests();
-      debugPrint('Hatırlatıcı planlandı. Bekleyen: ${pending.length}');
+      appLog('Hatırlatıcı planlandı. Bekleyen: ${pending.length}');
     } catch (e) {
-      debugPrint('Hatırlatıcı planlama hatası: $e');
+      appLog('Hatırlatıcı planlama hatası: $e');
     }
   }
 

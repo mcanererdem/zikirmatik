@@ -77,6 +77,21 @@ class UserProfile {
     );
   }
 
+  /// Unlike [copyWith], a null [url] clears the avatar instead of keeping the old value.
+  UserProfile withAvatarUrl(String? url) {
+    return UserProfile(
+      userId: userId,
+      username: username,
+      displayName: displayName,
+      avatarUrl: url,
+      totalZikrs: totalZikrs,
+      lastZikrDate: lastZikrDate,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      preferences: preferences,
+    );
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
