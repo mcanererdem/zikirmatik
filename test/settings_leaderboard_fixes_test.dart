@@ -109,16 +109,16 @@ void main() {
     PackageInfo.setMockInitialValues(
       appName: 'Zikirmatik',
       packageName: 'com.mcanererdem.zikirmatik',
-      version: '1.4.17',
-      buildNumber: '41',
+      version: '1.4.18',
+      buildNumber: '42',
       buildSignature: '',
     );
   });
 
   test('package version helper returns the running build version', () async {
-    expect(await currentAppVersion(), '1.4.17');
+    expect(await currentAppVersion(), '1.4.18');
     expect(File('pubspec.yaml').readAsStringSync(),
-        contains('version: 1.4.17+41'));
+        contains('version: 1.4.18+42'));
   });
 
   test('settings and backup no longer hardcode a stale version', () {
@@ -211,7 +211,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('Version 1.4.17'), findsOneWidget);
+    expect(find.text('Version 1.4.18'), findsOneWidget);
     expect(find.text('Version 1.4.10'), findsNothing);
   });
 
@@ -238,7 +238,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('Version 1.4.17'), findsOneWidget);
+    expect(find.text('Version 1.4.18'), findsOneWidget);
     expect(find.text('Version 1.4.10'), findsNothing);
   });
 
