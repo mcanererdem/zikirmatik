@@ -177,6 +177,8 @@ void main() {
       ),
     );
     expect(graphite.image, isNull);
+    expect(graphite.gradient, isNull);
+    expect(graphite.color, isNotNull);
     expect(verdant.image, isNotNull);
   });
 }

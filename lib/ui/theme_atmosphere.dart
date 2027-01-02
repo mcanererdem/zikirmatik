@@ -57,11 +57,11 @@ abstract final class ThemeAtmosphere {
   static double overlayOpacity(ThemeConfig theme) {
     switch (theme.id) {
       case 'ocean_blue':
-        return 0.58;
+        return 0.70;
       case 'emerald_green':
-        return 0.50;
+        return 0.88;
       case 'rose_pink':
-        return 0.46;
+        return 0.62;
       case 'cat':
         return 0.28;
       default:
@@ -75,6 +75,11 @@ abstract final class ThemeAtmosphere {
         (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context))
             .round()
             .clamp(1, 1600);
+    // Graphite stays a flat fill. A dark multi-stop gradient dithers into a
+    // faint lattice on the home screen; Calm keeps its own gradient.
+    if (theme.id == 'pure_dark') {
+      return BoxDecoration(color: theme.backgroundGradient.colors[1]);
+    }
     return BoxDecoration(
       gradient: theme.backgroundGradient,
       image: asset == null
