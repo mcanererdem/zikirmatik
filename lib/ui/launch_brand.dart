@@ -21,14 +21,15 @@ class LaunchBrand {
   static const double moonSize = 216;
 
   /// Greeting face for the launch screen. Amiri is a literary naskh.
+  /// Regular weight keeps the greeting thin; Bold is no longer used here.
   static const String greetingFont = 'Amiri';
 
-  /// Long enough for the longer moon path, cloud drift, and crescent settle,
-  /// then a short rest so the greeting can be read.
-  static const Duration hold = Duration(milliseconds: 4500);
+  /// Splash ends when the moon motion ends. There is no extra idle hold.
+  static const Duration hold = motion;
 
   /// Full moon to crescent, rise from the bottom-left, and cloud drift.
-  static const Duration motion = Duration(milliseconds: 3600);
+  /// Slower than the earlier 3600 ms path so the moon stays readable.
+  static const Duration motion = Duration(milliseconds: 5600);
 
   /// The launch greeting stays Arabic in every language.
   static const String greetingText = 'السلام عليكم';

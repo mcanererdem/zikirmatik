@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../models/theme_model.dart';
 import '../utils/localizations.dart';
 import '../ui/calm_style.dart';
+import '../ui/theme_atmosphere.dart';
 
 class TargetDialog extends StatefulWidget {
   final int currentTarget;
@@ -59,9 +60,6 @@ class _TargetDialogState extends State<TargetDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isLightTheme =
-        widget.themeConfig.textColor.computeLuminance() < 0.5;
-
     return Dialog(
       backgroundColor: Colors.transparent,
       child: ClipRRect(
@@ -70,18 +68,7 @@ class _TargetDialogState extends State<TargetDialog> {
           padding: const EdgeInsets.all(24),
           decoration: CalmStyle.dialog(widget.themeConfig).copyWith(
             color: widget.themeConfig.backgroundColor,
-            image: (() {
-              final asset = isLightTheme
-                  ? widget.themeConfig.lightBackgroundAsset
-                  : widget.themeConfig.darkBackgroundAsset;
-              return asset != null
-                  ? DecorationImage(
-                      image: AssetImage(asset),
-                      fit: BoxFit.cover,
-                      opacity: 0.12,
-                    )
-                  : null;
-            })(),
+            image: ThemeAtmosphere.decoration(widget.themeConfig, context).image,
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
@@ -128,7 +115,8 @@ class _TargetDialogState extends State<TargetDialog> {
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              ThemeHeaderMotif(theme: widget.themeConfig),
+              const SizedBox(height: 12),
               Text(
                 widget.localizations.quickSelect,
                 style: TextStyle(

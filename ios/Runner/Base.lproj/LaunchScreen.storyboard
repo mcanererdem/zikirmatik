@@ -40,7 +40,7 @@
                             <constraint firstItem="YRO-k0-Ey4" firstAttribute="leading" secondItem="Ze5-6b-2t3" secondAttribute="leading" constant="6" id="moon-lead"/>
                             <constraint firstAttribute="bottom" secondItem="YRO-k0-Ey4" secondAttribute="bottom" constant="18" id="moon-bot"/>
                             <constraint firstItem="GrT-img-Vw2" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="greet-cx"/>
-                            <constraint firstItem="GrT-img-Vw2" firstAttribute="top" secondItem="Ze5-6b-2t3" secondAttribute="top" constant="52" id="greet-top"/>
+                            <constraint firstItem="GrT-img-Vw2" firstAttribute="top" secondItem="Ze5-6b-2t3" secondAttribute="top" constant="32" id="greet-top"/>
                         </constraints>
                     </view>
                 </viewController>
@@ -51,7 +51,7 @@
     </scenes>
     <resources>
         <image name="LaunchClouds" width="393" height="852"/>
-        <image name="LaunchGreeting" width="200" height="48"/>
+        <image name="LaunchGreeting" width="220" height="99"/>
         <image name="LaunchImage" width="216" height="216"/>
     </resources>
 </document>

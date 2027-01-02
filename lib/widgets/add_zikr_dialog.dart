@@ -6,6 +6,7 @@ import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
 import '../utils/language_utils.dart';
 import '../utils/zikr_count_limit.dart';
+import '../ui/theme_atmosphere.dart';
 
 class AddZikrDialog extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -237,8 +238,7 @@ class _AddZikrDialogState extends State<AddZikrDialog> {
             maxHeight: maxHeight.clamp(240.0, media.size.height),
           ),
           padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            gradient: widget.themeConfig.backgroundGradient,
+          decoration: ThemeAtmosphere.decoration(widget.themeConfig, context).copyWith(
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
@@ -292,6 +292,7 @@ class _AddZikrDialogState extends State<AddZikrDialog> {
                   ),
                 ],
               ),
+              ThemeHeaderMotif(theme: widget.themeConfig),
 
               const SizedBox(height: 24),
 

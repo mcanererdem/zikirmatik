@@ -8,6 +8,7 @@ import '../utils/dynamic_localization_helper.dart';
 import '../utils/language_utils.dart';
 import '../utils/zikr_count_limit.dart';
 import '../utils/edited_zikr_names.dart';
+import '../ui/theme_atmosphere.dart';
 
 class EditZikrDialog extends StatefulWidget {
   final ZikrModel zikr;
@@ -141,8 +142,7 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
           maxHeight: maxHeight.clamp(240.0, media.size.height),
         ),
         padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          gradient: widget.themeConfig.backgroundGradient,
+        decoration: ThemeAtmosphere.decoration(widget.themeConfig, context).copyWith(
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: widget.themeConfig.accentColor.withValues(alpha: 0.35),
@@ -165,7 +165,8 @@ class _EditZikrDialogState extends State<EditZikrDialog> {
                   color: widget.themeConfig.textColor,
                 ),
               ),
-              const SizedBox(height: 20),
+              ThemeHeaderMotif(theme: widget.themeConfig),
+              const SizedBox(height: 12),
               _buildTextField(
                 controller: _primaryController,
                 label: _primaryLabel,

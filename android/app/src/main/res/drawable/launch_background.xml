@@ -18,7 +18,7 @@
     </item>
     <item
         android:gravity="top|center_horizontal"
-        android:top="52dp">
+        android:top="32dp">
         <bitmap
             android:gravity="center"
             android:src="@drawable/launch_greeting" />

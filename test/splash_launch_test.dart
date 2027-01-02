@@ -149,10 +149,13 @@ void main() {
     expect(LaunchBrand.rightsText, 'All rights reserved');
     expect(LaunchBrand.moon, const Color(0xFFF7F4EE));
     expect(main.contains('milliseconds: 100'), isFalse);
-    expect(main.contains('LaunchBrand.hold'), isTrue);
-    expect(LaunchBrand.hold.inMilliseconds, 4500);
-    expect(LaunchBrand.motion.inMilliseconds, 3600);
-    expect(LaunchBrand.motion.inMilliseconds, lessThan(LaunchBrand.hold.inMilliseconds));
+    expect(main.contains('LaunchBrand.motion'), isTrue);
+    expect(main.contains('runApp(const MyApp())'), isTrue);
+    expect(LaunchBrand.hold.inMilliseconds, LaunchBrand.motion.inMilliseconds);
+    expect(LaunchBrand.motion.inMilliseconds, greaterThan(3600));
+    expect(splash.contains('FontWeight.w400'), isTrue);
+    expect(splash.contains('fontSize: 42'), isTrue);
+    expect(splash.contains('Curves.linear'), isTrue);
   });
 
   testWidgets('splash shows the Arabic greeting and the real version',
@@ -183,7 +186,15 @@ void main() {
     );
     final startMoon = tester.getRect(find.byType(LaunchMoon));
     final greetingY = tester.getCenter(find.text('السلام عليكم')).dy;
-    expect(greetingY, lessThan(120));
+    expect(greetingY, lessThan(90));
+    expect(
+      tester.widget<Text>(find.text('السلام عليكم')).style?.fontWeight,
+      FontWeight.w400,
+    );
+    expect(
+      tester.widget<Text>(find.text('السلام عليكم')).style?.fontSize,
+      42,
+    );
     expect(startMoon.left, lessThan(24));
     expect(startMoon.bottom, greaterThan(780));
 
