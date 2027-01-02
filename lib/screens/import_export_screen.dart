@@ -14,6 +14,7 @@ import '../ui/theme_atmosphere.dart';
 import '../utils/app_version.dart';
 import '../utils/localizations.dart';
 import '../utils/dynamic_localization_helper.dart';
+import '../utils/app_log.dart';
 
 class ImportExportScreen extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -645,7 +646,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
       final file = File('${dir.path}/$fileName');
 
       await file.writeAsString(jsonEncode(exportData));
-      debugPrint('✅ Export file created: ${file.path}');
+      appLog('Export file created');
 
       final shareText = DynamicLocalizationHelper.getText({
         'tr': 'Zikirmatik yedek dosyam. İndirilenler\'e veya istediğiniz yere kaydedebilirsiniz.',
@@ -672,7 +673,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
         });
       }
     } catch (e) {
-      debugPrint('❌ Export error: $e');
+      appLog('❌ Export error: $e');
       if (mounted) {
         setState(() {
           _statusMessage = '❌ ${_msg('export_write_error')}: $e';
@@ -776,7 +777,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
         }
       }
     } catch (e) {
-      debugPrint('Export to Downloads error: $e');
+      appLog('Export to Downloads error: $e');
       if (mounted) {
         setState(() {
           _statusMessage = '❌ ${DynamicLocalizationHelper.getText({'tr': 'Kaydetme hatası', 'en': 'Save error', 'ar': 'خطأ في الحفظ', 'id': 'Kesalahan menyimpan', 'zh': '保存错误', 'ja': '保存エラー', 'ru': 'Ошибка сохранения', 'de': 'Speicherfehler', 'fr': 'Erreur d\'enregistrement',
@@ -850,7 +851,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
         }
         final content = await file.readAsString();
         
-        debugPrint('📁 Importing from: ${file.path}');
+        appLog('Importing backup file');
         
         // JSON verisini parse et
         final importData = jsonDecode(content);

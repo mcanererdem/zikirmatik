@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:flutter/services.dart';
 import 'settings_service.dart';
@@ -7,6 +6,7 @@ import 'secure_storage_service.dart';
 import 'supabase_service.dart';
 import '../utils/localizations.dart';
 import 'dart:async';
+import '../utils/app_log.dart';
 
 class WidgetService {
   static const platform = MethodChannel('com.example.zikirmatik/widget');
@@ -95,7 +95,7 @@ class WidgetService {
     try {
       await SecureStorageService.instance.write('user_id_secure', userId);
     } catch (e) {
-      debugPrint('Could not persist local user id: $e');
+      appLog('Could not persist local user id: $e');
     }
     return userId;
   }
@@ -111,7 +111,7 @@ class WidgetService {
         selectedZikrId: selectedZikrId,
       );
     } catch (e) {
-      debugPrint('Widget counter sync skipped: $e');
+      appLog('Widget counter sync skipped: $e');
       try {
         return await SettingsService().getCurrentCount();
       } catch (_) {

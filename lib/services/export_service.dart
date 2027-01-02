@@ -7,6 +7,7 @@ import 'settings_service.dart';
 import '../models/zikr_model.dart';
 import '../models/goal_model.dart';
 import '../utils/localizations.dart';
+import '../utils/app_log.dart';
 
 class ExportService {
   final SettingsService _settings;
@@ -93,7 +94,7 @@ class ExportService {
       final content = await file.readAsString();
       return _importFromJSON(content);
     } catch (e) {
-      print('Import error: $e');
+      appLog('Import error: $e');
     }
     return null;
   }
@@ -108,7 +109,7 @@ class ExportService {
         'goals': (data['goals'] as List?)?.map((g) => Goal.fromJson(g)).toList() ?? [],
       };
     } catch (e) {
-      print('JSON import error: $e');
+      appLog('JSON import error: $e');
       return null;
     }
   }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,6 +28,8 @@ import '../widgets/notification_settings_dialog.dart';
 import '../ui/app_icons.dart';
 import '../ui/calm_style.dart';
 import '../ui/theme_atmosphere.dart';
+import '../utils/app_log.dart';
+import '../utils/cloud_profile_flag.dart';
 
 class SettingsScreen extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -92,6 +96,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final currentLanguage = results[5] as String;
     final themeMode = results[6] as String;
     final showInLeaderboard = results[7] as bool;
+    if (showInLeaderboard) {
+      await CloudProfileFlag.markCreated();
+    }
 
     // Tema modu: theme_mode kaydına göre (Dark seçili kalır)
     final isSystemDark = WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
@@ -1190,11 +1197,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _showLeaderboardOptInDialog();
               } else {
                 setState(() => _isLeaderboardEnabled = false);
-                _settingsService.saveShowInLeaderboard(false);
-                // Kullanıcı paylaşımı kapattıysa Supabase'te leaderboard kayıtlarını da temizleyelim.
-                _supabaseService
-                    .setLeaderboardVisibility(widget.currentUserId, false)
-                    .catchError((_) {});
+                // Mark an existing cloud row before the local sharing flag is cleared.
+                unawaited(() async {
+                  await CloudProfileFlag.markCreatedIfSharingOn();
+                  await _settingsService.saveShowInLeaderboard(false);
+                  try {
+                    await _supabaseService.setLeaderboardVisibility(
+                      widget.currentUserId,
+                      false,
+                    );
+                  } catch (_) {}
+                }());
               }
             },
             activeThumbColor: _currentTheme.accentColor,
@@ -1336,8 +1349,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _changeLanguage(String language) async {
     try {
-      debugPrint('🔄 _changeLanguage started with: $language');
-      debugPrint('🔄 Current _currentLanguage before change: $_currentLanguage');
+      appLog('🔄 _changeLanguage started with: $language');
+      appLog('🔄 Current _currentLanguage before change: $_currentLanguage');
       
       // Önce SharedPreferences'e kaydet
       await _settingsService.saveLanguage(language);
@@ -1352,7 +1365,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       // Üst widget (MyApp) dil güncellemesini alsın ki MaterialApp locale değişsin
       widget.onLanguageChanged?.call(language);
 
-      debugPrint('🌐 Language changed to: $language');
+      appLog('🌐 Language changed to: $language');
 
       // Ana sayfaya geri dön ve uygulamayı tamamen yenile
       if (mounted) {
@@ -1411,16 +1424,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
               onLanguageChanged: (language) {
                 // Dil değişimini callback olarak al
-                debugPrint('🔄 HomePage language callback received: $language');
+                appLog('🔄 HomePage language callback received: $language');
               },
             ),
           ),
         );
       }
       
-      debugPrint('🔄 Navigation completed - app should restart with new language');
+      appLog('🔄 Navigation completed - app should restart with new language');
     } catch (e) {
-      debugPrint('❌ Error during language change: $e');
+      appLog('❌ Error during language change: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -1606,7 +1619,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         monthlyCount: monthlyCount,
       );
     } catch (e) {
-      debugPrint('Error pushing current stats to leaderboard: $e');
+      appLog('Error pushing current stats to leaderboard: $e');
     }
   }
 

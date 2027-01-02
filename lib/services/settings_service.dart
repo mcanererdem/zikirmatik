@@ -4,6 +4,7 @@ import '../models/zikr_model.dart';
 import '../models/goal_model.dart';
 import '../utils/daily_count_keys.dart';
 import 'package:flutter/material.dart';
+import '../utils/app_log.dart';
 
 class SettingsService {
   static const String _themeKey = 'theme_id';
@@ -50,11 +51,11 @@ class SettingsService {
     await prefs.setString(_languageKey, languageCode);
     // Legacy compatibility (older code reads from `language` key).
     await prefs.setString(_legacyLanguageKey, languageCode);
-    debugPrint('🔧 SettingsService: Language saved to SharedPreferences: $languageCode');
+    appLog('🔧 SettingsService: Language saved to SharedPreferences: $languageCode');
     
     // Doğru kaydedildiğini kontrol et
     final savedLanguage = prefs.getString(_languageKey);
-    debugPrint('🔧 SettingsService: Verification - saved language_code: $savedLanguage');
+    appLog('🔧 SettingsService: Verification - saved language_code: $savedLanguage');
   }
 
   Future<String> getLanguage() async {
@@ -69,7 +70,7 @@ class SettingsService {
       await prefs.setString(_languageKey, legacyLanguage.trim());
     }
 
-    debugPrint('🔧 SettingsService: Language retrieved from SharedPreferences: $language');
+    appLog('🔧 SettingsService: Language retrieved from SharedPreferences: $language');
     return language;
   }
 

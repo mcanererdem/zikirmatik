@@ -471,3 +471,21 @@ CREATE POLICY "Allow public update avatars"
 ON storage.objects FOR UPDATE TO public
 USING (bucket_id = 'avatars')
 WITH CHECK (bucket_id = 'avatars');
+
+-- PROPOSAL ONLY. Do not apply these comments as live policies yet.
+-- The current app writes with the public anon key and has no signed-in user.
+-- Locking the policies below now would break leaderboard sharing for people
+-- already using the app. Live policy changes wait on a server-side ownership check.
+--
+-- Proposed later, after that ownership check exists:
+-- 1. Replace anon INSERT/UPDATE policies that use WITH CHECK (true) / USING (true)
+--    with policies that bind each row to a caller the server can verify.
+-- 2. Make set_leaderboard_visibility and delete_user_account refuse any id the
+--    caller does not own.
+-- 3. Restrict avatar insert, update, and delete to the owner's object path.
+-- 4. Add a storage DELETE policy used by Delete Account. The app already tries
+--    to remove the avatar object; without a live delete policy that call can fail
+--    and the public photo can remain.
+--
+-- Do not paste the current open policies into production from this comment.
+-- Re-read the live dashboard after any later change.

@@ -5,6 +5,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as img;
 import 'package:uuid/uuid.dart';
 import '../models/user_profile_model.dart';
+import '../utils/app_log.dart';
+import '../utils/avatar_url_allowlist.dart';
+import '../utils/cloud_profile_flag.dart';
 
 /// Supabase bağlantı ve kullanım:
 /// - Bağlantı: [initialize()] uygulama açılışında (main.dart) bir kez çağrılır.
@@ -48,9 +51,9 @@ class SupabaseService {
       );
       _supabase = Supabase.instance.client;
       _isInitialized = true;
-      debugPrint('Supabase initialized successfully');
+      appLog('Supabase initialized successfully');
     } catch (e) {
-      debugPrint('Error initializing Supabase: $e');
+      appLog('Error initializing Supabase: $e');
       rethrow;
     }
   }
@@ -108,7 +111,10 @@ class SupabaseService {
           .select('id')
           .eq('id', uuid)
           .maybeSingle();
-      if (existing != null) return false;
+      if (existing != null) {
+        await CloudProfileFlag.markCreated();
+        return false;
+      }
 
       await _supabase.from('users').insert({
         'id': uuid,
@@ -119,11 +125,12 @@ class SupabaseService {
         'created_at': DateTime.now().toIso8601String(),
         'updated_at': DateTime.now().toIso8601String(),
       });
-      debugPrint('Supabase: created missing users row for $uuid');
+      await CloudProfileFlag.markCreated();
+      appLog('Supabase: created missing users row');
       return true;
     } catch (e) {
       // Yarış durumlarında duplicate gelebilir; yalnızca loglayıp devam et.
-      debugPrint('Supabase: ensure user row skipped ($e)');
+      appLog('Supabase: ensure user row skipped ($e)');
       return false;
     }
   }
@@ -137,7 +144,7 @@ class SupabaseService {
   Future<UserProfile?> getUserProfile(String userId) async {
     try {
       if (!_isInitialized) {
-        debugPrint('Supabase not initialized, returning null user profile.');
+        appLog('Supabase not initialized, returning null user profile.');
         return null;
       }
       final uuid = toUuid(userId);
@@ -148,11 +155,15 @@ class SupabaseService {
           .maybeSingle();
       
       if (response != null) {
-        return UserProfile.fromJson(response);
+        await CloudProfileFlag.markCreated();
+        final profile = UserProfile.fromJson(response);
+        return profile.withAvatarUrl(
+          AvatarUrlAllowlist.sanitize(profile.avatarUrl),
+        );
       }
       return null;
     } catch (e) {
-      debugPrint('Error getting user profile: $e');
+      appLog('Error getting user profile: $e');
       return null;
     }
   }
@@ -160,21 +171,22 @@ class SupabaseService {
   Future<UserProfile> updateUserProfile(UserProfile profile) async {
     try {
       if (!_isInitialized) {
-        debugPrint('Supabase not initialized, skipping remote updateUserProfile.');
+        appLog('Supabase not initialized, skipping remote updateUserProfile.');
         return profile;
       }
       if (!await _leaderboardSharingEnabled()) {
-        debugPrint('Leaderboard sharing is off, skipping remote updateUserProfile.');
+        appLog('Leaderboard sharing is off, skipping remote updateUserProfile.');
         return profile;
       }
       final uuid = toUuid(profile.userId);
+      final safeAvatarUrl = AvatarUrlAllowlist.sanitize(profile.avatarUrl);
       final response = await _supabase
           .from('users')
           .upsert({
             'id': uuid,
             'username': profile.username,
             'display_name': profile.displayName,
-            'avatar_url': profile.avatarUrl,
+            'avatar_url': safeAvatarUrl,
             'total_zikrs': profile.totalZikrs,
             'last_zikr_date': profile.lastZikrDate?.toIso8601String(),
             'updated_at': DateTime.now().toIso8601String(),
@@ -182,9 +194,13 @@ class SupabaseService {
           .select()
           .single();
       
-      return UserProfile.fromJson(response);
+      await CloudProfileFlag.markCreated();
+      final saved = UserProfile.fromJson(response);
+      return saved.withAvatarUrl(
+        AvatarUrlAllowlist.sanitize(saved.avatarUrl),
+      );
     } catch (e) {
-      debugPrint('Error updating user profile: $e');
+      appLog('Error updating user profile: $e');
       rethrow;
     }
   }
@@ -200,11 +216,11 @@ class SupabaseService {
   }) async {
     try {
       if (!_isInitialized) {
-        debugPrint('Supabase not initialized, skipping updateUserZikrCount.');
+        appLog('Supabase not initialized, skipping updateUserZikrCount.');
         return;
       }
       if (!updateLeaderboard || !await _leaderboardSharingEnabled()) {
-        debugPrint('Leaderboard sharing is off, skipping updateUserZikrCount.');
+        appLog('Leaderboard sharing is off, skipping updateUserZikrCount.');
         return;
       }
       final uuid = toUuid(userId);
@@ -226,8 +242,9 @@ class SupabaseService {
         await updateWeeklyLeaderboard(userId, weeklyCount ?? zikrCount);
         await updateMonthlyLeaderboard(userId, monthlyCount ?? zikrCount);
       }
+      await CloudProfileFlag.markCreated();
     } catch (e) {
-      debugPrint('Error updating zikr count: $e');
+      appLog('Error updating zikr count: $e');
     }
   }
 
@@ -242,10 +259,16 @@ class SupabaseService {
     try {
       if (show) {
         if (!await _leaderboardSharingEnabled()) {
-          debugPrint('Leaderboard sharing is off locally, skipping visibility enable.');
+          appLog('Leaderboard sharing is off locally, skipping visibility enable.');
           return;
         }
         await _ensureUserRow(userId);
+      } else {
+        await CloudProfileFlag.markCreatedIfSharingOn();
+        if (!await CloudProfileFlag.wasCreated()) {
+          appLog('No cloud profile on this install, skipping visibility hide.');
+          return;
+        }
       }
       await _supabase.rpc(
         'set_leaderboard_visibility',
@@ -254,8 +277,11 @@ class SupabaseService {
           'p_show': show,
         },
       );
+      if (show) {
+        await CloudProfileFlag.markCreated();
+      }
     } catch (e) {
-      debugPrint('Error setting leaderboard visibility: $e');
+      appLog('Error setting leaderboard visibility: $e');
       rethrow;
     }
   }
@@ -264,7 +290,7 @@ class SupabaseService {
   Future<List<Map<String, dynamic>>> getUserAchievements(String userId) async {
     try {
       if (!_isInitialized) {
-        debugPrint('Supabase not initialized, returning empty achievements.');
+        appLog('Supabase not initialized, returning empty achievements.');
         return [];
       }
       final uuid = toUuid(userId);
@@ -276,7 +302,7 @@ class SupabaseService {
       
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {
-      debugPrint('Error getting user achievements: $e');
+      appLog('Error getting user achievements: $e');
       return [];
     }
   }
@@ -284,11 +310,11 @@ class SupabaseService {
   Future<void> unlockAchievement(String userId, String achievementId) async {
     try {
       if (!_isInitialized) {
-        debugPrint('Supabase not initialized, skipping unlockAchievement.');
+        appLog('Supabase not initialized, skipping unlockAchievement.');
         return;
       }
       if (!await _leaderboardSharingEnabled()) {
-        debugPrint('Leaderboard sharing is off, skipping unlockAchievement.');
+        appLog('Leaderboard sharing is off, skipping unlockAchievement.');
         return;
       }
       await _ensureUserRow(userId);
@@ -301,7 +327,7 @@ class SupabaseService {
             'unlocked_at': DateTime.now().toIso8601String(),
           });
     } catch (e) {
-      debugPrint('Error unlocking achievement: $e');
+      appLog('Error unlocking achievement: $e');
       rethrow;
     }
   }
@@ -331,7 +357,7 @@ class SupabaseService {
           .from('user_achievements')
           .upsert(rows, onConflict: 'user_id,achievement_id');
     } catch (e) {
-      debugPrint('Error syncing achievements from total: $e');
+      appLog('Error syncing achievements from total: $e');
     }
   }
 
@@ -339,7 +365,7 @@ class SupabaseService {
   Future<void> updateDailyLeaderboard(String userId, int zikrCount) async {
     try {
       if (!_isInitialized) {
-        debugPrint('Supabase not initialized, skipping daily leaderboard update.');
+        appLog('Supabase not initialized, skipping daily leaderboard update.');
         return;
       }
       if (!await _leaderboardSharingEnabled()) return;
@@ -357,14 +383,14 @@ class SupabaseService {
             'updated_at': DateTime.now().toIso8601String(),
           }, onConflict: 'user_id,date');
     } catch (e) {
-      debugPrint('Error updating daily leaderboard: $e');
+      appLog('Error updating daily leaderboard: $e');
     }
   }
 
   Future<void> updateWeeklyLeaderboard(String userId, int zikrCount) async {
     try {
       if (!_isInitialized) {
-        debugPrint('Supabase not initialized, skipping weekly leaderboard update.');
+        appLog('Supabase not initialized, skipping weekly leaderboard update.');
         return;
       }
       if (!await _leaderboardSharingEnabled()) return;
@@ -383,14 +409,14 @@ class SupabaseService {
             'updated_at': DateTime.now().toIso8601String(),
           }, onConflict: 'user_id,week_start');
     } catch (e) {
-      debugPrint('Error updating weekly leaderboard: $e');
+      appLog('Error updating weekly leaderboard: $e');
     }
   }
 
   Future<void> updateMonthlyLeaderboard(String userId, int zikrCount) async {
     try {
       if (!_isInitialized) {
-        debugPrint('Supabase not initialized, skipping monthly leaderboard update.');
+        appLog('Supabase not initialized, skipping monthly leaderboard update.');
         return;
       }
       if (!await _leaderboardSharingEnabled()) return;
@@ -407,7 +433,7 @@ class SupabaseService {
             'updated_at': DateTime.now().toIso8601String(),
           }, onConflict: 'user_id,month_start');
     } catch (e) {
-      debugPrint('Error updating monthly leaderboard: $e');
+      appLog('Error updating monthly leaderboard: $e');
     }
   }
 
@@ -427,7 +453,7 @@ class SupabaseService {
           .limit(limit);
       
       final rows = List<Map<String, dynamic>>.from(response);
-      debugPrint('Leaderboard fetch: daily ($todayStr) returned ${rows.length} users');
+      appLog('Leaderboard fetch: daily ($todayStr) returned ${rows.length} users');
       return rows.map((row) {
         final users = row['users'];
         final userMap = users is Map ? Map<String, dynamic>.from(users) : <String, dynamic>{};
@@ -436,11 +462,11 @@ class SupabaseService {
           'total_zikrs': row['daily_count'] ?? 0,
           'username': userMap['username'] ?? '',
           'display_name': userMap['display_name'],
-          'avatar_url': userMap['avatar_url'],
+          'avatar_url': AvatarUrlAllowlist.sanitizeDynamic(userMap['avatar_url']),
         };
       }).toList();
     } catch (e) {
-      debugPrint('Error getting daily leaderboard: $e');
+      appLog('Error getting daily leaderboard: $e');
       rethrow;
     }
   }
@@ -460,7 +486,7 @@ class SupabaseService {
           .order('weekly_count', ascending: false)
           .limit(limit);
       final rows = List<Map<String, dynamic>>.from(response);
-      debugPrint('Leaderboard fetch: weekly ($weekStartStr) returned ${rows.length} users');
+      appLog('Leaderboard fetch: weekly ($weekStartStr) returned ${rows.length} users');
       return rows.map((row) {
         final users = row['users'];
         final userMap = users is Map ? Map<String, dynamic>.from(users) : <String, dynamic>{};
@@ -469,11 +495,11 @@ class SupabaseService {
           'total_zikrs': row['weekly_count'] ?? 0,
           'username': userMap['username'] ?? '',
           'display_name': userMap['display_name'],
-          'avatar_url': userMap['avatar_url'],
+          'avatar_url': AvatarUrlAllowlist.sanitizeDynamic(userMap['avatar_url']),
         };
       }).toList();
     } catch (e) {
-      debugPrint('Error getting weekly leaderboard: $e');
+      appLog('Error getting weekly leaderboard: $e');
       rethrow;
     }
   }
@@ -493,7 +519,7 @@ class SupabaseService {
           .order('monthly_count', ascending: false)
           .limit(limit);
       final rows = List<Map<String, dynamic>>.from(response);
-      debugPrint('Leaderboard fetch: monthly ($monthStartStr) returned ${rows.length} users');
+      appLog('Leaderboard fetch: monthly ($monthStartStr) returned ${rows.length} users');
       return rows.map((row) {
         final users = row['users'];
         final userMap = users is Map ? Map<String, dynamic>.from(users) : <String, dynamic>{};
@@ -502,11 +528,11 @@ class SupabaseService {
           'total_zikrs': row['monthly_count'] ?? 0,
           'username': userMap['username'] ?? '',
           'display_name': userMap['display_name'],
-          'avatar_url': userMap['avatar_url'],
+          'avatar_url': AvatarUrlAllowlist.sanitizeDynamic(userMap['avatar_url']),
         };
       }).toList();
     } catch (e) {
-      debugPrint('Error getting monthly leaderboard: $e');
+      appLog('Error getting monthly leaderboard: $e');
       rethrow;
     }
   }
@@ -524,7 +550,7 @@ class SupabaseService {
       
       return userIndex >= 0 ? userIndex + 1 : 0;
     } catch (e) {
-      debugPrint('Error getting user rank: $e');
+      appLog('Error getting user rank: $e');
       return 0;
     }
   }
@@ -534,7 +560,7 @@ class SupabaseService {
     try {
       return await getDailyLeaderboard(limit: limit);
     } catch (e) {
-      debugPrint('Error getting leaderboard: $e');
+      appLog('Error getting leaderboard: $e');
       rethrow;
     }
   }
@@ -547,7 +573,7 @@ class SupabaseService {
       if (session != null) {
         await _supabase.auth.signOut();
         await Future.delayed(const Duration(milliseconds: 150));
-        debugPrint('Leaderboard: Oturum kapatıldı, istek anon ile gidecek (tüm kullanıcılar görünsün).');
+        appLog('Leaderboard: Oturum kapatıldı, istek anon ile gidecek (tüm kullanıcılar görünsün).');
       }
     } catch (_) {}
   }
@@ -560,17 +586,17 @@ class SupabaseService {
       final response = await _supabase.rpc('get_leaderboard_all_time', params: {'lim': limit});
       final users = List<Map<String, dynamic>>.from(response as List);
       if (users.isNotEmpty) {
-        debugPrint('Leaderboard fetch: RPC returned ${users.length} users');
+        appLog('Leaderboard fetch: RPC returned ${users.length} users');
         return users.map((user) => {
             'user_id': _idToString(user['id']),
             'username': user['username'] ?? '',
             'display_name': user['display_name'],
-            'avatar_url': user['avatar_url'],
+            'avatar_url': AvatarUrlAllowlist.sanitizeDynamic(user['avatar_url']),
             'total_zikrs': user['total_zikrs'] ?? 0,
           }).toList();
       }
     } catch (e) {
-      debugPrint('Leaderboard RPC failed ($e), fallback to users table');
+      appLog('Leaderboard RPC failed ($e), fallback to users table');
     }
 
     await _ensureAnonForLeaderboard();
@@ -582,16 +608,16 @@ class SupabaseService {
           .order('total_zikrs', ascending: false)
           .limit(limit);
       final users = List<Map<String, dynamic>>.from(response);
-      debugPrint('Leaderboard fetch: table returned ${users.length} users');
+      appLog('Leaderboard fetch: table returned ${users.length} users');
       return users.map((user) => {
           'user_id': _idToString(user['id']),
           'username': user['username'] ?? '',
           'display_name': user['display_name'],
-          'avatar_url': user['avatar_url'],
+          'avatar_url': AvatarUrlAllowlist.sanitizeDynamic(user['avatar_url']),
           'total_zikrs': user['total_zikrs'] ?? 0,
         }).toList();
     } catch (e) {
-      debugPrint('Error getting all-time leaderboard: $e');
+      appLog('Error getting all-time leaderboard: $e');
       rethrow;
     }
   }
@@ -605,12 +631,12 @@ class SupabaseService {
         params: {'lim': limit},
       );
       final rows = List<Map<String, dynamic>>.from(response as List);
-      debugPrint('Leaderboard fetch: cups returned ${rows.length} users');
+      appLog('Leaderboard fetch: cups returned ${rows.length} users');
       return rows.map((row) => {
             'user_id': _idToString(row['id']),
             'username': row['username'] ?? '',
             'display_name': row['display_name'],
-            'avatar_url': row['avatar_url'],
+            'avatar_url': AvatarUrlAllowlist.sanitizeDynamic(row['avatar_url']),
             'total_zikrs': row['total_zikrs'] ?? 0,
             'cup_count': row['cup_count'] ?? 0,
             'bronze_count': row['bronze_count'] ?? 0,
@@ -621,7 +647,7 @@ class SupabaseService {
             'top_cup': row['top_cup'],
           }).toList();
     } catch (e) {
-      debugPrint('Error getting cup leaderboard: $e');
+      appLog('Error getting cup leaderboard: $e');
       rethrow;
     }
   }
@@ -648,10 +674,10 @@ class SupabaseService {
       if (!_isInitialized) {
         throw Exception('Supabase yapılandırılmamış. Profil fotoğrafı sadece yerel kaydedilebilir.');
       }
-      debugPrint('📸 Starting avatar upload...');
+      appLog('Starting avatar upload');
 
       if (imageFile.path.isEmpty) {
-        debugPrint('❌ Empty file path');
+        appLog('Empty file path');
         throw Exception('Resim dosyası seçilemedi. Lütfen tekrar deneyin.');
       }
 
@@ -663,7 +689,7 @@ class SupabaseService {
       }
 
       if (rawBytes.length > 10 * 1024 * 1024) {
-        debugPrint('❌ File too large: ${rawBytes.length} bytes');
+        appLog('❌ File too large: ${rawBytes.length} bytes');
         throw Exception('Resim dosyası çok büyük. Lütfen 10MB\'dan küçük bir resim seçin.');
       }
 
@@ -672,9 +698,9 @@ class SupabaseService {
         throw Exception('Resim çok büyük. Lütfen daha küçük bir resim seçin.');
       }
 
-      debugPrint('📤 Uploading file: $fileName, size: ${fileBytes.length} bytes');
+      appLog('Uploading avatar, size: ${fileBytes.length} bytes');
 
-      final uploadResponse = await _supabase.storage
+      await _supabase.storage
           .from('avatars')
           .uploadBinary(
             fileName,
@@ -685,19 +711,22 @@ class SupabaseService {
             ),
           );
       
-      debugPrint('✅ Upload successful: $uploadResponse');
+      appLog('Avatar upload successful');
       
       // Public URL oluştur
       final publicUrl = _supabase.storage
           .from('avatars')
           .getPublicUrl(fileName);
       
-      debugPrint('✅ Public URL: $publicUrl');
-      return publicUrl;
+      final allowedUrl = AvatarUrlAllowlist.sanitize(publicUrl);
+      if (allowedUrl == null) {
+        throw Exception('Profil fotoğrafı yüklenemedi. Depolama adresi beklenen sunucuda değil.');
+      }
+      return allowedUrl;
       
     } catch (e, stack) {
-      debugPrint('❌ Avatar upload error: $e');
-      debugPrint('Stack: $stack');
+      appLog('❌ Avatar upload error: $e');
+      appLog('Stack: $stack');
       final isLateError = e.toString().contains('LateInitializationError');
       final isNotConfigured = e.toString().contains('yapılandırılmamış') || e.toString().contains('not set');
       String errorMessage = 'Profil fotoğrafı yüklenemedi. ';
@@ -723,20 +752,42 @@ class SupabaseService {
     }
   }
 
+  /// Tries to delete the uploaded avatar object. Returns false if it could not.
+  Future<bool> deleteAvatarObject(String? avatarUrl) async {
+    final objectName = AvatarUrlAllowlist.objectName(avatarUrl);
+    if (objectName == null) return true;
+    if (!_isInitialized) return false;
+    try {
+      await _supabase.storage.from('avatars').remove([objectName]);
+      return true;
+    } catch (e) {
+      appLog('Avatar object delete failed: $e');
+      return false;
+    }
+  }
+
   /// Hesap silme: Supabase RPC (security definer) üzerinden RLS bypass.
-  Future<void> deleteUserAccount(String userId) async {
+  /// Skips the cloud call when this install never created a cloud profile.
+  Future<bool> deleteUserAccount(String userId, {String? avatarUrl}) async {
+    await CloudProfileFlag.markCreatedIfSharingOn();
+    if (!await CloudProfileFlag.wasCreated()) {
+      appLog('No cloud profile on this install, skipping cloud account delete.');
+      return true;
+    }
     if (!_isInitialized) {
       throw Exception('Supabase not initialized. Call initialize() first.');
     }
 
     final uuid = toUuid(userId);
     try {
+      await deleteAvatarObject(avatarUrl);
       await _supabase.rpc(
         'delete_user_account',
         params: {'user_id': uuid},
       );
+      return true;
     } catch (e) {
-      debugPrint('Error deleting user account: $e');
+      appLog('Error deleting user account: $e');
       rethrow;
     }
   }

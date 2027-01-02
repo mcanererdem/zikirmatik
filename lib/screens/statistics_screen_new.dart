@@ -17,6 +17,7 @@ import '../utils/export_display_name.dart';
 import '../ui/app_icons.dart';
 import '../ui/calm_style.dart';
 import '../ui/theme_atmosphere.dart';
+import '../utils/app_log.dart';
 
 class StatisticsScreenNew extends StatefulWidget {
   final ThemeConfig themeConfig;
@@ -162,10 +163,10 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
         _isLoading = false;
       });
       
-      debugPrint('Statistics loaded: total=$totalZikrs, weekly=$weeklyZikrs, monthly=$monthlyZikrs');
+      appLog('Statistics loaded: total=$totalZikrs, weekly=$weeklyZikrs, monthly=$monthlyZikrs');
       
     } catch (e) {
-      debugPrint('Error loading statistics: $e');
+      appLog('Error loading statistics: $e');
       if (!mounted) return;
       setState(() {
         _isLoading = false;
@@ -446,7 +447,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
         _showExportMessage(widget.localizations.translate('statistics_save_failed'));
       }
     } catch (e) {
-      debugPrint('Error exporting statistics: $e');
+      appLog('Error exporting statistics: $e');
       if (mounted) {
         _showExportMessage(widget.localizations.translate('statistics_save_failed'));
       }
@@ -497,7 +498,7 @@ class _StatisticsScreenNewState extends State<StatisticsScreenNew> {
     try {
       await Share.shareXFiles([XFile(filePath)]);
     } catch (e) {
-      debugPrint('Error sharing statistics: $e');
+      appLog('Error sharing statistics: $e');
       if (mounted) {
         _showExportMessage(widget.localizations.translate('share_failed'));
       }
